@@ -127,3 +127,89 @@ Each feature has four parts:
 - **Why:** there's nothing to install for development, and nothing to rewrite for deployment.
 - **Q:** *Have you tested it on PostgreSQL?*
   **A:** The migration produces valid PostgreSQL SQL. A full test run on PostgreSQL is scheduled for Phase 6, because Docker isn't installed on the development machine.
+
+---
+
+## Phase 2 — Demo data and dashboard
+
+### 16. Synthetic (demo) data generator
+- **What:** fills an account with 3–6 months of realistic but made-up spending for a *student* or a *young professional*.
+- **How:** for every day, the generator rolls dice that are tilted by realistic patterns:
+  - **Weekends cost more:** food delivery, cabs and outings happen more often on weekends.
+  - **Payday:** spending jumps right after money arrives and fades over about 4 days. It tightens in the last 5 days before the next payday.
+  - **Zero-spend days:** some days have no spending at all.
+  - **Amounts:** each category has its own typical amount and spread. Most chai costs ₹20–50, a Swiggy order ₹150–600. Metro fares come from a fixed list (₹10/20/30…).
+  - **Big one-offs:** a phone or flight tickets in some months.
+  - **Diwali:** extra shopping in the run-up.
+  - **Bills:** paid on the due date or a day or two late.
+  - **Merchants:** real Indian names such as Swiggy, Zomato, Uber, Ola, Rapido, Metro, Amazon, Flipkart and Blinkit.
+- **Why:** a forecasting app needs months of history to show anything, and nobody has that on day one. Real bank data would be private. Synthetic data lets us demo and test safely.
+- **Q:** *How do you stop fake data being mistaken for real data?*
+  **A:** Every generated row is flagged `is_synthetic`. The app shows a "Demo data" badge, demo data can only be loaded into an account with no real data, and one button deletes all of it without touching anything real.
+
+### 17. "Deterministic with a seed"
+- **What:** the same seed number always produces exactly the same data.
+- **How:** all the "random" choices come from one random-number generator started from the seed. It's like shuffling a deck in exactly the same way each time.
+- **Why:** a demo can be repeated exactly in front of examiners, and a test failure can be reproduced.
+- **Q:** *Is the data still random then?*
+  **A:** It's *pseudo-random*. It looks random and has realistic variety, but it's repeatable. Changing the seed gives a different, equally realistic history.
+
+### 18. How we know the demo data is realistic enough
+- **What:** automatic tests check the generated data's behaviour, not just its format.
+- **How:** across many seeds, the tests check that:
+  - Weekend spending averages more than 15% above weekdays for the young professional.
+  - The two days after payday are clearly above mid-month, and month-end is below it.
+  - Zero-spend days and one-off purchases actually occur.
+  - A typical month lands within ±20% of the profile's budget.
+- **Why:** if a later change broke the patterns, the demo would quietly become unrealistic. The tests catch that.
+- **Q:** *Where do the numbers come from?*
+  **A:** They're stated assumptions for a metro-city student or professional at 2026 prices, written down in one file (`profiles.py`). They aren't measured from real users, which is exactly why the data is always labelled synthetic.
+
+### 19. Safe to Spend Today
+- **What:** the big number on Home is how much you can spend today and still finish the cycle within budget. Below it, a smaller line shows "₹X left today".
+- **How:** take the budget, subtract what you spent *before today*, and subtract the bills still to pay this cycle (including overdue ones). Divide by the days left, counting today. "Left today" is that allowance minus what you've spent today.
+- **Why:** using spending *before today* keeps the allowance fixed all day, like a daily pocket-money amount, instead of shrinking every time you buy something.
+- **Q:** *What happens if you pay your ₹18,000 rent today? Does the allowance jump?*
+  **A:** No. A bill paid today stays counted as "reserved" until midnight. Paying it just moves money from "reserved" to "spent", so neither the allowance nor "left today" changes. A test checks exactly this.
+
+### 20. Overdue bills
+- **What:** a bill whose due date has passed this cycle and that hasn't been marked paid. It shows in red on Home with a "Mark paid" button.
+- **Why:** the money is still owed. Ignoring it would make Safe to Spend look better than reality.
+- **Q:** *What if the user already paid but forgot to tap "Mark paid"?*
+  **A:** Safe to Spend is slightly too low until they tap it. That's the safer mistake: under-spending, not over-spending.
+
+### 21. Runway: "at this pace, your budget runs out on…"
+- **What:** a projected date when spending would pass the budget, or "₹X to spare".
+- **How:** take what's been spent so far, then add the average daily spending for each remaining day and each unpaid bill on its due date. The runway date is the first day the running total goes over the budget.
+- **Why:** it's a simple, explainable first version. Phase 3 replaces it with a tested forecast.
+- **Q:** *Why isn't the runway shown on the first day of a cycle?*
+  **A:** There's no complete day of spending yet, so there's no honest "pace" to project. Showing a number would be a guess presented as a fact.
+
+### 22. Average daily spend counts only everyday spending
+- **What:** the average uses *variable* spending only. Bills and one-off purchases are left out.
+- **Why:** one ₹25,000 phone would make every day look like ₹800 of spending. Rent isn't "daily" spending either.
+- **Q:** *Doesn't that hide spending?*
+  **A:** No. The total spent and the remaining budget still include everything. Only the "typical day" figure excludes rare and fixed costs.
+
+### 23. Fair month-to-month comparison
+- **What:** "This month vs last month" compares the same number of days. On the 10th, we compare 1–10 of this month with 1–10 of last month.
+- **How:** we count the day of the cycle (day 10) and cut the previous cycle at its own day 10. If the previous cycle was shorter (February), we stop at its last day.
+- **Why:** comparing 10 days with a full month would always say "you're spending less", which is misleading.
+- **Q:** *Why include a day-by-day running-total series?*
+  **A:** The app draws both months as lines on one chart, so the user can see *when* they got ahead of or behind last month.
+
+### 24. Analytics periods: day, week, month, cycle
+- **What:** totals per day, ISO week (Monday–Sunday), calendar month or budget cycle, with empty periods shown as ₹0.
+- **How:**
+  - Every period is complete, so a week bucket always runs Monday to Sunday.
+  - The period that contains today is marked *partial*.
+  - Averages use only complete periods.
+- **Why:** charts need a value for every period. A missing bar should mean ₹0, not "no data". Partial periods would drag averages down unfairly.
+- **Q:** *Why "budget cycle" as well as "month"?*
+  **A:** If a user's cycle starts on the 25th (payday), calendar months split each pay period in two. Cycle buckets match how they actually budget.
+
+### 25. One time source for everything
+- **What:** all "now" checks, including login token expiry, read one injectable clock.
+- **Why:** an earlier version let the login library check token times against the real computer clock, while the app used the frozen test clock. The two disagreed, which broke tests that moved time forward. With one clock, behaviour is consistent and testable.
+- **Q:** *Isn't turning off the library's time check a security risk?*
+  **A:** No. We still check expiry ourselves, against the same clock as everything else. We only removed a duplicate check that used a different clock.

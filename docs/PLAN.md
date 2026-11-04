@@ -29,6 +29,10 @@
 | D5 | Money is integer paise end to end. The API accepts and returns `*_paise` integers; the app formats `₹1,23,456.00` with Indian digit grouping. |
 | D6 | Mobile auth: the access JWT (15 min) and an opaque refresh token are both returned in the **JSON body** and stored in `expo-secure-store`. There are no cookies. Refresh tokens rotate, and reuse of a rotated token revokes every session for that user. |
 | D7 | No `READ_SMS` permission. SMS arrives by paste or the Android share intent and is always confirmed before saving. |
+| D8 | Home shows Safe to Spend Today as the **big number** (fixed for the day) and "₹X left today" as a smaller line underneath. Overdue bills appear in **red** on Home with a "Mark paid" action. |
+| D9 | Git: commit at the end of every completed sub-step. Secrets live only in `.env`; only `.env.example` files are committed. |
+| D10 | Docker isn't installed, so the PostgreSQL test run stays in Phase 6. |
+| D11 | Demo data: every generated row has `is_synthetic = true` (expenses, bills, income, goals, budget plans). The app shows a "Demo data" badge, and `DELETE /demo/data` wipes it. The unused `users.is_demo` column was dropped. |
 
 ---
 
@@ -184,9 +188,11 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
 |---|---|
 | Cycle | `[start, end]` from `cycle_start_day` in the user's timezone. `days_left` includes today. |
 | Unpaid committed | Recurring occurrences in **`[cycle_start, cycle_end]`** with no linked expense. This includes **overdue** ones (rent due on the 5th, not yet marked paid on the 10th), each flagged `overdue`. Leaving them out would overstate Safe to Spend. |
-| **Safe to Spend Today** | `(budget − spent_before_today − unpaid_committed) / days_left`. It uses spend before today, so it stays fixed for the day. The UI also shows `left today = safe_to_spend − spent_today`. A negative value shows a deficit card instead. |
+| **Safe to Spend Today** | `(budget − spent_before_today − unpaid_committed − bills_paid_today) / days_left`, and `left today = allowance − (spent_today − bills_paid_today)`. The allowance stays fixed for the whole day. A bill paid *today* stays counted as reserved until midnight, so marking rent paid doesn't change today's numbers. If the budget can't cover spending plus bills, the allowance is ₹0 and a deficit warning is shown. |
 | Savings warning | If income exists: `income_in_cycle − budget < Σ monthly_contribution` of active goals → warning card |
-| Runway | First day the projected P50 cumulative spend crosses `budget`. Tier 0 uses the run-rate. |
+| Runway | First day the projected cumulative spend crosses `budget`. **Phase 2:** run-rate = average daily variable spend over the cycle's complete days, plus bills on their due dates. It is labelled "Rough estimate" and hidden on the first day of a cycle. **Phase 3:** P50 of the tiered forecast. |
+| Average daily spend | Variable spending only (no bills, no one-offs) over the complete days of the current cycle. |
+| Cycle comparison | This cycle up to today vs the previous cycle up to the **same day of the cycle**, cut off at the previous cycle's last day (so a short February works). |
 | Overrun probability | `P(projected cycle total > budget)`, from Tier 1 up |
 | Simulator "fits" | Buying at date `d` keeps every cycle in the 90-day projection with `income − spend ≥ savings contributions`. With no income set, the rule falls back to `spend ≤ budget`. |
 
@@ -208,11 +214,11 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
 | `(auth)/login`, `(auth)/register` | Sign in / up | `POST /auth/login`, `/auth/register` | 2* |
 | `onboarding` | Budget, cycle day, income, first bills | `PATCH /me`, `PUT /budget-plans`, `POST /income-sources`, `POST /recurring-expenses` | 2* |
 | `lock` | Biometric unlock | — (local) | 5 |
-| `(tabs)/index` **Home** | Safe to Spend, left today, budget ring, runway, unpaid bills, savings warning, top categories, synthetic banner | `GET /dashboard` (one call), `GET /recurring-expenses/upcoming` | 2 (runway range, overrun % in 3) |
+| `(tabs)/index` **Home** | Safe to Spend, left today, budget ring, runway, unpaid bills, savings warning, top categories, synthetic banner | `GET /dashboard` (one call; includes overdue and upcoming bills), `POST /recurring-expenses/{id}/mark-paid`, `DELETE /demo/data` | 2 (runway range, overrun % in 3) |
 | `(tabs)/transactions` | Day/week/month grouped list, search, filter sheet, swipe to delete, CSV export | `GET /expenses?…&cursor`, `DELETE /expenses/{id}`, `GET /expenses/export.csv` | 2* |
 | `expense/new` (modal) | Quick add: amount keypad → category chip **saves** (≤ 3 taps); "more" reveals date, note, merchant, tags, kind; NL text box | `POST /expenses`, `GET /merchants?q=`, `GET /tags` · NL: `POST /parse/natural` → `POST /expenses/bulk` | 2* / NL 5 |
 | `expense/[id]` | Edit / delete | `GET/PATCH/DELETE /expenses/{id}` | 2* |
-| `(tabs)/insights` | Segments: **Overview** (by category, previous-month comparison, daily/weekly/monthly history) · **Forecast** (tier badge, fan chart, overrun %, runway range, category forecasts) · **Insights** (cards with Why?) · **Heatmap** | `GET /analytics/summary?period=`, `GET /analytics/compare?cycle=previous`, `GET /forecast/current`, `GET /forecast/categories`, `GET /insights`, `GET /analytics/heatmap` | 2 / 3 / 5 |
+| `(tabs)/insights` | Segments: **Overview** (by category, previous-month comparison, daily/weekly/monthly history) · **Forecast** (tier badge, fan chart, overrun %, runway range, category forecasts) · **Insights** (cards with Why?) · **Heatmap** | `GET /analytics/totals?granularity=day\|week\|month\|cycle`, `GET /analytics/categories?cycle_offset=`, `GET /analytics/compare`, `GET /forecast/current`, `GET /forecast/categories`, `GET /insights`, `GET /analytics/heatmap` | 2 / 3 / 5 |
 | `insight/[id]` | Why? source transactions, counterfactual replay | `GET /insights/{id}/sources`, `POST /insights/{id}/replay` | 3 |
 | `(tabs)/simulator` | Price + category → before/after cards, days of food, earliest fit date, "Add to wishlist instead" | `POST /simulate/purchase`, `POST /wishlist` | 4 |
 | `(tabs)/more` | Menu | — | 2 |
@@ -264,10 +270,21 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
 | Phase | Backend | Mobile | Exit criteria |
 |---|---|---|---|
 | **1 Foundation** ✅ | Scaffold, config, Alembic migration, auth (register, login, refresh rotation, logout), `/me` + account deletion, categories, expenses (CRUD, filters, search, cursor pagination, tags, merchants, bulk, CSV export), income, recurring (+ upcoming, mark-paid), budget plans + category limits, savings goals, `GET /cycles/current` | — | `pytest` green: domain unit tests (cycle clamping, leap years, IST day boundaries, recurrences) + API tests (auth, isolation between users, validation, idempotent mark-paid); `alembic upgrade head` on a fresh DB matches the models |
-| **2 Dashboard** | `domain/ledger` (safe-to-spend, run-rate runway, savings warning), `/dashboard`, `/analytics/summary`, `/analytics/compare`, synthetic generator + `/demo/seed` | Expo app: auth, onboarding, tabs, Home, Transactions, Quick Add, More → budget, goals, recurring, income, categories, settings | Demo user seeded → Home and Transactions usable on the phone |
+| **2 Dashboard** | `domain/ledger` (safe-to-spend, run-rate runway, savings warning), `/dashboard`, `/analytics/totals`, `/analytics/categories`, `/analytics/compare`, synthetic generator + `/demo/seed` | Expo app: auth, onboarding, tabs, Home, Transactions, Quick Add, More → budget, goals, recurring, income, categories, settings | Demo user seeded → Home and Transactions usable on the phone |
 | **3 Intelligence** | Forecasting tiers, backtest, leaderboard, Monte Carlo, category forecasts, anomalies, insights + sources, recommendations + counterfactual, `EVALUATION.md` | Insights tab (Forecast, Insights, Why?), Leaderboard | Leakage test, tier boundary tests (13/14/59/60), coverage reported |
 | **4 Simulator** | `domain/simulator`, `/simulate/purchase` | Simulator tab | Before/after reproducible with a fixed seed |
 | **5 Smart** | NL parser, SMS/CSV import, wishlist, heatmap, devices + morning push, optional LLM rephrase | NL entry, import review, wishlist, heatmap, notifications, biometric lock, share intent (dev build) | Parser test corpus ≥ 50 real-format SMS samples |
 | **6 Test & deploy** | Postgres CI run, rate limiting on auth, Render deploy | EAS APK | APK installed against the deployed API |
 
 **MVP** = Phases 1–4.
+
+### Progress checklist
+
+- [x] **1 Foundation:** backend, 119 tests (`84d772f`)
+- [x] **2A Synthetic data generator:** student and young professional profiles; seeded; `is_synthetic` flags; seed/wipe API and CLI (`f592285`)
+- [x] **2B Dashboard and analytics API:** `/dashboard`, `/analytics/{totals,categories,compare}`; 172 tests in total (`4d5247b`)
+- [ ] **2C Expo app:** auth, onboarding, Home, Transactions, Quick Add, Budget & limits, Savings goals
+- [ ] 3 Intelligence
+- [ ] 4 Purchase simulator
+- [ ] 5 Smart features
+- [ ] 6 Testing & deployment (including the PostgreSQL test run)
