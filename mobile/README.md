@@ -1,0 +1,89 @@
+# SpendAhead — mobile app
+
+Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router · NativeWind 4 · victory-native · TanStack Query.
+The app uses a dark theme by default, with light and system themes available in Settings.
+
+## One-time setup (macOS)
+
+```bash
+# Expo SDK 58 needs Node 22+. Node 22 is already installed at ~/.local/node22.
+# Add this to ~/.zshrc, then open a new terminal:
+export PATH="$HOME/.local/node22/bin:$PATH"
+node --version            # v22.x
+
+cd ~/Desktop/spendure/mobile
+npm install
+cp .env.example .env      # then set your Mac's LAN IP (next section)
+```
+
+On your Android phone, install or update **Expo Go** from the Play Store. It must support SDK 58.
+
+## Run on your phone (Expo Go over Wi-Fi)
+
+The phone and the Mac must be on the **same Wi-Fi network**.
+
+1. **Start the API** so the phone can reach it (terminal 1):
+   ```bash
+   cd ~/Desktop/spendure/backend
+   uv run uvicorn app.main:create_app --factory --reload --host 0.0.0.0 --port 8000
+   ```
+   If macOS asks whether Python may accept incoming connections, choose **Allow**.
+2. **Point the app at your Mac.** Find its IP with `ipconfig getifaddr en0` (for example `192.168.1.28`), then set it in `.env`:
+   ```
+   EXPO_PUBLIC_API_URL=http://192.168.1.28:8000
+   ```
+   You can also change the server address later on the sign-in screen. Tap the grey address under the buttons; no restart is needed.
+3. **Start the app** (terminal 2):
+   ```bash
+   cd ~/Desktop/spendure/mobile
+   npx expo start
+   ```
+   Open Expo Go and scan the QR code.
+
+Check the connection: open `http://<your-mac-ip>:8000/health` in the phone's browser. It should show `{"status":"ok"}`.
+
+## Checks (run before committing)
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm run lint        # expo lint
+npm test            # jest: money, dates, API client refresh logic
+npm run check       # all three
+npx expo-doctor     # dependency/config health
+```
+
+## API types
+
+`src/api/schema.d.ts` is generated from the backend's OpenAPI schema. Regenerate it after any API change:
+
+```bash
+npm run gen:api     # needs uv on PATH (see backend/README.md)
+```
+
+## What to try (manual test script)
+
+1. **Register.** Onboarding opens. Pick **Professional** demo data, or set a budget, cycle day, income and bills.
+2. **Home.**
+   - The big number is *Safe to spend today*, and "₹X left today" sits under it.
+   - Tap **Why this amount?** to see the sum behind it.
+   - Overdue bills show in red with **Mark paid**.
+   - Pull down to refresh.
+3. **Quick add.** Tap **+**, type `180`, then tap **Food**. It saves and closes, and Home updates.
+4. **Transactions.**
+   - Search for "swiggy" and try the filter chips.
+   - Swipe a row left to delete it, then tap **Undo** on the toast.
+   - Tap a row to edit it.
+5. **More.**
+   - **Budget & limits:** set a limit and watch Home's bars change.
+   - **Savings goals:** add a goal.
+   - **Settings:** switch to the light theme, remove demo data, sign out.
+
+## Troubleshooting
+
+- **"Can't reach the server at …":**
+  - Check the API is running with `--host 0.0.0.0`.
+  - Check the phone and Mac are on the same Wi-Fi.
+  - Check the address on the sign-in screen is right.
+  - Some guest or campus networks block devices from reaching each other. Use a phone hotspot instead.
+- **Expo Go says the project is incompatible:** update Expo Go. This project is on SDK 58.
+- **Styles look missing after changing `tailwind.config.js`:** restart with `npx expo start -c` to clear the cache.

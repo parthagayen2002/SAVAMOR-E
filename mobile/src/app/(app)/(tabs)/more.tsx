@@ -1,0 +1,34 @@
+import { router, type Href } from 'expo-router';
+import { ChartLine, ChevronRight, PiggyBank, Repeat, Settings, Sparkles, Target, Wallet } from 'lucide-react-native';
+import { View } from 'react-native';
+
+import { Screen } from '@/components/Screen';
+import { Badge, Card, ListRow } from '@/components/ui/primitives';
+import { useTheme } from '@/theme/ThemeProvider';
+
+export default function MoreScreen() {
+  const { colors } = useTheme();
+  const icon = (Icon: typeof Wallet) => (
+    <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
+      <Icon size={20} color={colors.accent} />
+    </View>
+  );
+  const chevron = <ChevronRight size={18} color={colors.faint} />;
+  const go = (href: Href) => () => router.push(href);
+
+  return (
+    <Screen title="More">
+      <Card className="py-1">
+        <ListRow title="Budget & category limits" left={icon(Wallet)} right={chevron} onPress={go('/budget')} />
+        <ListRow title="Savings goals" left={icon(PiggyBank)} right={chevron} onPress={go('/goals')} />
+        <ListRow title="Bills & subscriptions" left={icon(Repeat)} right={chevron} onPress={go('/bills')} />
+        <ListRow title="Settings" left={icon(Settings)} right={chevron} onPress={go('/settings')} />
+      </Card>
+      <Card className="mt-4 py-1">
+        <ListRow title="Wishlist (cooling-off)" subtitle="Coming in Phase 5" left={icon(Target)} right={<Badge label="Soon" />} disabled />
+        <ListRow title="Model leaderboard" subtitle="Coming in Phase 3" left={icon(ChartLine)} right={<Badge label="Soon" />} disabled />
+        <ListRow title="Smart import (SMS / CSV)" subtitle="Coming in Phase 5" left={icon(Sparkles)} right={<Badge label="Soon" />} disabled />
+      </Card>
+    </Screen>
+  );
+}

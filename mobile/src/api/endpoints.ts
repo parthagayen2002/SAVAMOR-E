@@ -1,0 +1,99 @@
+import { http, request } from './client';
+import type {
+  AuthResponse,
+  BudgetPlan,
+  BudgetPlanIn,
+  Category,
+  CategoryTotals,
+  Compare,
+  DemoProfile,
+  Expense,
+  ExpenseCreate,
+  ExpenseKind,
+  ExpensePage,
+  ExpensePatch,
+  Home,
+  Income,
+  IncomeCreate,
+  NameCount,
+  Occurrence,
+  RecurringBill,
+  RecurringCreate,
+  SavingsGoal,
+  SavingsGoalCreate,
+  SavingsGoalPatch,
+  SeedResult,
+  User,
+} from './types';
+
+export type ExpenseFilters = {
+  q?: string;
+  category_id?: string[];
+  kind?: ExpenseKind;
+  from?: string;
+  to?: string;
+};
+
+export const api = {
+  auth: {
+    login: (email: string, password: string) =>
+      request<AuthResponse>('POST', '/auth/login', { body: { email, password }, auth: false }),
+    register: (email: string, password: string, display_name?: string) =>
+      request<AuthResponse>('POST', '/auth/register', {
+        body: { email, password, display_name: display_name || null, timezone: 'Asia/Kolkata' },
+        auth: false,
+      }),
+    logout: (refresh_token: string) =>
+      request<void>('POST', '/auth/logout', { body: { refresh_token }, auth: false }),
+  },
+  me: {
+    get: () => http.get<User>('/me'),
+    update: (patch: Partial<Pick<User, 'display_name' | 'timezone' | 'cycle_start_day'>>) =>
+      http.patch<User>('/me', patch),
+  },
+  dashboard: () => http.get<Home>('/dashboard'),
+  categories: () => http.get<Category[]>('/categories'),
+  expenses: {
+    list: (filters: ExpenseFilters, cursor?: string | null, limit = 50) =>
+      http.get<ExpensePage>('/expenses', { ...filters, cursor: cursor ?? undefined, limit }),
+    get: (id: string) => http.get<Expense>(`/expenses/${id}`),
+    create: (body: ExpenseCreate) => http.post<Expense>('/expenses', body),
+    update: (id: string, patch: ExpensePatch) => http.patch<Expense>(`/expenses/${id}`, patch),
+    remove: (id: string) => http.delete(`/expenses/${id}`),
+    restore: (id: string) => http.post<Expense>(`/expenses/${id}/restore`),
+    merchants: (q: string) => http.get<NameCount[]>('/merchants', { q, limit: 6 }),
+  },
+  budget: {
+    current: () => http.get<BudgetPlan | null>('/budget-plans/current'),
+    save: (body: BudgetPlanIn) => http.put<BudgetPlan>('/budget-plans', body),
+  },
+  goals: {
+    list: () => http.get<SavingsGoal[]>('/savings-goals'),
+    create: (body: SavingsGoalCreate) => http.post<SavingsGoal>('/savings-goals', body),
+    update: (id: string, patch: SavingsGoalPatch) => http.patch<SavingsGoal>(`/savings-goals/${id}`, patch),
+    remove: (id: string) => http.delete(`/savings-goals/${id}`),
+  },
+  bills: {
+    list: () => http.get<RecurringBill[]>('/recurring-expenses'),
+    create: (body: RecurringCreate) => http.post<RecurringBill>('/recurring-expenses', body),
+    remove: (id: string) => http.delete(`/recurring-expenses/${id}`),
+    markPaid: (bill: Pick<Occurrence, 'recurring_expense_id' | 'due_date'>) =>
+      http.post<Expense>(`/recurring-expenses/${bill.recurring_expense_id}/mark-paid`, {
+        occurrence_date: bill.due_date,
+      }),
+  },
+  income: {
+    list: () => http.get<Income[]>('/income-sources'),
+    create: (body: IncomeCreate) => http.post<Income>('/income-sources', body),
+  },
+  analytics: {
+    compare: () => http.get<Compare>('/analytics/compare'),
+    categories: (cycleOffset = 0) =>
+      http.get<CategoryTotals>('/analytics/categories', { cycle_offset: cycleOffset }),
+  },
+  demo: {
+    profiles: () => http.get<DemoProfile[]>('/demo/profiles'),
+    seed: (profile: string, months = 4) => http.post<SeedResult>('/demo/seed', { profile, months }),
+    wipe: () => http.delete<Record<string, number>>('/demo/data'),
+  },
+};
