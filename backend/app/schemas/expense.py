@@ -71,6 +71,7 @@ class ExpenseOut(BaseModel):
     source: ExpenseSource
     recurring_expense_id: uuid.UUID | None
     occurrence_date: date | None
+    is_synthetic: bool
     created_at: datetime
     updated_at: datetime
 

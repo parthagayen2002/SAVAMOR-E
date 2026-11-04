@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, SmallInteger, String, Uuid
+from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, UTCDateTime
@@ -19,7 +19,6 @@ class User(TimestampMixin, Base):
     timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata")
     # 1 = calendar month; any other value = custom cycle start, clamped to month length.
     cycle_start_day: Mapped[int] = mapped_column(SmallInteger, default=1)
-    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class RefreshToken(Base):

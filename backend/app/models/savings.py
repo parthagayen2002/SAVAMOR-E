@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, ForeignKey, String, Uuid
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, ForeignKey, String, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin
@@ -26,3 +26,5 @@ class SavingsGoal(TimestampMixin, Base):
     saved_paise: Mapped[int] = mapped_column(BigInteger, default=0)
     target_date: Mapped[date | None] = mapped_column(Date)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Generated demo data (Phase 2). Always labelled in the UI; wiped by DELETE /demo/data.
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())

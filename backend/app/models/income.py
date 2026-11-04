@@ -10,6 +10,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Uuid,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -37,3 +38,5 @@ class IncomeSource(TimestampMixin, Base):
     pay_day: Mapped[int | None] = mapped_column(SmallInteger)
     anchor_date: Mapped[date | None] = mapped_column(Date)  # biweekly reference / one_time date
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Generated demo data (Phase 2). Always labelled in the UI; wiped by DELETE /demo/data.
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())

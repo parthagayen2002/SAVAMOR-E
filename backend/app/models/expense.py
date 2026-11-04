@@ -13,6 +13,7 @@ from sqlalchemy import (
     Table,
     UniqueConstraint,
     Uuid,
+    false,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -81,6 +82,8 @@ class Expense(TimestampMixin, Base):
     )
     occurrence_date: Mapped[date | None] = mapped_column(Date)
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Generated demo data (Phase 2). Always labelled in the UI; wiped by DELETE /demo/data.
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     category: Mapped[Category] = relationship(lazy="joined")
     tags: Mapped[list[Tag]] = relationship(secondary=expense_tags, lazy="selectin")

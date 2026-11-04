@@ -110,6 +110,7 @@ def plan_out(plan: BudgetPlan) -> BudgetPlanOut:
         effective_from=plan.effective_from,
         budget_paise=plan.budget_paise,
         category_limits=sorted(limits, key=lambda cl: str(cl.category_id)),
+        is_synthetic=plan.is_synthetic,
         warnings=warnings,
     )
 

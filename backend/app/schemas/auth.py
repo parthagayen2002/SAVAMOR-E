@@ -38,7 +38,6 @@ class UserOut(BaseModel):
     currency: str
     timezone: str
     cycle_start_day: int
-    is_demo: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}

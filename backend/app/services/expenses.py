@@ -45,6 +45,7 @@ def to_out(expense: Expense, tz: ZoneInfo) -> ExpenseOut:
         source=expense.source,
         recurring_expense_id=expense.recurring_expense_id,
         occurrence_date=expense.occurrence_date,
+        is_synthetic=expense.is_synthetic,
         created_at=expense.created_at,
         updated_at=expense.updated_at,
     )
@@ -66,7 +67,7 @@ def resolve_when(
     return instant, known
 
 
-def _resolve_tags(db: Session, user: User, names: list[str]) -> list[Tag]:
+def resolve_tags(db: Session, user: User, names: list[str]) -> list[Tag]:
     wanted = list(dict.fromkeys(" ".join(n.split()) for n in names if n.strip()))
     if not wanted:
         return []
@@ -109,7 +110,7 @@ def _build(
         note=data.note,
         kind=data.kind,
         source=source,
-        tags=_resolve_tags(db, user, data.tags),
+        tags=resolve_tags(db, user, data.tags),
     )
     db.add(expense)
     return expense
@@ -163,7 +164,7 @@ def update(
             tz_of(user), now, values.get("spent_at"), values.get("spent_on")
         )
     if "tags" in values:
-        expense.tags = _resolve_tags(db, user, values["tags"])
+        expense.tags = resolve_tags(db, user, values["tags"])
     for key in ("amount_paise", "merchant", "note"):
         if key in values:
             setattr(expense, key, values[key])

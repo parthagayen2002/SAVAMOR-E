@@ -66,6 +66,7 @@ class RecurringOut(BaseModel):
     start_date: date
     end_date: date | None
     is_active: bool
+    is_synthetic: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}

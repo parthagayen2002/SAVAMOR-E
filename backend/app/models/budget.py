@@ -1,7 +1,16 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import BigInteger, CheckConstraint, Date, ForeignKey, UniqueConstraint, Uuid
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    ForeignKey,
+    UniqueConstraint,
+    Uuid,
+    false,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, TimestampMixin
@@ -24,6 +33,8 @@ class BudgetPlan(TimestampMixin, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     effective_from: Mapped[date] = mapped_column(Date)
     budget_paise: Mapped[int] = mapped_column(BigInteger)
+    # Generated demo data (Phase 2). Always labelled in the UI; wiped by DELETE /demo/data.
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     category_limits: Mapped[list["CategoryBudget"]] = relationship(
         cascade="all, delete-orphan", lazy="selectin", passive_deletes=True
