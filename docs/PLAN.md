@@ -32,6 +32,10 @@
 | D8 | Home shows Safe to Spend Today as the **big number** (fixed for the day) and "₹X left today" as a smaller line underneath. Overdue bills appear in **red** on Home with a "Mark paid" action. |
 | D9 | Git: commit at the end of every completed sub-step. Secrets live only in `.env`; only `.env.example` files are committed. |
 | D10 | Docker isn't installed, so the PostgreSQL test run stays in Phase 6. |
+| D12 | Mobile toolchain: Expo SDK 58 (React Native 0.88), which needs Node ≥ 22.13. The existing `~/.local/node22` (v22.23) is used. |
+| D13 | Styling: NativeWind 4.2.7 (stable) with Tailwind 3.4. Theme colours are CSS variables set with NativeWind's `vars()` on a root view, so one set of class names works in dark (default), light and system themes. |
+| D14 | Swipe-to-delete commits the delete at once, and **Undo** calls `POST /expenses/{id}/restore`. Soft delete makes the undo exact, and nothing is lost if the app closes during the toast. |
+| D15 | API types are generated from the backend's OpenAPI schema (`npm run gen:api`). Response models use `OutModel`, so fields with defaults are typed as always present. |
 | D11 | Demo data: every generated row has `is_synthetic = true` (expenses, bills, income, goals, budget plans). The app shows a "Demo data" badge, and `DELETE /demo/data` wipes it. The unused `users.is_demo` column was dropped. |
 
 ---
@@ -102,17 +106,22 @@ spendure/
 │  │  │                       forecasting/, anomalies, insights/ (P3) · simulator (P4) · parsing/ (P5)
 │  │  └─ jobs/                morning_push.py (P5, run by Render cron)
 │  └─ tests/                  domain/ (pure), api/ (TestClient + temp DB), conftest.py
-└─ mobile/                    (starts after Phase 1 tests pass)
-   ├─ app.config.ts, eas.json, tailwind.config.js, babel/metro config
-   ├─ app/                    Expo Router (see §5)
+└─ mobile/                    Expo SDK 58 (as built in 2C)
+   ├─ app.json, tailwind.config.js, babel.config.js, metro.config.js, eslint.config.js
    └─ src/
-      ├─ api/                 client.ts (base URL, auth header, 401 → refresh → retry), schema.d.ts, hooks/
-      ├─ auth/                AuthProvider, tokenStore (secure-store), biometricLock
-      ├─ components/          see §6
-      ├─ features/            per-tab hooks + view models
-      ├─ lib/                 money (Indian grouping), dates (IST), haptics
-      ├─ notifications/       local scheduling (bills, wishlist), push registration
-      └─ theme/               tokens (dark default, light optional)
+      ├─ app/                 Expo Router routes (see §5)
+      │  ├─ (auth)/           login, register
+      │  └─ (app)/            (tabs)/{index,transactions,insights,simulator,more}, onboarding,
+      │                       expense/new (modal), expense/[id], budget, goals, bills, settings
+      ├─ api/                 client.ts (base URL, single-flight refresh), endpoints.ts, queries.ts,
+      │                       types.ts, schema.d.ts + openapi.json (generated: npm run gen:api)
+      ├─ auth/                AuthProvider (session restore, sign in/up/out)
+      ├─ components/          ui/ primitives, Toast, states; Screen, TransactionRow, CategoryIcon,
+      │                       DayPicker, ServerAddress
+      ├─ features/            home/, expense/ExpenseEditor, insights/CompareChart
+      ├─ lib/                 money (Indian grouping), dates, storage (secure-store), groupByDay
+      ├─ theme/               tokens (CSS-variable palettes), ThemeProvider (dark default)
+      └─ __tests__/           jest: money, dates, API client
 ```
 
 The earlier "repositories" layer is dropped. Services hold the queries, because a separate layer would only add indirection at this size.
@@ -283,7 +292,8 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
 - [x] **1 Foundation:** backend, 119 tests (`84d772f`)
 - [x] **2A Synthetic data generator:** student and young professional profiles; seeded; `is_synthetic` flags; seed/wipe API and CLI (`f592285`)
 - [x] **2B Dashboard and analytics API:** `/dashboard`, `/analytics/{totals,categories,compare}`; 172 tests in total (`4d5247b`)
-- [ ] **2C Expo app:** auth, onboarding, Home, Transactions, Quick Add, Budget & limits, Savings goals
+- [x] **2C Expo app (code complete; on-device test pending):** auth, onboarding, Home, Transactions, Quick Add, edit, Budget & limits, Savings goals, Bills, Settings, Insights (cycle-vs-cycle chart). Checks: tsc, lint, 35 jest tests, expo-doctor 20/20, the Android bundle builds and Metro serves it (`9c45577`)
+  - [ ] Your Expo Go test on an Android phone (script in `mobile/README.md` → *What to try*)
 - [ ] 3 Intelligence
 - [ ] 4 Purchase simulator
 - [ ] 5 Smart features

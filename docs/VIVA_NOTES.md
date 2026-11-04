@@ -213,3 +213,71 @@ Each feature has four parts:
 - **Why:** an earlier version let the login library check token times against the real computer clock, while the app used the frozen test clock. The two disagreed, which broke tests that moved time forward. With one clock, behaviour is consistent and testable.
 - **Q:** *Isn't turning off the library's time check a security risk?*
   **A:** No. We still check expiry ourselves, against the same clock as everything else. We only removed a duplicate check that used a different clock.
+
+### 26. The mobile app's building blocks
+- **What:** an Android app built with **Expo**, a toolkit on top of React Native that lets one TypeScript codebase run as a native app.
+- **How:**
+  - **Expo Router** turns each file in `src/app/` into a screen.
+  - **NativeWind** lets us style with short class names like `bg-surface text-ink`.
+  - **TanStack Query** fetches and caches server data, and refreshes it after changes.
+  - **victory-native** draws charts.
+- **Why:** it's fast to build, testable on a real phone through the Expo Go app without installing Android Studio, and it can still produce a real APK later.
+- **Q:** *Is this a web page wrapped in an app?*
+  **A:** No. React Native draws real Android views. Only the app's logic runs as JavaScript.
+
+### 27. Where the login is kept on the phone
+- **What:** the app stays signed in safely between launches.
+- **How:**
+  - The short-lived *access token* is kept only in memory.
+  - The long-lived *refresh token* is kept in **expo-secure-store**, which encrypts it with the Android Keystore, the phone's hardware-backed key vault.
+- **Why:** plain app storage (AsyncStorage) is unencrypted, and any rooted phone or backup could read it.
+- **Q:** *What happens when the access token expires mid-use?*
+  **A:** The server answers "token invalid". The app quietly swaps the refresh token for a new pair, then repeats the request once. The user never notices.
+
+### 28. "Single-flight" token refresh
+- **What:** if five requests fail at the same moment because the token expired, the app refreshes **once**, not five times.
+- **How:** the first failure starts a refresh. The others wait for that same refresh to finish, then retry.
+- **Why:** our server treats a reused refresh token as theft and signs out every session (feature 8). Five parallel refreshes would look exactly like theft and log the user out.
+- **Q:** *How did you test it?*
+  **A:** A unit test fires three requests with an expired token against a fake server and checks that the refresh endpoint is called exactly once and all three requests succeed.
+
+### 29. Quick add in two taps
+- **What:** tap **+**, type the amount, tap a category, and it's saved.
+- **How:**
+  - The amount box opens with the number keypad already up.
+  - Categories are ordered by how often you use them, so the usual one sits under your thumb.
+  - Tapping a category saves immediately. "Add details" reveals date, note, merchant, tags and type, and then a Save button is used instead.
+- **Why:** logging must be faster than forgetting. If it takes 30 seconds, people stop doing it and the forecasts starve.
+- **Q:** *What if they tap the wrong category?*
+  **A:** The toast confirms what was saved. Tapping the row in Transactions opens it for editing.
+
+### 30. Swipe to delete, with Undo
+- **What:** swipe a transaction left to delete it. A toast offers **Undo** for 5 seconds.
+- **How:** the delete happens on the server right away, as a soft delete (feature 10). Undo calls a *restore* endpoint that clears the "deleted at" mark.
+- **Why:** the alternative, waiting 5 seconds before really deleting, loses the delete if the app closes. It also leaves the totals wrong during those seconds.
+- **Q:** *Can Undo ever fail?*
+  **A:** Only in one edge case: the expense was a bill payment, and the same bill was marked paid again before Undo. Restoring would then record the bill twice, so the server refuses and the app says so.
+
+### 31. Dark theme by default, light optional
+- **What:** the app opens in a dark theme. Settings offers Dark, Light or System.
+- **How:** every colour is a named token (`bg`, `surface`, `ink`, `accent`…). Each theme sets those tokens to different values, so the screens never mention actual colours.
+- **Why:** one change of theme recolours everything consistently, and both themes are tested at the same time.
+- **Q:** *Why not just follow the phone's setting?*
+  **A:** The brief asked for dark by default, and some users prefer it regardless. "System" is still one tap away.
+
+### 32. Types shared between server and app
+- **What:** the app's TypeScript types for every request and response are generated from the server's API description (OpenAPI).
+- **Why:** if the server renames a field, the app stops compiling instead of crashing on someone's phone.
+- **Q:** *What problem did you hit?*
+  **A:** At first, fields with default values (like `warnings: []`) came out as "maybe missing" in responses, even though the server always sends them. A shared `OutModel` base on the server now marks those fields as always present in responses, while requests can still leave them out.
+
+### 33. How the app was checked without a phone in the loop
+- **What:**
+  - Type-checking (`tsc`) and linting (`expo lint`).
+  - 35 unit tests for money parsing and formatting, dates, and the login-refresh logic.
+  - `expo-doctor` (20/20 checks).
+  - A full Android bundle build.
+  - Metro serving that bundle exactly as Expo Go would request it.
+- **Why:** these catch wrong types, missing imports and broken configuration before anyone opens the app.
+- **Q:** *So it's fully tested?*
+  **A:** No. Those checks can't see layout or touch behaviour. The manual test on a real Android phone (the script in `mobile/README.md`) is the final step of Phase 2.
