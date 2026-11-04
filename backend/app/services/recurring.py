@@ -124,6 +124,7 @@ def occurrences_with_status(
                     status=status,
                     expense_id=paid.id if paid else None,
                     paid_amount_paise=paid.amount_paise if paid else None,
+                    paid_at=paid.spent_at if paid else None,
                 )
             )
     items.sort(key=lambda o: (o.due_date, o.name))

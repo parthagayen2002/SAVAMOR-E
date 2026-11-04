@@ -78,6 +78,7 @@ class Api:
         self.token = token
         self.user: dict | None = None
         self.refresh_token: str | None = None
+        self.password: str | None = None
 
     def _headers(self, extra=None):
         headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
@@ -102,6 +103,13 @@ class Api:
     def delete(self, path, **kw):
         return self.request("DELETE", path, **kw)
 
+    def relogin(self) -> None:
+        """Fresh tokens; needed after moving the frozen clock forward past token expiry."""
+        body = self.ok(
+            "POST", "/auth/login", json={"email": self.user["email"], "password": self.password}
+        )
+        self.token, self.refresh_token = body["access_token"], body["refresh_token"]
+
     def ok(self, method: str, path: str, status: int = 200, **kw):
         response = self.request(method, path, **kw)
         assert response.status_code == status, response.text
@@ -116,6 +124,7 @@ def register(client: TestClient, email: str, password: str = "correct horse 1") 
     api.token = body["access_token"]
     api.refresh_token = body["refresh_token"]
     api.user = body["user"]
+    api.password = password
     return api
 
 

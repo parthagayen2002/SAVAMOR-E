@@ -37,14 +37,20 @@ def create_access_token(user_id: uuid.UUID, settings: Settings, now: datetime) -
 def decode_access_token(token: str, settings: Settings, now: datetime) -> uuid.UUID | None:
     """Returns the user id, or None for any invalid/expired/wrong-type token.
 
-    Expiry is checked against the injected clock (not PyJWT's wall clock) so tests can move time.
+    All time checks use the injected clock, never PyJWT's wall clock, so there is exactly one
+    notion of "now" (tests freeze and move it).
     """
     try:
         payload = jwt.decode(
             token,
             settings.jwt_secret,
             algorithms=[settings.jwt_algorithm],
-            options={"require": ["exp", "sub", "type"], "verify_exp": False},
+            options={
+                "require": ["exp", "iat", "sub", "type"],
+                "verify_exp": False,
+                "verify_iat": False,
+                "verify_nbf": False,
+            },
         )
         if payload["type"] != "access" or payload["exp"] <= now.timestamp():
             return None

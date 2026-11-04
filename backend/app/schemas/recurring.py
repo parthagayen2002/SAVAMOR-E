@@ -84,6 +84,7 @@ class OccurrenceOut(BaseModel):
     status: OccurrenceStatus
     expense_id: uuid.UUID | None = None
     paid_amount_paise: int | None = None
+    paid_at: datetime | None = None
 
 
 class UpcomingOut(BaseModel):
