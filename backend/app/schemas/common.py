@@ -45,7 +45,16 @@ class ORMModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class Warning(BaseModel):
+class OutModel(BaseModel):
+    """Base for response bodies. Fields with defaults are always present in responses, so the
+    OpenAPI schema marks them required and the generated TypeScript types say so too."""
+
+    model_config = ConfigDict(
+        from_attributes=True, json_schema_serialization_defaults_required=True
+    )
+
+
+class Warning(OutModel):
     code: str
     message: str
     data: dict[str, Any] = {}

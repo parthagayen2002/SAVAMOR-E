@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.domain.enums import RECURRING_FREQUENCIES, Frequency
-from app.schemas.common import Name, OptionalText, Paise
+from app.schemas.common import Name, OptionalText, OutModel, Paise
 
 
 class RecurringBase(BaseModel):
@@ -54,7 +54,7 @@ class RecurringPatch(BaseModel):
     is_active: bool | None = None
 
 
-class RecurringOut(BaseModel):
+class RecurringOut(OutModel):
     id: uuid.UUID
     name: str
     amount_paise: int
@@ -75,7 +75,7 @@ class RecurringOut(BaseModel):
 OccurrenceStatus = Literal["paid", "unpaid", "overdue"]
 
 
-class OccurrenceOut(BaseModel):
+class OccurrenceOut(OutModel):
     recurring_expense_id: uuid.UUID
     name: str
     category_id: uuid.UUID
@@ -87,7 +87,7 @@ class OccurrenceOut(BaseModel):
     paid_at: datetime | None = None
 
 
-class UpcomingOut(BaseModel):
+class UpcomingOut(OutModel):
     window_start: date
     window_end: date
     items: list[OccurrenceOut]

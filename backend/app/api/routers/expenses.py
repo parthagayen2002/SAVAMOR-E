@@ -90,6 +90,12 @@ def delete_expense(expense_id: uuid.UUID, user: CurrentUser, db: DB, now: Now):
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.post("/expenses/{expense_id}/restore", response_model=ExpenseOut)
+def restore_expense(expense_id: uuid.UUID, user: CurrentUser, db: DB):
+    """Undo a delete (the app's "Undo" toast after swipe-to-delete)."""
+    return to_out(service.restore(db, user, expense_id), tz_of(user))
+
+
 @router.get("/merchants", response_model=list[NameCount])
 def list_merchants(
     user: CurrentUser,

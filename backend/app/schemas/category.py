@@ -3,13 +3,13 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.schemas.common import OptionalText
+from app.schemas.common import OptionalText, OutModel
 
 CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 HexColor = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
 
 
-class CategoryOut(BaseModel):
+class CategoryOut(OutModel):
     id: uuid.UUID
     name: str
     icon: str | None

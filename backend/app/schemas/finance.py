@@ -3,10 +3,10 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.domain.enums import INCOME_FREQUENCIES, Frequency
-from app.schemas.common import Name, NonNegativePaise, Paise, Warning
+from app.schemas.common import Name, NonNegativePaise, OutModel, Paise, Warning
 from app.schemas.recurring import OccurrenceOut
 
 # ---------- income ----------
@@ -50,7 +50,7 @@ class IncomePatch(BaseModel):
     is_active: bool | None = None
 
 
-class IncomeOut(BaseModel):
+class IncomeOut(OutModel):
     id: uuid.UUID
     name: str
     amount_paise: int
@@ -82,7 +82,7 @@ class BudgetPlanIn(BaseModel):
     )
 
 
-class BudgetPlanOut(BaseModel):
+class BudgetPlanOut(OutModel):
     id: uuid.UUID
     effective_from: date
     budget_paise: int
@@ -117,29 +117,31 @@ class SavingsGoalPatch(BaseModel):
 
 
 class SavingsGoalOut(SavingsGoalBase):
+    model_config = ConfigDict(
+        from_attributes=True, json_schema_serialization_defaults_required=True
+    )
+
     id: uuid.UUID
     is_synthetic: bool = False
     created_at: datetime
-
-    model_config = {"from_attributes": True}
 
 
 # ---------- cycle summary ----------
 
 
-class SpentByKind(BaseModel):
+class SpentByKind(OutModel):
     variable: int = 0
     committed: int = 0
     one_off: int = 0
 
 
-class CommittedSummary(BaseModel):
+class CommittedSummary(OutModel):
     paid_paise: int
     unpaid_paise: int = Field(description="Unpaid + overdue bill occurrences in this cycle")
     items: list[OccurrenceOut]
 
 
-class CycleSummary(BaseModel):
+class CycleSummary(OutModel):
     start: date
     end: date
     today: date

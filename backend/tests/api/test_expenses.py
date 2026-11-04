@@ -297,3 +297,37 @@ def test_csv_export(alice):
     ]
     assert rows[2][:6] == ["2026-11-03", "21:05", "123.45", "Food", "Swiggy", "a;b"]
     assert rows[2][8] == '\'=HYPERLINK("http://evil")'  # formula neutralised
+
+
+def test_restore_undoes_delete(alice, bob):
+    e = add(alice)
+    alice.ok("DELETE", f"/expenses/{e['id']}", 204)
+    restored = alice.ok("POST", f"/expenses/{e['id']}/restore")
+    assert restored["id"] == e["id"]
+    assert alice.ok("GET", f"/expenses/{e['id']}")["amount_paise"] == e["amount_paise"]
+    assert alice.ok("POST", f"/expenses/{e['id']}/restore")["id"] == e["id"]  # idempotent
+    assert bob.post(f"/expenses/{e['id']}/restore").status_code == 404
+
+
+def test_restore_conflicts_when_bill_was_paid_again(alice):
+    rule = alice.ok(
+        "POST",
+        "/recurring-expenses",
+        201,
+        json={"name": "Rent", "amount_paise": 100, "category_id": FOOD, "due_day": 5},
+    )
+    first = alice.ok(
+        "POST",
+        f"/recurring-expenses/{rule['id']}/mark-paid",
+        201,
+        json={"occurrence_date": "2026-11-05"},
+    )
+    alice.ok("DELETE", f"/expenses/{first['id']}", 204)
+    alice.ok(
+        "POST",
+        f"/recurring-expenses/{rule['id']}/mark-paid",
+        201,
+        json={"occurrence_date": "2026-11-05"},
+    )
+    r = alice.post(f"/expenses/{first['id']}/restore")
+    assert r.status_code == 409 and error_code(r) == "already_paid"

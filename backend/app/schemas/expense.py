@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.domain.enums import ExpenseKind, ExpenseSource
-from app.schemas.common import OptionalText, Paise
+from app.schemas.common import OptionalText, OutModel, Paise
 
 TagName = Annotated[
     str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=30)
@@ -56,7 +56,7 @@ class ExpenseBulkCreate(BaseModel):
     source: Literal[ExpenseSource.MANUAL, ExpenseSource.NL] = ExpenseSource.MANUAL
 
 
-class ExpenseOut(BaseModel):
+class ExpenseOut(OutModel):
     id: uuid.UUID
     amount_paise: int
     spent_at: datetime
@@ -76,11 +76,11 @@ class ExpenseOut(BaseModel):
     updated_at: datetime
 
 
-class ExpensePage(BaseModel):
+class ExpensePage(OutModel):
     items: list[ExpenseOut]
     next_cursor: str | None
 
 
-class NameCount(BaseModel):
+class NameCount(OutModel):
     name: str
     count: int

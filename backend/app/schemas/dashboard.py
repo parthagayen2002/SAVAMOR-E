@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import Warning
+from app.schemas.common import OutModel, Warning
 from app.schemas.expense import ExpenseOut
 from app.schemas.recurring import OccurrenceOut
 
@@ -18,7 +18,7 @@ class CycleInfo(BaseModel):
     days_elapsed: int = Field(description="Complete days before today")
 
 
-class SafeToSpendOut(BaseModel):
+class SafeToSpendOut(OutModel):
     daily_allowance_paise: int = Field(description="Big number on Home; fixed for the day")
     left_today_paise: int = Field(description="Allowance minus today's spending; can go negative")
     is_deficit: bool
@@ -29,7 +29,7 @@ class SafeToSpendOut(BaseModel):
     days_left: int
 
 
-class RunwayOut(BaseModel):
+class RunwayOut(OutModel):
     label: str = "Rough estimate · at your current pace"
     method: Literal["run_rate"] = "run_rate"
     average_daily_variable_paise: int
@@ -39,13 +39,13 @@ class RunwayOut(BaseModel):
     over_by_paise: int
 
 
-class BillsOut(BaseModel):
+class BillsOut(OutModel):
     overdue: list[OccurrenceOut]
     upcoming: list[OccurrenceOut] = Field(description="Unpaid, due today or later this cycle")
     unpaid_total_paise: int
 
 
-class CategorySpend(BaseModel):
+class CategorySpend(OutModel):
     category_id: uuid.UUID
     name: str
     icon: str | None
@@ -58,7 +58,7 @@ class CategorySpend(BaseModel):
     over_limit: bool
 
 
-class GoalProgress(BaseModel):
+class GoalProgress(OutModel):
     id: uuid.UUID
     name: str
     target_paise: int
@@ -69,12 +69,12 @@ class GoalProgress(BaseModel):
     is_synthetic: bool
 
 
-class SavingsOut(BaseModel):
+class SavingsOut(OutModel):
     goals: list[GoalProgress]
     monthly_contributions_paise: int
 
 
-class HomeSummary(BaseModel):
+class HomeSummary(OutModel):
     cycle: CycleInfo
     budget_paise: int | None
     spent_paise: int
@@ -99,7 +99,7 @@ class HomeSummary(BaseModel):
 Granularity = Literal["day", "week", "month", "cycle"]
 
 
-class Bucket(BaseModel):
+class Bucket(OutModel):
     start: date
     end: date
     total_paise: int
@@ -107,7 +107,7 @@ class Bucket(BaseModel):
     is_partial: bool = Field(description="Bucket extends past today or the requested range")
 
 
-class TotalsOut(BaseModel):
+class TotalsOut(OutModel):
     granularity: Granularity
     date_from: date
     date_to: date
@@ -116,7 +116,7 @@ class TotalsOut(BaseModel):
     average_per_bucket_paise: int
 
 
-class CategoryTotalsOut(BaseModel):
+class CategoryTotalsOut(OutModel):
     cycle_start: date
     cycle_end: date
     budget_paise: int | None
@@ -124,13 +124,13 @@ class CategoryTotalsOut(BaseModel):
     categories: list[CategorySpend]
 
 
-class ComparePoint(BaseModel):
+class ComparePoint(OutModel):
     day: int = Field(description="Day of cycle, 1-based")
     current_paise: int | None = Field(description="Cumulative; null for days after today")
     previous_paise: int | None = Field(description="Cumulative; null past the previous cycle's end")
 
 
-class CategoryDelta(BaseModel):
+class CategoryDelta(OutModel):
     category_id: uuid.UUID
     name: str
     current_paise: int
@@ -138,7 +138,7 @@ class CategoryDelta(BaseModel):
     change_paise: int
 
 
-class CompareOut(BaseModel):
+class CompareOut(OutModel):
     day_of_cycle: int
     current_start: date
     current_through: date

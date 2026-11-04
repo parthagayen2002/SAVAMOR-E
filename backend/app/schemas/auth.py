@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.schemas.common import OptionalText, TimezoneName
+from app.schemas.common import OptionalText, OutModel, TimezoneName
 from app.security import BCRYPT_MAX_BYTES
 
 
@@ -31,7 +31,7 @@ class RefreshIn(BaseModel):
     refresh_token: str = Field(min_length=16, max_length=256)
 
 
-class UserOut(BaseModel):
+class UserOut(OutModel):
     id: uuid.UUID
     email: str
     display_name: str | None
@@ -43,7 +43,7 @@ class UserOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class TokenPair(BaseModel):
+class TokenPair(OutModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"

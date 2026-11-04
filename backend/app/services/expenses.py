@@ -8,12 +8,13 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.domain.cycle import local_date, local_noon_utc, local_range_to_utc
 from app.domain.enums import ExpenseKind, ExpenseSource
 from app.domain.money import paise_to_rupees_str
-from app.errors import Invalid, NotFound
+from app.errors import Conflict, Invalid, NotFound
 from app.models import Expense, Tag, User
 from app.schemas.expense import ExpenseBulkCreate, ExpenseCreate, ExpenseOut, ExpensePatch
 from app.services import categories as category_service
@@ -177,6 +178,25 @@ def soft_delete(db: Session, user: User, expense_id: uuid.UUID, now: datetime) -
     expense = _get_own(db, user, expense_id)
     expense.deleted_at = now
     db.commit()
+
+
+def restore(db: Session, user: User, expense_id: uuid.UUID) -> Expense:
+    """Undo a delete. Idempotent for expenses that aren't deleted."""
+    expense = db.get(Expense, expense_id)
+    if expense is None or expense.user_id != user.id:
+        raise NotFound("Expense not found")
+    if expense.deleted_at is None:
+        return expense
+    expense.deleted_at = None
+    try:
+        db.commit()
+    except IntegrityError as exc:  # the same bill occurrence was paid again meanwhile
+        db.rollback()
+        raise Conflict(
+            "This bill has been marked paid again since; can't restore", code="already_paid"
+        ) from exc
+    db.refresh(expense)
+    return expense
 
 
 # ---------- queries ----------

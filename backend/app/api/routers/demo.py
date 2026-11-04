@@ -6,12 +6,13 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import DB, CurrentUser, Now
 from app.domain.synthetic.profiles import PROFILES
+from app.schemas.common import OutModel
 from app.services import demo
 
 router = APIRouter(prefix="/demo", tags=["demo"])
 
 
-class ProfileOut(BaseModel):
+class ProfileOut(OutModel):
     key: str
     label: str
     description: str
@@ -23,7 +24,7 @@ class SeedIn(BaseModel):
     seed: int = Field(default=42, ge=0, le=2**31 - 1, description="Same seed → same data")
 
 
-class SeedOut(BaseModel):
+class SeedOut(OutModel):
     profile: str
     seed: int
     start: str
@@ -35,7 +36,7 @@ class SeedOut(BaseModel):
     savings_goals: int
 
 
-class WipeOut(BaseModel):
+class WipeOut(OutModel):
     expenses: int
     bills: int
     income_sources: int
