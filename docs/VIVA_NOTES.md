@@ -10,6 +10,25 @@ Each feature has four parts:
 
 ---
 
+## 60-second demo script
+
+Before the viva: sign in to an account loaded with **Professional** demo data (Onboarding → *Professional*, or `uv run python -m app.cli seed-demo --profile young_professional`). Start on Home, in the dark theme. Each line is roughly 8 seconds.
+
+| # | Show | Say |
+|---|---|---|
+| 1 | **Home**: point at the hero number | "This is Safe to Spend Today: what's left of my monthly budget after unpaid bills, divided by the days left, so it's a real number for today, not a guess." |
+| 2 | Tap **Why this amount?** | "Every number explains itself: budget, minus what I've spent, minus bills still due, divided by days left." |
+| 3 | **Runway alert**, then an **overdue bill** → tap **Mark paid** | "At my current pace it tells me when the budget runs out, and overdue bills stay in red until I mark them paid." |
+| 4 | **Budget bar** and the **three tiles** | "One bar shows where the month's budget went by category; the tiles give my daily average, bills due and savings goals." |
+| 5 | Tap **+**, type `180`, tap **Food** | "Adding an expense takes two taps after the amount; Home updates instantly." |
+| 6 | **Transactions**: search "swiggy", swipe a row left, tap **Undo** | "Search and filters find anything; deleting is a swipe, and Undo brings it back." |
+| 7 | **Insights**: the comparison chart | "This compares this cycle with last cycle at the same day, so a short February doesn't look like a saving." |
+| 8 | **More → Settings**: point at the **Demo data** badge and *Remove demo data* | "All demo rows are labelled synthetic and can be wiped in one tap; no bank passwords are ever stored." |
+
+If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becomes the forecast fan chart and leaderboard.
+
+---
+
 ## Phase 1 — Backend foundation
 
 ### 1. Money stored as whole paise
@@ -258,12 +277,12 @@ Each feature has four parts:
 - **Q:** *Can Undo ever fail?*
   **A:** Only in one edge case: the expense was a bill payment, and the same bill was marked paid again before Undo. Restoring would then record the bill twice, so the server refuses and the app says so.
 
-### 31. Dark theme by default, light optional
-- **What:** the app opens in a dark theme. Settings offers Dark, Light or System.
-- **How:** every colour is a named token (`bg`, `surface`, `ink`, `accent`…). Each theme sets those tokens to different values, so the screens never mention actual colours.
-- **Why:** one change of theme recolours everything consistently, and both themes are tested at the same time.
-- **Q:** *Why not just follow the phone's setting?*
-  **A:** The brief asked for dark by default, and some users prefer it regardless. "System" is still one tap away.
+### 31. "Midnight Mint" theme: dark by default, light optional
+- **What:** the app opens in a dark midnight-navy theme with a mint accent. Settings offers Dark, Light or System.
+- **How:** every colour is a named token (`bg`, `surface`, `ink`, `accent`…) in one file. Each theme sets those tokens to different values, so the screens never mention actual colours.
+- **Why:** one change of theme recolours everything consistently. A unit test checks every text/background pairing against the WCAG contrast rules (*WCAG*: the web accessibility guidelines; body text needs a 4.5:1 brightness ratio to its background), in both themes.
+- **Q:** *How do you know the colours are readable?*
+  **A:** The test computes the contrast ratio for each pairing, for example 7:1 for main text and 3:1 for chart colours, and fails the build if a colour change breaks one.
 
 ### 32. Types shared between server and app
 - **What:** the app's TypeScript types for every request and response are generated from the server's API description (OpenAPI).
@@ -274,10 +293,17 @@ Each feature has four parts:
 ### 33. How the app was checked without a phone in the loop
 - **What:**
   - Type-checking (`tsc`) and linting (`expo lint`).
-  - 35 unit tests for money parsing and formatting, dates, and the login-refresh logic.
+  - 73 unit tests: money parsing and formatting, dates, the login-refresh logic, theme contrast and the budget-bar maths.
   - `expo-doctor` (20/20 checks).
   - A full Android bundle build.
   - Metro serving that bundle exactly as Expo Go would request it.
 - **Why:** these catch wrong types, missing imports and broken configuration before anyone opens the app.
 - **Q:** *So it's fully tested?*
   **A:** No. Those checks can't see layout or touch behaviour. The manual test on a real Android phone (the script in `mobile/README.md`) is the final step of Phase 2.
+
+### 34. Home screen order
+- **What:** top to bottom: greeting with the Demo data badge → Safe to Spend hero → runway warning (plus overdue bills) → one budget bar split by category → three tiles (daily average, bills due, goals) → recent expenses.
+- **How:** the budget bar is one bar whose full width is the month's budget. Each category gets a coloured slice sized by what it spent, and the empty part is what's left. The five biggest categories get slices; the rest are merged into "Other". A legend lists exact amounts.
+- **Why:** the most important question ("how much can I spend today?") is answered first, warnings come next, and details come last. Colour is never the only cue, because the legend repeats every amount in text.
+- **Q:** *What happens to the bar if you overspend?*
+  **A:** The bar becomes full, scaled to total spending instead of the budget, and a red line says how much you are over. A unit test covers this case.

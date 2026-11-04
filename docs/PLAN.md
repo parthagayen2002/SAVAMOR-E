@@ -36,6 +36,7 @@
 | D13 | Styling: NativeWind 4.2.7 (stable) with Tailwind 3.4. Theme colours are CSS variables set with NativeWind's `vars()` on a root view, so one set of class names works in dark (default), light and system themes. |
 | D14 | Swipe-to-delete commits the delete at once, and **Undo** calls `POST /expenses/{id}/restore`. Soft delete makes the undo exact, and nothing is lost if the app closes during the toast. |
 | D15 | API types are generated from the backend's OpenAPI schema (`npm run gen:api`). Response models use `OutModel`, so fields with defaults are typed as always present. |
+| D16 | "Midnight Mint" theme (Phase 2 review): midnight-navy surfaces, mint accent, `accent-soft`, `info` and a 6-colour chart palette in `mobile/src/theme/tokens.ts`. A unit test enforces WCAG contrast. Home order: header + Demo badge → Safe to Spend hero → runway warning (plus overdue bills) → budget bar by category → 3 stat tiles → recent expenses. Upcoming bills and goal details moved to their screens, reached from the tiles. |
 | D11 | Demo data: every generated row has `is_synthetic = true` (expenses, bills, income, goals, budget plans). The app shows a "Demo data" badge, and `DELETE /demo/data` wipes it. The unused `users.is_demo` column was dropped. |
 
 ---
@@ -293,7 +294,8 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
 - [x] **2A Synthetic data generator:** student and young professional profiles; seeded; `is_synthetic` flags; seed/wipe API and CLI (`f592285`)
 - [x] **2B Dashboard and analytics API:** `/dashboard`, `/analytics/{totals,categories,compare}`; 172 tests in total (`4d5247b`)
 - [x] **2C Expo app (code complete; on-device test pending):** auth, onboarding, Home, Transactions, Quick Add, edit, Budget & limits, Savings goals, Bills, Settings, Insights (cycle-vs-cycle chart). Checks: tsc, lint, 35 jest tests, expo-doctor 20/20, the Android bundle builds and Metro serves it (`9c45577`)
-  - [ ] Your Expo Go test on an Android phone (script in `mobile/README.md` → *What to try*)
+  - [ ] Your Expo Go test on an Android phone (script in `mobile/README.md` → *What to try*). Results not yet received.
+  - [x] Review fixes: tsc under TypeScript 6 (`db60046`); Midnight Mint theme and Home restyle, 73 jest tests (`04adb08`); 60-second demo script in VIVA_NOTES
 - [ ] 3 Intelligence
 - [ ] 4 Purchase simulator
 - [ ] 5 Smart features
