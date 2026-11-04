@@ -8,12 +8,14 @@ import type { Home } from '@/api/types';
 import { useAuth } from '@/auth/AuthProvider';
 import { Screen } from '@/components/Screen';
 import { TransactionRow } from '@/components/TransactionRow';
-import { Button, Card, DemoBadge, ProgressBar, SectionTitle } from '@/components/ui/primitives';
+import { Button, Card, DemoBadge, SectionTitle } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { BillsCard } from '@/features/home/BillsCard';
-import { CategoryBars } from '@/features/home/CategoryBars';
+import { BudgetBar } from '@/features/home/BudgetBar';
+import { RunwayAlert } from '@/features/home/RunwayAlert';
 import { SafeToSpendCard } from '@/features/home/SafeToSpendCard';
-import { formatShortDate, greeting } from '@/lib/dates';
+import { StatTiles } from '@/features/home/StatTiles';
+import { greeting } from '@/lib/dates';
 import { formatINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -59,92 +61,67 @@ function HomeBody({ d }: { d: Home }) {
     );
   }
 
-  const spentRatio = d.budget_paise ? d.spent_paise / d.budget_paise : 0;
   const shortfall = d.warnings.find((w) => w.code === 'savings_shortfall');
+  const overdue = d.bills.overdue;
+  const unpaidCount = overdue.length + d.bills.upcoming.length;
+  const goals = d.savings.goals;
+  const savedPaise = goals.reduce((sum, g) => sum + g.saved_paise, 0);
+  const avg = d.average_daily_spend_paise;
 
+  // Order (Phase 2 review): hero → runway warning → budget bar → stat tiles → recent.
   return (
-    <View>
+    <View className="gap-3">
       {d.safe_to_spend && <SafeToSpendCard sts={d.safe_to_spend} />}
 
-      <Card className="mt-3">
-        <View className="flex-row items-end justify-between">
-          <View>
-            <Text className="text-sm text-muted">Spent this cycle</Text>
-            <Text className="mt-0.5 text-xl font-semibold text-ink">
-              {formatINR(d.spent_paise, { decimals: 0 })}
-              <Text className="text-base font-normal text-muted"> of {formatINR(d.budget_paise, { decimals: 0 })}</Text>
-            </Text>
-          </View>
-          <Text className="text-sm text-muted">{d.cycle.days_left} days left</Text>
-        </View>
-        <View className="mt-3">
-          <ProgressBar value={spentRatio} tone={spentRatio > 1 ? 'danger' : spentRatio > 0.85 ? 'warn' : 'accent'} />
-        </View>
-        {d.runway && (
-          <View className="mt-3">
-            <Text className="text-[15px] text-ink">
-              {d.runway.runs_out_on
-                ? `At this pace, your budget runs out on ${formatShortDate(d.runway.runs_out_on)}.`
-                : `At this pace, you'll finish with ${formatINR(d.runway.spare_paise, { decimals: 0 })} to spare.`}
-            </Text>
-            <Text className="mt-0.5 text-xs text-faint">
-              {d.runway.label} · avg {formatINR(d.runway.average_daily_variable_paise, { decimals: 0 })}/day
-            </Text>
-          </View>
-        )}
-      </Card>
-
+      {d.runway && <RunwayAlert runway={d.runway} />}
+      {overdue.length > 0 && <BillsCard overdue={overdue} upcoming={[]} />}
       {shortfall && (
-        <Card className="mt-3 border-warn/50">
+        <View className="rounded-2xl border border-warn/50 bg-warn/10 p-4">
           <Text className="text-[15px] leading-5 text-warn">{shortfall.message}</Text>
-        </Card>
+        </View>
       )}
 
-      {(d.bills.overdue.length > 0 || d.bills.upcoming.length > 0) && (
-        <>
-          <SectionTitle>Bills this cycle</SectionTitle>
-          <BillsCard overdue={d.bills.overdue} upcoming={d.bills.upcoming} />
-        </>
-      )}
-
-      <SectionTitle>Where it went</SectionTitle>
       <Card>
-        <CategoryBars items={d.category_breakdown} />
+        <BudgetBar categories={d.category_breakdown} budgetPaise={d.budget_paise} daysLeft={d.cycle.days_left} />
       </Card>
 
-      {d.savings.goals.length > 0 && (
-        <>
-          <SectionTitle action={<Button title="Goals" variant="ghost" className="min-h-[36px] px-0" onPress={() => router.push('/goals')} />}>
-            Savings goals
-          </SectionTitle>
-          <Card className="gap-4">
-            {d.savings.goals.slice(0, 3).map((g) => (
-              <View key={g.id} className="gap-1.5">
-                <View className="flex-row justify-between">
-                  <Text className="text-[15px] text-ink">{g.name}</Text>
-                  <Text className="text-[15px] text-muted">
-                    {formatINR(g.saved_paise, { decimals: 0 })} / {formatINR(g.target_paise, { decimals: 0 })}
-                  </Text>
-                </View>
-                <ProgressBar value={g.progress} />
-              </View>
-            ))}
-          </Card>
-        </>
-      )}
+      <StatTiles
+        stats={[
+          {
+            label: 'Daily average',
+            value: avg === null ? '—' : formatINR(avg, { decimals: 0 }),
+            sub: avg === null ? 'from tomorrow' : 'day-to-day spend',
+          },
+          {
+            label: 'Bills due',
+            value: formatINR(d.bills.unpaid_total_paise, { decimals: 0 }),
+            sub: overdue.length ? `${overdue.length} overdue` : `${unpaidCount} unpaid`,
+            tone: overdue.length ? 'danger' : 'ink',
+            href: '/bills',
+          },
+          {
+            label: 'Goals',
+            value: goals.length ? formatINR(savedPaise, { decimals: 0 }) : 'Add one',
+            sub: goals.length ? `saved · ${goals.length} ${goals.length === 1 ? 'goal' : 'goals'}` : 'savings goal',
+            href: '/goals',
+          },
+        ]}
+      />
 
-      <SectionTitle
-        action={<Button title="See all" variant="ghost" className="min-h-[36px] px-0" onPress={() => router.push('/transactions')} />}>
-        Recent
-      </SectionTitle>
-      <View className="-mx-4">
-        {d.recent_transactions.length ? (
-          d.recent_transactions.map((e) => (
-            <TransactionRow key={e.id} expense={e} onPress={() => router.push(`/expense/${e.id}`)} />
-          ))
-        ) : (
-          <Text className="px-4 py-2 text-[15px] text-muted">Nothing yet. Tap + to add your first expense.</Text>
-        )}
+      <View>
+        <SectionTitle
+          action={<Button title="See all" variant="ghost" className="min-h-[36px] px-0" onPress={() => router.push('/transactions')} />}>
+          Recent expenses
+        </SectionTitle>
+        <View className="-mx-4">
+          {d.recent_transactions.length ? (
+            d.recent_transactions.map((e) => (
+              <TransactionRow key={e.id} expense={e} onPress={() => router.push(`/expense/${e.id}`)} />
+            ))
+          ) : (
+            <Text className="px-4 py-2 text-[15px] text-muted">Nothing yet. Tap + to add your first expense.</Text>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -153,21 +130,26 @@ function HomeBody({ d }: { d: Home }) {
 function HomeSkeleton() {
   return (
     <View className="gap-3">
-      <Card className="gap-3">
+      <Card className="gap-3 p-5">
         <Skeleton width="45%" />
-        <Skeleton height={48} width="65%" />
+        <Skeleton height={56} width="70%" />
         <Skeleton width="35%" />
       </Card>
+      <Skeleton height={56} />
       <Card className="gap-3">
         <Skeleton width="50%" />
-        <Skeleton height={8} />
-        <Skeleton width="80%" />
-      </Card>
-      <Card className="gap-4">
+        <Skeleton height={14} />
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} height={28} />
+          <Skeleton key={i} height={18} />
         ))}
       </Card>
+      <View className="flex-row gap-2.5">
+        {[0, 1, 2].map((i) => (
+          <View key={i} className="flex-1">
+            <Skeleton height={84} />
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

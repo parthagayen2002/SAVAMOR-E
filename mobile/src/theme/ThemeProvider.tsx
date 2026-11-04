@@ -4,7 +4,7 @@ import { useColorScheme, View } from 'react-native';
 
 import * as storage from '@/lib/storage';
 
-import { cssVariables, palettes, rgbColor, type Scheme, type TokenName } from './tokens';
+import { chartPalettes, cssVariables, palettes, rgbColor, type Scheme, type TokenName } from './tokens';
 
 export type ThemePreference = 'dark' | 'light' | 'system';
 
@@ -15,6 +15,8 @@ type ThemeContextValue = {
   /** Resolved colours for JS-only consumers (icons, charts, tab bar). */
   colors: Record<TokenName, string>;
   alpha: (token: TokenName, a: number) => string;
+  /** Categorical colours for chart segments, in order. */
+  chart: string[];
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -45,6 +47,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       scheme,
       colors,
       alpha: (token, a) => rgbColor(palette[token], a),
+      chart: chartPalettes[scheme].map((c) => rgbColor(c)),
     };
   }, [preference, scheme]);
 

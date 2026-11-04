@@ -1,7 +1,7 @@
 # SpendAhead — mobile app
 
 Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router · NativeWind 4 · victory-native · TanStack Query.
-The app uses a dark theme by default, with light and system themes available in Settings.
+The app uses the "Midnight Mint" theme (midnight-navy surfaces, mint accent; tokens in `src/theme/tokens.ts`). It is dark by default, with light and system themes available in Settings.
 
 ## One-time setup (macOS)
 
@@ -63,11 +63,13 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
 ## What to try (manual test script)
 
 1. **Register.** Onboarding opens. Pick **Professional** demo data, or set a budget, cycle day, income and bills.
-2. **Home.**
-   - The big number is *Safe to spend today*, and "₹X left today" sits under it.
-   - Tap **Why this amount?** to see the sum behind it.
-   - Overdue bills show in red with **Mark paid**.
-   - Pull down to refresh.
+2. **Home** (top to bottom).
+   - Header with the **Demo data** badge.
+   - The mint hero is *Safe to spend today*, with "₹X left today" under it. Tap **Why this amount?** to see the sum behind it.
+   - The runway alert is amber if your pace runs out before the cycle ends. Overdue bills show in red with **Mark paid**.
+   - One budget bar split by category, with a legend of exact amounts.
+   - Three tiles: daily average, bills due (opens Bills), goals (opens Goals).
+   - Recent expenses. Pull down to refresh.
 3. **Quick add.** Tap **+**, type `180`, then tap **Food**. It saves and closes, and Home updates.
 4. **Transactions.**
    - Search for "swiggy" and try the filter chips.

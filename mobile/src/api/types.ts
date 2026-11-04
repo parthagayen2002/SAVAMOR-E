@@ -25,6 +25,7 @@ export type SavingsGoalCreate = S['SavingsGoalCreate'];
 export type SavingsGoalPatch = S['SavingsGoalPatch'];
 export type Home = S['HomeSummary'];
 export type SafeToSpend = S['SafeToSpendOut'];
+export type Runway = S['RunwayOut'];
 export type CategorySpend = S['CategorySpend'];
 export type Compare = S['CompareOut'];
 export type CategoryTotals = S['CategoryTotalsOut'];
