@@ -1,0 +1,27 @@
+"""Import every model so `Base.metadata` is complete for Alembic and tests."""
+
+from app.models.budget import BudgetPlan, CategoryBudget
+from app.models.category import Category
+from app.models.enums import ExpenseKind, ExpenseSource, Frequency
+from app.models.expense import Expense, Tag, expense_tags
+from app.models.income import IncomeSource
+from app.models.recurring import RecurringExpense
+from app.models.savings import SavingsGoal
+from app.models.user import RefreshToken, User
+
+__all__ = [
+    "BudgetPlan",
+    "Category",
+    "CategoryBudget",
+    "Expense",
+    "ExpenseKind",
+    "ExpenseSource",
+    "Frequency",
+    "IncomeSource",
+    "RecurringExpense",
+    "RefreshToken",
+    "SavingsGoal",
+    "Tag",
+    "User",
+    "expense_tags",
+]

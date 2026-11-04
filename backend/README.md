@@ -1,0 +1,70 @@
+# SpendAhead API
+
+FastAPI + SQLAlchemy 2 + Alembic. It uses SQLite in development, and the migrations are ready for PostgreSQL.
+
+- All money is stored as **integer paise** (₹1 = 100 paise).
+- All dates are grouped by days in the user's timezone (India Standard Time by default).
+
+## One-time setup (macOS)
+
+```bash
+# 1. Put uv on your PATH. uv was installed with `pip3 install --user uv`.
+#    Add this line to ~/.zshrc, then open a new terminal:
+export PATH="$HOME/Library/Python/3.9/bin:$PATH"
+uv --version                      # should print a version
+
+# 2. Install Python 3.12 and the dependencies into backend/.venv
+cd ~/Desktop/spendure/backend
+uv sync
+
+# 3. Create your local config and a real secret
+cp .env.example .env
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+#    → paste the output as SPENDAHEAD_JWT_SECRET in .env (never commit .env)
+
+# 4. Create the database (spendahead.db) with the built-in categories
+uv run alembic upgrade head
+```
+
+## Run the API
+
+```bash
+cd ~/Desktop/spendure/backend
+
+# On this Mac only:
+uv run uvicorn app.main:create_app --factory --reload
+
+# Reachable from your phone on the same Wi-Fi (for Expo Go):
+uv run uvicorn app.main:create_app --factory --reload --host 0.0.0.0 --port 8000
+ipconfig getifaddr en0            # your Mac's LAN IP, e.g. 192.168.1.20
+#    → the app's EXPO_PUBLIC_API_URL becomes http://192.168.1.20:8000
+#    macOS may ask to allow incoming connections for Python: choose Allow.
+```
+
+- Interactive API docs: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
+
+## Tests and lint
+
+```bash
+uv run pytest                     # each test runs on a fresh copy of a migrated database
+uv run pytest --cov=app           # with a coverage report
+uv run ruff check . && uv run ruff format --check .
+```
+
+## Database migrations
+
+```bash
+uv run alembic revision --autogenerate -m "describe change"   # after editing app/models
+uv run alembic upgrade head
+```
+
+## Conventions
+
+- **Errors** always have the shape `{"error": {"code", "message", "fields"?, "data"?}}`.
+- **Tokens:**
+  - The access token lasts 15 minutes. The refresh token rotates on every use.
+  - Both are returned in the JSON body.
+  - Reusing an old refresh token signs out every session, so the app must only refresh once at a time.
+- **Time:** all time-dependent logic reads `app.state.clock`. Tests freeze it at 2026-11-04 12:00 IST.
+- **`app/domain/` is pure:** no database and no clock. It holds the cycle maths, recurrences, money formatting, the ledger and the synthetic generator.

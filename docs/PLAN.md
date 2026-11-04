@@ -1,0 +1,273 @@
+# SpendAhead — Implementation Plan (v2)
+
+**Status**
+- v1 approved, with the decisions in §0.
+- v2 adds the mobile architecture.
+- Phase 1 backend is in progress.
+- No mobile code until the Phase 1 API tests pass.
+
+**Product:** an explainable, predictive personal finance assistant for Indian students and young professionals. INR by default, IST by default.
+
+**Hard rules from the master prompt**
+- Validate forecasts chronologically.
+- Report real metrics only.
+- Never guarantee a prediction.
+- No investment advice.
+- Never store banking credentials.
+- An LLM may only rephrase verified facts. It never produces numbers.
+
+---
+
+## 0. Decisions log
+
+| # | Decision |
+|---|---|
+| D1 | **Budget is a SPENDING budget.** Savings goals are separate entities and are never subtracted from the budget. If income is set and `(income in cycle − budget) < sum of monthly savings contributions`, show a warning. |
+| D2 | Under 14 days of data: rough estimate only. No overrun % and no fan chart. |
+| D3 | Backend: FastAPI + SQLAlchemy 2 + Alembic + Pydantic 2 + statsmodels/pandas/numpy/scikit-learn. **SQLite in dev**; migrations and types kept portable to PostgreSQL. Mobile: React Native + Expo (TypeScript). |
+| D4 | Forecasting choices approved: ranking by total-spend MAE, the simple model wins ties within 5%, an "unreliable" flag under 5 windows, a centred range with ~80% coverage check, seeded simulations, 90-day cash-flow projection for "earliest date", and tier labels supplied by the server. |
+| D5 | Money is integer paise end to end. The API accepts and returns `*_paise` integers; the app formats `₹1,23,456.00` with Indian digit grouping. |
+| D6 | Mobile auth: the access JWT (15 min) and an opaque refresh token are both returned in the **JSON body** and stored in `expo-secure-store`. There are no cookies. Refresh tokens rotate, and reuse of a rotated token revokes every session for that user. |
+| D7 | No `READ_SMS` permission. SMS arrives by paste or the Android share intent and is always confirmed before saving. |
+
+---
+
+## 1. Architecture
+
+```
+┌─────────────────────────────────────────┐            ┌──────────────────────────────────────────┐
+│ Android phone (Expo Go in dev → APK)     │   HTTPS    │ API — FastAPI (Python 3.12)              │
+│ React Native + Expo Router + TypeScript │◀──────────▶│  api/routers → services → models         │
+│ NativeWind (dark default), victory-native│  JSON+JWT  │  domain/ (pure Python, no DB, unit tests)│
+│ TanStack Query (cache, pull-to-refresh)  │            │   money · cycle · recurrence · ledger    │
+│ expo-secure-store (tokens)               │            │   forecasting/ · simulator · insights/   │
+│ expo-local-authentication (app lock)     │            │   parsing/ (NL, SMS, CSV) · synthetic/   │
+│ expo-notifications (local + remote)      │            │  jobs/ (morning push, Phase 5)           │
+│ expo-document-picker (CSV)               │            └────────────────┬─────────────────────────┘
+└─────────────────────────────────────────┘                             │ SQLAlchemy 2 / Alembic
+               ▲ Expo Push Service (Phase 5)                            ▼
+               └──────────────────────────────────────── SQLite (dev) │ PostgreSQL (deploy)
+```
+
+**Development loop**
+- The API runs on `0.0.0.0:8000`.
+- The app reads `EXPO_PUBLIC_API_URL` (for example `http://192.168.1.20:8000`) and runs in Expo Go on your phone over the LAN.
+
+**Release**
+- Backend goes to Render or Railway, on Postgres.
+- The Android APK is built with EAS Build (`preview` profile).
+
+**Expo Go limits we design around**
+- **Remote push** isn't available on Android in Expo Go (SDK 53+). Local notifications work. The morning push therefore needs an EAS **development build**, planned for Phase 5.
+- **Share intent** needs a native config plugin, so it also needs the development build. Paste-to-import works in Expo Go.
+
+**API contract.** FastAPI's `/openapi.json` generates `mobile/src/api/schema.d.ts` via `openapi-typescript`. The app never hand-writes response types.
+
+**Portability (SQLite now, Postgres later)**
+- `Uuid` type: native on Postgres, CHAR(32) on SQLite.
+- Enums are VARCHAR + CHECK, not native enums.
+- Tags use junction tables instead of `TEXT[]`.
+- Emails are lowercased in the app layer instead of using `CITEXT`.
+- Timestamps go through a UTC-normalising type, and partial indexes are supported on both databases.
+- CI runs the test suite on both databases in Phase 6.
+
+---
+
+## 2. Folder structure
+
+```
+spendure/
+├─ docs/            PLAN.md, EVALUATION.md (Phase 3), API.md (generated)
+├─ backend/
+│  ├─ pyproject.toml          deps, pytest + ruff config
+│  ├─ alembic.ini
+│  ├─ alembic/                env.py (batch mode for SQLite), versions/
+│  ├─ app/
+│  │  ├─ main.py              create_app(), routers, error handlers, /health
+│  │  ├─ config.py            pydantic-settings (.env): DATABASE_URL, JWT_SECRET, token TTLs
+│  │  ├─ db.py                engine, SessionLocal, Base, UTCDateTime type
+│  │  ├─ security.py          bcrypt hashing, JWT encode/decode, refresh-token hashing
+│  │  ├─ models/              SQLAlchemy ORM, one module per aggregate
+│  │  ├─ schemas/             Pydantic request/response models
+│  │  ├─ api/deps.py          get_db, get_current_user
+│  │  ├─ api/routers/         auth (+ /me), categories, expenses, recurring, finance
+│  │  │                       (income, budget, savings, cycles) (P1) · dashboard, analytics, demo (P2) ·
+│  │  │                       forecast, insights (P3) · simulate (P4) · imports, wishlist, devices (P5)
+│  │  ├─ services/            DB-aware business logic (scoping by user_id lives here)
+│  │  ├─ domain/              PURE: money, cycle, recurrence (P1) · ledger, synthetic/ (P2) ·
+│  │  │                       forecasting/, anomalies, insights/ (P3) · simulator (P4) · parsing/ (P5)
+│  │  └─ jobs/                morning_push.py (P5, run by Render cron)
+│  └─ tests/                  domain/ (pure), api/ (TestClient + temp DB), conftest.py
+└─ mobile/                    (starts after Phase 1 tests pass)
+   ├─ app.config.ts, eas.json, tailwind.config.js, babel/metro config
+   ├─ app/                    Expo Router (see §5)
+   └─ src/
+      ├─ api/                 client.ts (base URL, auth header, 401 → refresh → retry), schema.d.ts, hooks/
+      ├─ auth/                AuthProvider, tokenStore (secure-store), biometricLock
+      ├─ components/          see §6
+      ├─ features/            per-tab hooks + view models
+      ├─ lib/                 money (Indian grouping), dates (IST), haptics
+      ├─ notifications/       local scheduling (bills, wishlist), push registration
+      └─ theme/               tokens (dark default, light optional)
+```
+
+The earlier "repositories" layer is dropped. Services hold the queries, because a separate layer would only add indirection at this size.
+
+---
+
+## 3. Final schema (v2)
+
+Conventions:
+- Every user-owned table has `user_id → users ON DELETE CASCADE`.
+- Every table has `created_at` and `updated_at`.
+- Amounts are `BIGINT` paise with `CHECK (> 0)`.
+- Timestamps are stored in UTC.
+
+**Phase 1 (built now)**
+
+```
+users             id, email UNIQUE (lowercased), password_hash, display_name, currency='INR',
+                  timezone='Asia/Kolkata', cycle_start_day 1..31 (1 = calendar month; clamped),
+                  is_demo=false
+refresh_tokens    id, user_id, token_hash UNIQUE, expires_at, revoked_at, replaced_by_id
+categories        id, user_id NULL (NULL = system), name, icon, color, is_archived
+                  System: Food, Transport, Shopping, Entertainment, Education,
+                          Bills & subscriptions, Healthcare, Travel, Other
+income_sources    id, user_id, name, amount_paise, frequency(monthly|weekly|biweekly|one_time),
+                  pay_day NULL, anchor_date NULL, is_active
+recurring_expenses id, user_id, name, amount_paise, category_id, merchant,
+                  frequency(monthly|yearly|weekly), due_day, due_month NULL,
+                  start_date, end_date NULL, is_active
+budget_plans      id, user_id, effective_from DATE, budget_paise          ← spending budget only (D1)
+                  UNIQUE(user_id, effective_from)
+category_budgets  budget_plan_id, category_id, limit_paise   PK(plan, category)
+savings_goals     id, user_id, name, target_paise, monthly_contribution_paise, saved_paise=0,
+                  target_date NULL, is_active                                ← new (D1)
+expenses          id, user_id, amount_paise, spent_at, time_known, category_id,
+                  merchant NULL, merchant_raw NULL, note NULL,
+                  kind(variable|committed|one_off), recurring_expense_id NULL, occurrence_date NULL,
+                  source(manual|nl|sms|csv|recurring|synthetic), deleted_at NULL
+                  UNIQUE(recurring_expense_id, occurrence_date) WHERE deleted_at IS NULL
+                  INDEX(user_id, spent_at)
+tags              id, user_id, name (lowercased)   UNIQUE(user_id, name)
+expense_tags      expense_id, tag_id                 PK(expense_id, tag_id)
+```
+
+**Later phases (shape fixed now, migrations added per phase)**
+
+```
+P3  backtest_runs     id, user_id, run_at, data_fingerprint, tier, history_days, horizon_days,
+                      n_origins, results JSON, selected_model, selection_reason
+P3  insights          id, user_id, type(trend|anomaly|category_overrun|recommendation|wishlist),
+                      title, body, body_source(template|llm), severity, cycle_start,
+                      facts JSON (the verified numbers), counterfactual JSON NULL,
+                      generator_version, dismissed_at
+P3  insight_sources   insight_id, expense_id      PK(insight_id, expense_id)   ← "Why?"
+P5  wishlist_items    id, user_id, item, price_paise, category_id, url, remind_at (= +48h),
+                      decision(pending|bought|skipped), decided_at, expense_id NULL
+P5  import_batches    id, user_id, source(sms|share|csv), filename, status
+P5  import_rows       id, batch_id, user_id, raw_text, parsed_amount_paise, parsed_date,
+                      parsed_merchant_raw, direction(debit|credit), suggested_category_id,
+                      suggested_tags JSON, confidence, dedupe_hash, status, expense_id NULL
+P5  merchant_rules    id, user_id, pattern, category_id, tags JSON, hit_count
+P5  devices           id, user_id, expo_push_token UNIQUE, platform, last_seen_at
+P5  users += notify_morning (bool), notify_morning_time ('08:00'), notify_bills_days_before (1)
+```
+
+The natural-language entry is **stateless**: parse → drafts → `POST /expenses/bulk`. It has no staging table. SMS and CSV use `import_batches`, for dedupe and to resume a partial review.
+
+---
+
+## 4. Core definitions (updated for D1)
+
+| Term | Definition |
+|---|---|
+| Cycle | `[start, end]` from `cycle_start_day` in the user's timezone. `days_left` includes today. |
+| Unpaid committed | Recurring occurrences in **`[cycle_start, cycle_end]`** with no linked expense. This includes **overdue** ones (rent due on the 5th, not yet marked paid on the 10th), each flagged `overdue`. Leaving them out would overstate Safe to Spend. |
+| **Safe to Spend Today** | `(budget − spent_before_today − unpaid_committed) / days_left`. It uses spend before today, so it stays fixed for the day. The UI also shows `left today = safe_to_spend − spent_today`. A negative value shows a deficit card instead. |
+| Savings warning | If income exists: `income_in_cycle − budget < Σ monthly_contribution` of active goals → warning card |
+| Runway | First day the projected P50 cumulative spend crosses `budget`. Tier 0 uses the run-rate. |
+| Overrun probability | `P(projected cycle total > budget)`, from Tier 1 up |
+| Simulator "fits" | Buying at date `d` keeps every cycle in the 90-day projection with `income − spend ≥ savings contributions`. With no income set, the rule falls back to `spend ≤ budget`. |
+
+§4 (forecasting tiers, models, backtest, Monte Carlo, simulator, synthetic generator) from v1 is unchanged and approved. It is now **Phase 3/4** below and lives in [FORECASTING.md](FORECASTING.md), already updated for D1.
+
+**Added from the master prompt (Phase 3)**
+- **Category forecasts:** the same tier machinery per category series. Shown only for categories at Tier ≥ 1.
+- **Anomaly detection:** robust z-score (median/MAD) per category on transaction amount and on daily category totals, flagged at |z| > 3.5. Each flag explains itself, for example "₹2,400 at Croma is 13× your typical Shopping spend (median ₹180)". scikit-learn's IsolationForest is evaluated offline on synthetic data with planted anomalies. It is only shipped if it beats MAD on precision and recall in `EVALUATION.md`.
+- **Optional LLM rephrasing (Phase 5):** the input is the insight's `facts` JSON. The output is rejected if it contains any number not present in `facts`, and the template text is used instead.
+
+---
+
+## 5. Screens → API
+
+**Bottom tabs:** Home · Transactions · Insights · Simulator · More. A floating **+** button sits above the tab bar on every tab.
+
+| Route (Expo Router) | Screen | Calls | Phase |
+|---|---|---|---|
+| `(auth)/login`, `(auth)/register` | Sign in / up | `POST /auth/login`, `/auth/register` | 2* |
+| `onboarding` | Budget, cycle day, income, first bills | `PATCH /me`, `PUT /budget-plans`, `POST /income-sources`, `POST /recurring-expenses` | 2* |
+| `lock` | Biometric unlock | — (local) | 5 |
+| `(tabs)/index` **Home** | Safe to Spend, left today, budget ring, runway, unpaid bills, savings warning, top categories, synthetic banner | `GET /dashboard` (one call), `GET /recurring-expenses/upcoming` | 2 (runway range, overrun % in 3) |
+| `(tabs)/transactions` | Day/week/month grouped list, search, filter sheet, swipe to delete, CSV export | `GET /expenses?…&cursor`, `DELETE /expenses/{id}`, `GET /expenses/export.csv` | 2* |
+| `expense/new` (modal) | Quick add: amount keypad → category chip **saves** (≤ 3 taps); "more" reveals date, note, merchant, tags, kind; NL text box | `POST /expenses`, `GET /merchants?q=`, `GET /tags` · NL: `POST /parse/natural` → `POST /expenses/bulk` | 2* / NL 5 |
+| `expense/[id]` | Edit / delete | `GET/PATCH/DELETE /expenses/{id}` | 2* |
+| `(tabs)/insights` | Segments: **Overview** (by category, previous-month comparison, daily/weekly/monthly history) · **Forecast** (tier badge, fan chart, overrun %, runway range, category forecasts) · **Insights** (cards with Why?) · **Heatmap** | `GET /analytics/summary?period=`, `GET /analytics/compare?cycle=previous`, `GET /forecast/current`, `GET /forecast/categories`, `GET /insights`, `GET /analytics/heatmap` | 2 / 3 / 5 |
+| `insight/[id]` | Why? source transactions, counterfactual replay | `GET /insights/{id}/sources`, `POST /insights/{id}/replay` | 3 |
+| `(tabs)/simulator` | Price + category → before/after cards, days of food, earliest fit date, "Add to wishlist instead" | `POST /simulate/purchase`, `POST /wishlist` | 4 |
+| `(tabs)/more` | Menu | — | 2 |
+| `more/budget` | Monthly budget + category limits | `GET /budget-plans/current`, `PUT /budget-plans`, `GET /categories` | 2* |
+| `more/savings-goals` | Goals, progress, savings warning | `GET/POST/PATCH/DELETE /savings-goals` | 2* |
+| `more/recurring` | Bills & subscriptions, mark paid | `GET/POST/PATCH/DELETE /recurring-expenses`, `POST /recurring-expenses/{id}/mark-paid` | 2* |
+| `more/income` | Income sources | `GET/POST/PATCH/DELETE /income-sources` | 2* |
+| `more/categories` | Custom categories | `GET/POST/PATCH/DELETE /categories` | 2* |
+| `more/wishlist` | Cooling-off list, countdowns, total saved | `GET /wishlist`, `POST /wishlist/{id}/decision`, `GET /wishlist/summary` | 5 |
+| `more/leaderboard` | Model Leaderboard: MAE, bias, coverage, windows, selected model + reason | `GET /forecast/leaderboard`, `POST /forecast/backtest` | 3 |
+| `more/import` → `import/[batchId]` | Paste SMS / pick CSV → review parsed rows → confirm | `POST /imports/sms`, `POST /imports/csv`, `GET /imports/{id}`, `PATCH …/rows/{row}`, `POST …/confirm` | 5 |
+| `more/settings` | Profile, cycle day, theme, notifications, biometric lock, demo data, sign out | `GET/PATCH /me`, `POST /me/delete` (account deletion, required by Play Store), `POST /devices`, `POST /demo/seed`, `POST /auth/logout` | 2 / 5 |
+
+\* The **API** for these exists in Phase 1. The **screen** is built in Phase 2, once mobile work starts.
+
+---
+
+## 6. Component list (`mobile/src/components`)
+
+| Group | Components |
+|---|---|
+| Primitives | `Screen` (safe area + pull-to-refresh), `Card`, `Button` (min 48 dp), `IconButton`, `Chip`, `Sheet` (bottom sheet), `Skeleton`, `EmptyState`, `ErrorState`, `Toast` (with Undo), `SegmentedControl` |
+| Money & data | `Amount` (₹, Indian grouping, paise → rupees), `DeltaPill` (+12% vs last month), `TierBadge` (text from server), `ProbabilityPill`, `SyntheticDataBanner`, `WarningBanner` |
+| Home | `SafeToSpendCard`, `LeftTodayBar`, `BudgetRing`, `RunwayCard`, `UnpaidBillsList`, `CategoryLimitRow` |
+| Transactions | `TransactionRow` (swipeable), `TransactionSectionList` (FlashList, grouped by day/week/month), `FilterSheet`, `SearchBar`, `ExportButton` |
+| Entry | `FloatingAddButton`, `QuickAddSheet`, `AmountKeypad`, `CategoryChipGrid` (recent first), `TagInput`, `MerchantAutocomplete`, `NaturalLanguageInput`, `DraftEntryList` (confirm parsed rows) |
+| Charts | `FanChart` (victory-native: P10–P90 band + P50 line + budget line), `CategoryBarChart`, `TrendLineChart`, `ComparisonBars`, `SpendHeatmap` (custom 7×24 Skia grid; phone-width cells ≈ 12 dp, tap a cell for its total) |
+| Intelligence | `InsightCard`, `WhyButton` → `SourceTransactionsSheet`, `CounterfactualResult`, `LeaderboardTable`, `ModelErrorBar` |
+| Simulator / goals | `SimulatorForm`, `ImpactCompare` (before/after), `EarliestFitCard`, `SavingsGoalCard`, `WishlistItemCard` (48h countdown) |
+| System | `BiometricGate`, `NotificationPermissionPrompt` |
+
+**Charts library:** `victory-native` (Skia, runs in Expo Go). Its `Area` with `y0` draws the P10–P90 band directly; gifted-charts can't do bands cleanly. The heatmap is a custom Skia grid, because neither library has one.
+
+**Theme:** dark by default with a light option. Tokens live in `theme/tokens.ts` and are mapped into NativeWind.
+
+**One-handed use**
+- Primary actions sit in the bottom 40% of the screen.
+- Touch targets are at least 48 dp.
+- Category chip order follows the user's own frequency.
+
+**Notifications**
+- **Bill due** and **wishlist 48h** reminders are **local** notifications, scheduled on the device from known dates. They work in Expo Go and are re-synced on app open.
+- The **morning Safe to Spend** message is a **server push** (Render cron → `jobs/morning_push` → Expo Push API) and needs the development build.
+
+---
+
+## 7. Phases (from the master prompt)
+
+| Phase | Backend | Mobile | Exit criteria |
+|---|---|---|---|
+| **1 Foundation** ✅ | Scaffold, config, Alembic migration, auth (register, login, refresh rotation, logout), `/me` + account deletion, categories, expenses (CRUD, filters, search, cursor pagination, tags, merchants, bulk, CSV export), income, recurring (+ upcoming, mark-paid), budget plans + category limits, savings goals, `GET /cycles/current` | — | `pytest` green: domain unit tests (cycle clamping, leap years, IST day boundaries, recurrences) + API tests (auth, isolation between users, validation, idempotent mark-paid); `alembic upgrade head` on a fresh DB matches the models |
+| **2 Dashboard** | `domain/ledger` (safe-to-spend, run-rate runway, savings warning), `/dashboard`, `/analytics/summary`, `/analytics/compare`, synthetic generator + `/demo/seed` | Expo app: auth, onboarding, tabs, Home, Transactions, Quick Add, More → budget, goals, recurring, income, categories, settings | Demo user seeded → Home and Transactions usable on the phone |
+| **3 Intelligence** | Forecasting tiers, backtest, leaderboard, Monte Carlo, category forecasts, anomalies, insights + sources, recommendations + counterfactual, `EVALUATION.md` | Insights tab (Forecast, Insights, Why?), Leaderboard | Leakage test, tier boundary tests (13/14/59/60), coverage reported |
+| **4 Simulator** | `domain/simulator`, `/simulate/purchase` | Simulator tab | Before/after reproducible with a fixed seed |
+| **5 Smart** | NL parser, SMS/CSV import, wishlist, heatmap, devices + morning push, optional LLM rephrase | NL entry, import review, wishlist, heatmap, notifications, biometric lock, share intent (dev build) | Parser test corpus ≥ 50 real-format SMS samples |
+| **6 Test & deploy** | Postgres CI run, rate limiting on auth, Render deploy | EAS APK | APK installed against the deployed API |
+
+**MVP** = Phases 1–4.

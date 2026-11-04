@@ -1,0 +1,100 @@
+# SpendAhead — Forecasting Design (approved, D2 + D4)
+
+Extracted from plan v1 §4. Under D1, "Spendable" now means the **spending budget** itself; savings goals are separate.
+
+## Data-tier forecasting
+
+### 4.1 What is forecast
+
+- **Series:** `y_t` = daily sum of `kind = 'variable'` expenses on local date `t`. Committed and one-off expenses are excluded.
+- **Range:** from the first variable expense to **yesterday**. Today is partial, so it is excluded. Missing days are zero-filled.
+- **Projection:** projected cycle total = spent so far + upcoming committed (known amounts on known dates) + forecast variable spend for the remaining days.
+- `history_days` = length of that series.
+
+### 4.2 Tiers
+
+| Tier | History | Point forecast | Uncertainty | Label shown in UI |
+|---|---|---|---|---|
+| 0 | < 14 days | Run-rate: mean daily variable × days left | **None**: no fan chart and no probability | "Rough estimate · based on N days" plus "Forecast unlocks in 14−N days" |
+| 1 | 14–59 | Best of Tier-1 candidates (backtested) | Bootstrap Monte Carlo | "Forecast · {model display name}" |
+| 2 | 60+ | Best of Tier-1 and Tier-2 candidates | Bootstrap Monte Carlo | "Forecast · best of N models" |
+
+The **API decides the label**. Every forecast response carries `{tier, label, model, allowed_badges}`, and the frontend never builds a model name itself. That is how "never show ML labels when the tier is insufficient" is enforced.
+
+### 4.3 Candidate models
+
+| Model | Tier | Notes |
+|---|---|---|
+| `naive_mean_28` | 0, 1, 2 | Mean of the last min(28, n) days. **Always present as the baseline.** |
+| `seasonal_naive_7` | 1, 2 | Repeats last week |
+| `dow_mean` | 1, 2 | Mean per weekday over the last 4 weeks; captures weekend spikes |
+| `ma_7`, `ma_14` | 1, 2 | Moving average over the last min(k, n) days |
+| `ses` | 1, 2 | Simple exponential smoothing (statsmodels, α by MLE) |
+| `croston` | 1, 2 | Built for intermittent series with many zero days, which daily student spend often is |
+| `holt_winters_7` | 2 | Additive weekly seasonality; needs ≥ 28 days of training |
+| `sarima` | 2 | `(p,0,q)(P,0,Q,7)`, small grid {0,1}⁴ chosen by AIC, forecasts clipped at 0 |
+
+ARIMA will often lose on spiky, zero-inflated daily spend. The leaderboard is there to show that honestly instead of assuming it wins.
+
+### 4.4 Backtesting: rolling-origin, chronological
+
+- **Expanding window.** At each origin `o`, fit on `y[0:o]` and forecast `H` days.
+- **Tier 1:** min train 7, `H = 7`, step 1 day.
+- **Tier 2:** min train 28, `H = 14`, step 1–3 days. Use at most the last 30 origins to bound cost.
+- **Fair comparison.** A model is eligible in a tier only if it can be fitted at that tier's first origin, so every model is scored on the same origins.
+- **Primary metric: MAE of the H-day cumulative sum (₹).** Daily MAE is a trap here. With more than 50% zero days, the median is 0, so "always forecast ₹0" would win daily MAE and badly under-forecast the totals we actually use. Daily MAE is still reported, as information only.
+- **Also reported:** bias (mean signed error) and P10–P90 interval coverage. Coverage comes from running the Monte Carlo at each origin; the target is about 80%.
+- **Leakage guard (test).** Changing any data after an origin must not change that origin's forecast.
+
+### 4.5 Model selection
+
+- Pick the lowest cumulative MAE.
+- **Parsimony tie-break:** if `naive_mean_28` is within 5% of the best, select the baseline and say so ("Simple average is as accurate as complex models for your data").
+- If `n_origins < 5`, select the baseline and mark the leaderboard "not enough history to compare reliably".
+- Store the result in `backtest_runs`. Recompute only when `data_fingerprint` changes, at most once per day per user.
+
+### 4.6 Budget-overrun probability: bootstrap Monte Carlo
+
+1. **Pool:** the last 56 days of the variable series (or all, if fewer).
+2. **Stratify** so weekend effects survive. Tier 1 uses weekday vs weekend. Tier 2 uses exact day-of-week when each weekday has at least 4 observations.
+3. **Simulate:** 1,000 paths × `days_left`. Each future day draws a past day from its stratum.
+4. **Recentre:** scale each path multiplicatively by `model_total / bootstrap_mean_total`. The selected model sets the centre and the empirical resampling sets the spread. This avoids two contradictory "expected" numbers on screen. Skip it if the bootstrap mean is 0.
+5. **Build the cumulative total** = spent so far + committed bills on their due dates + simulated path.
+   - Fan chart: P10/P50/P90 per day, with the budget line.
+   - Overrun probability: the share of paths ending above the budget.
+   - Runway range: the distribution of the first crossing date.
+6. **Seed** = hash(user_id, local_date), so numbers don't jitter on refresh. The simulator reuses the same seed (common random numbers), so before/after differences reflect the purchase, not noise.
+7. **Known limitation:** iid resampling ignores autocorrelation, so intervals may come out too narrow. Backtest coverage will show this. If it is under 70%, switch to a 7-day block bootstrap.
+
+### 4.7 Purchase simulator
+
+Input: `price`, plus optional `category_id` and `planned_date` (default today). The purchase is treated as a one-off.
+
+| Output | How |
+|---|---|
+| Safe-to-spend before/after | PLAN.md §4 formula, with `price` added to spend |
+| Budget impact | `max(0, P50_total + price − budget)` = projected overspend caused by the purchase |
+| Savings-goal impact | If income is set: `max(0, Σ contributions − (income − P50_total − price))` = rupees taken from savings this cycle |
+| Overrun probability before/after | Rerun the Monte Carlo with the same seed |
+| Cost in days of food | `price / avg daily Food spend` over the last 30 days. Hidden if there is no Food data. |
+| Earliest date it fits | Day-by-day cash-flow projection over the next 90 days: income on pay days, committed bills on due days, P50 variable spend each day. Find the earliest `d` where buying at `d` keeps `income − spend ≥ Σ savings contributions` at **every** cycle end within the horizon. With no income set, the condition is `spend ≤ budget` instead. Returns `null` with "not within 3 months without cutting savings". |
+
+Within one cycle, the purchase date doesn't change the cycle total, so the answer is usually the next pay day or a later one. The ledger handles this naturally.
+
+### 4.8 Synthetic data generator (`domain/synthetic`)
+
+- **Personas (seeded, reproducible):**
+  - `student_hostel`: ₹12k allowance on the 1st, hostel fee, chai/UPI micro-spends, canteen
+  - `young_professional_blr`: ₹55k salary on the last working day, ₹18k rent on the 5th, Swiggy/Zomato on weekend evenings, Uber, Netflix/Spotify
+  - `young_professional_tight`: same, with month-end squeeze
+- **Daily process:**
+  - Number of transactions ~ Poisson(λ(weekday, days since payday)), with a payday boost for 3 days and tightening in the last week.
+  - Category ~ multinomial.
+  - Amount ~ lognormal per category.
+  - Hour ~ category-specific distribution (food delivery peaks 20–23h, chai 10–12h and 16–18h).
+- **Realism noise:** occasional one-offs (phone, travel), festival spikes (Diwali window), and about 5% unlogged days.
+- **Labelling:** writes `source='synthetic'`, demo users get `is_demo=true`, and the UI shows a persistent "Synthetic demo data" banner.
+- **Offline evaluation:** generate 50 users × 3 personas × 120 days, run the backtest, and publish aggregate MAE per model per tier in `docs/EVALUATION.md`. This is the evidence behind the forecasting claims.
+
+---
+

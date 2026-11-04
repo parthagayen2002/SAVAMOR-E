@@ -1,0 +1,35 @@
+from fastapi import FastAPI
+
+from app.api.routers import auth, categories, expenses, finance, recurring
+from app.clock import Clock, SystemClock
+from app.config import Settings
+from app.db import make_engine, make_session_factory
+from app.errors import install_error_handlers
+
+API_PREFIX = "/api/v1"
+
+
+def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
+    settings = settings or Settings()
+    settings.validate_for_runtime()
+
+    app = FastAPI(
+        title="SpendAhead API",
+        version="0.1.0",
+        description="Explainable, predictive personal finance assistant. Amounts are in paise.",
+    )
+    engine = make_engine(settings.database_url)
+    app.state.settings = settings
+    app.state.engine = engine
+    app.state.session_factory = make_session_factory(engine)
+    app.state.clock = clock or SystemClock()
+
+    install_error_handlers(app)
+    for module in (auth, categories, expenses, recurring, finance):
+        app.include_router(module.router, prefix=API_PREFIX)
+
+    @app.get("/health", tags=["meta"])
+    def health():
+        return {"status": "ok"}
+
+    return app

@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Coverage
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Secrets & local config (commit only *.env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases
+*.db
+*.db-journal
+*.sqlite3
+
+# Mobile / Node
+node_modules/
+.expo/
+.expo-shared/
+dist/
+web-build/
+*.apk
+*.aab
+*.ipa
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+.idea/
