@@ -34,8 +34,18 @@ function json(status: number, body: unknown) {
   } as unknown as Response;
 }
 
+/** Awaits a promise that must reject and returns the error it rejected with. */
+async function rejection(promise: Promise<unknown>): Promise<ApiError> {
+  try {
+    await promise;
+  } catch (e) {
+    return e as ApiError;
+  }
+  throw new Error('expected the request to fail');
+}
+
 const fetchMock = jest.fn();
-global.fetch = fetchMock as unknown as typeof fetch;
+globalThis.fetch = fetchMock as unknown as typeof fetch;
 
 beforeEach(() => {
   __resetClientForTests();
@@ -54,7 +64,7 @@ it('wraps the server error envelope in ApiError with a friendly message', async 
       },
     }),
   );
-  const err = await http.post('/expenses', {}).catch((e) => e);
+  const err = await rejection(http.post('/expenses', {}));
   expect(err).toBeInstanceOf(ApiError);
   expect(err.code).toBe('validation_error');
   expect(err.friendly).toBe('amount paise: Input should be greater than 0');
@@ -63,7 +73,7 @@ it('wraps the server error envelope in ApiError with a friendly message', async 
 it('turns network failures into a readable error', async () => {
   await saveTokens({ access_token: 'A', refresh_token: 'R' });
   fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
-  const err = await http.get('/dashboard').catch((e) => e);
+  const err = await rejection(http.get('/dashboard'));
   expect(err.code).toBe('network');
   expect(err.status).toBe(0);
 });
@@ -97,7 +107,7 @@ it('signs out when the refresh token is rejected', async () => {
       ? json(401, { error: { code: 'refresh_reused', message: 'reused' } })
       : json(401, { error: { code: 'token_invalid', message: 'expired' } }),
   );
-  const err = await http.get('/dashboard').catch((e) => e);
+  const err = await rejection(http.get('/dashboard'));
   expect(err.code).toBe('token_invalid');
   expect(expired).toHaveBeenCalledTimes(1);
   expect(store.has('refreshToken')).toBe(false);
@@ -106,7 +116,7 @@ it('signs out when the refresh token is rejected', async () => {
 it('does not retry non-auth 401s such as wrong password', async () => {
   await saveTokens({ access_token: 'A', refresh_token: 'R' });
   fetchMock.mockResolvedValueOnce(json(401, { error: { code: 'invalid_credentials', message: 'nope' } }));
-  const err = await http.post('/me/delete', { password: 'x' }).catch((e) => e);
+  const err = await rejection(http.post('/me/delete', { password: 'x' }));
   expect(err.code).toBe('invalid_credentials');
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
