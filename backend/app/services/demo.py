@@ -11,6 +11,7 @@ from app.domain.enums import ExpenseSource, Frequency
 from app.domain.synthetic.generator import generate
 from app.errors import Conflict
 from app.models import (
+    BacktestRun,
     BudgetPlan,
     CategoryBudget,
     Expense,
@@ -86,6 +87,8 @@ def wipe(db: Session, user: User, *, commit: bool = True) -> WipeResult:
             delete(model).where(model.user_id == user.id, model.is_synthetic.is_(True))
         )
         counts[name] = result.rowcount
+    # Cached backtests were trained on the demo history; the next request recomputes them.
+    db.execute(delete(BacktestRun).where(BacktestRun.user_id == user.id))
     # Tags that no remaining expense uses (e.g. created only by the generator).
     db.execute(
         delete(Tag).where(

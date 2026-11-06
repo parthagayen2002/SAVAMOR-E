@@ -1,6 +1,15 @@
 from fastapi import FastAPI
 
-from app.api.routers import auth, categories, dashboard, demo, expenses, finance, recurring
+from app.api.routers import (
+    auth,
+    categories,
+    dashboard,
+    demo,
+    expenses,
+    finance,
+    forecast,
+    recurring,
+)
 from app.clock import Clock, SystemClock
 from app.config import Settings
 from app.db import make_engine, make_session_factory
@@ -25,7 +34,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.state.clock = clock or SystemClock()
 
     install_error_handlers(app)
-    for module in (auth, categories, expenses, recurring, finance, dashboard, demo):
+    for module in (auth, categories, expenses, recurring, finance, dashboard, forecast, demo):
         app.include_router(module.router, prefix=API_PREFIX)
 
     @app.get("/health", tags=["meta"])

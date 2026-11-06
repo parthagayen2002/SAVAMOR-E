@@ -3,11 +3,14 @@
     uv run python -m app.cli seed-demo --email demo@example.com --password demo-pass-1 \\
         --profile young_professional --months 4 --seed 42
     uv run python -m app.cli wipe-demo --email demo@example.com
+    uv run python -m app.cli evaluate-forecasts --users 50 --days 120 --seed 1000
 """
 
 import argparse
 import sys
 from dataclasses import asdict
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
@@ -35,11 +38,39 @@ def _parser() -> argparse.ArgumentParser:
 
     wipe = sub.add_parser("wipe-demo", help="delete all synthetic data of an account")
     wipe.add_argument("--email", required=True)
+
+    ev = sub.add_parser(
+        "evaluate-forecasts", help="backtest every model on synthetic users (no database)"
+    )
+    ev.add_argument("--users", type=int, default=50, help="users per profile")
+    ev.add_argument("--days", type=int, default=120, help="days of history per user (≥ 60)")
+    ev.add_argument("--seed", type=int, default=1000, help="seed of the first user")
+    ev.add_argument("--now", default="2026-11-04T06:30:00+00:00", help="fixed 'now' (ISO)")
+    ev.add_argument("--out", help="write markdown here instead of stdout")
     return parser
+
+
+def _evaluate(args) -> int:
+    from app.domain.forecast.evaluation import evaluate, to_markdown
+
+    now = datetime.fromisoformat(args.now).astimezone(UTC)
+    results = evaluate(
+        sorted(PROFILES), args.users, args.days, args.seed, now, ZoneInfo("Asia/Kolkata")
+    )
+    text = to_markdown(results, args.users, args.days, args.seed)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+        print(f"Wrote {args.out}")
+    else:
+        print(text)
+    return 0
 
 
 def main(argv: list[str] | None = None, settings: Settings | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command == "evaluate-forecasts":
+        return _evaluate(args)
     settings = settings or Settings()
     engine = make_engine(settings.database_url)
     now = SystemClock().now()

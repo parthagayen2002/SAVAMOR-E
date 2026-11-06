@@ -98,3 +98,23 @@ Within one cycle, the purchase date doesn't change the cycle total, so the answe
 
 ---
 
+
+## Implementation notes (Phase 3A, as built)
+
+Code: `backend/app/domain/forecast/` (`series.py`, `models.py`, `backtest.py`, `engine.py`, `evaluation.py`), service `app/services/forecasting.py`, cache table `backtest_runs` (migration 0003).
+
+| Topic | As built | Why it differs from the text above (if it does) |
+|---|---|---|
+| Endpoints | `GET /forecast/current` (cycle projection) and `GET /forecast/leaderboard`. | `POST /forecast/backtest` is not needed: the cache recomputes by itself whenever the history changes. |
+| Tier-2 step | 2 days, the last 30 origins. | Within the planned 1–3 days; keeps a cold backtest at about 2 s. |
+| SARIMA in the backtest | The (p,q,P,Q) grid search runs at the first origin and every 7th origin after it. Between searches, the last chosen order is refitted on that origin's own training window. | The full grid at all 30 origins costs about 9 s. Every fit still sees only data before its origin, and the leakage test covers SARIMA too. |
+| Cache | Keyed by SHA-256 of (backtest version, tier, first date, every daily value). Only the latest run per user is kept. The demo wipe deletes it. | Today is excluded from the series, so spending today never invalidates the cache. Yesterday joining the series (once a day) or a back-dated edit does. |
+| Projection | `spent so far (all kinds, today included) + unpaid bills (overdue included) + max(0, today's forecast − variable spent today) + forecast for each later day of the cycle`. | Spells out how a part-spent today is handled. |
+| Coverage (P10–P90) | Added in 3B together with the bootstrap. | — |
+| Synthetic personas | The two profiles built in Phase 2: `student`, `young_professional`. | The third persona was not built; it can be added later. |
+
+**A property of the metric worth knowing.** Over a horizon that is a whole number of weeks (7 or 14 days):
+- "Same as last week" predicts exactly the same *total* as the 7-day average.
+- "Weekday average" predicts exactly the same total as the 28-day average.
+
+Their daily shapes differ, but their totals, and therefore their cumulative MAE, are identical. So the leaderboard shows them tied. Ties are broken by fewer parameters, then by name. Weekday-aware models only change the total when the days left in a cycle are not a whole number of weeks.

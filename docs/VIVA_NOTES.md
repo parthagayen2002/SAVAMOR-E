@@ -307,3 +307,83 @@ If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becom
 - **Why:** the most important question ("how much can I spend today?") is answered first, warnings come next, and details come last. Colour is never the only cue, because the legend repeats every amount in text.
 - **Q:** *What happens to the bar if you overspend?*
   **A:** The bar becomes full, scaled to total spending instead of the budget, and a red line says how much you are over. A unit test covers this case.
+
+---
+
+## Phase 3 — Intelligence
+
+### 35. Data tiers: what the app is allowed to claim
+- **What:** how much the app says about the future depends on how much history it has.
+  - Under 14 days: a "Rough estimate", which is just your average so far.
+  - 14–59 days: a "Forecast" from the best simple model.
+  - 60+ days: the best of nine models, including statistical ones.
+- **How:** the server counts the days from your first everyday expense up to yesterday. It then sends the label and a list of *allowed badges* with every forecast. The app shows exactly that label and never makes up its own.
+- **Why:** a model trained on 10 days is not "AI". Making the server decide the wording means no screen can overclaim by mistake.
+- **Q:** *What happens on day 13 vs day 14?*
+  **A:** Day 13 is tier 0, labelled "Rough estimate · based on 13 days · Forecast unlocks in 1 day". Day 14 is tier 1. Tests check the 13/14 and 59/60 boundaries.
+
+### 36. What exactly is forecast
+- **What:** the daily total of *everyday* (variable) spending. Bills and one-off purchases are left out of training.
+- **How:** missing days count as ₹0. Today is excluded because it isn't over yet. The cycle projection is spent so far + unpaid bills + forecast everyday spending for the rest of the cycle. For today, only what is left of today's forecast is added.
+- **Why:** rent is known in advance, so there is nothing to predict. A one-off laptop purchase would make every later day look expensive.
+- **Q:** *Why not train on all spending?*
+  **A:** One ₹60,000 phone would raise the predicted spending for weeks. Bills are already known exactly, so they're added on their due dates instead of being guessed.
+
+### 37. The nine candidate models
+- **What:** five simple ones and four statistical ones.
+  - Simple: 28-day average (the *baseline*), 7- and 14-day averages, "same as last week", weekday average.
+  - Statistical: exponential smoothing, Croston, Holt-Winters, SARIMA.
+- **How, in one line each:**
+  - Exponential smoothing: a weighted average where recent days count more.
+  - Croston: predicts *how big* spending days are and *how often* they happen, separately. It's useful when many days are ₹0.
+  - Holt-Winters: smoothing plus a learnt weekly pattern.
+  - SARIMA: a classic time-series model with a weekly cycle. Its settings are chosen by AIC (a score that rewards fit but penalises extra parameters).
+- **Why:** no single model is best for everyone. Simple averages are hard to beat on noisy personal spending, so they have to compete honestly.
+- **Q:** *Why include such simple models?*
+  **A:** As the yardstick. A complex model is only worth using if it beats the simple average on your own data.
+
+### 38. Rolling-origin backtest (how models are compared)
+- **What:** each model is tested on your own past, as if you had used the app back then.
+- **How:**
+  - Pick a past day (an *origin*) and train on everything before it.
+  - Predict the next 7 days (tier 1) or 14 days (tier 2), and compare with what really happened.
+  - Repeat for up to 30 origins, moving forward through time. Every model uses the same origins.
+- **Why:** an ordinary random train/test split would let a model "see the future". Moving forward in time is the only fair test for forecasts.
+- **Q:** *How do you prove there's no leakage?*
+  **A:** A test changes all the data after an origin, multiplying it by 7 and adding a large amount. It checks that every model's forecast at that origin is unchanged.
+
+### 39. Why the error of the *total*, not of each day
+- **What:** models are ranked by the average error of the 7- or 14-day **total**, in rupees.
+- **How:** for each origin, error = |predicted total − actual total|. These errors are averaged over the origins. Daily error and *bias* (on average, too high or too low) are shown as extra information.
+- **Why:** the app asks "will I stay within budget?", which is about totals. On days with many zero values, a model that always says "₹0" can look good day by day yet be badly wrong over a week.
+- **Q:** *Why are two models exactly tied on the leaderboard?*
+  **A:** Over a whole week, "same as last week" adds up to exactly 7 × the 7-day average. Their totals are identical even though their daily shapes differ. A tie goes to the simpler model.
+
+### 40. Choosing the model: honest tie-breaks
+- **What:** the model with the lowest error wins, with two exceptions:
+  - If the simple average is within 5% of the winner, the app uses the simple average and says so.
+  - With fewer than 5 test origins, it doesn't trust the comparison and uses the simple average.
+- **Why:** a 2% win can be luck. Simpler models are easier to explain and less fragile.
+- **Q:** *So the fancy models might never be used?*
+  **A:** They are used when they really win. On six months of the professional demo data, SARIMA beat the simple average by about 37% and was selected. On other users the simple average wins, and the leaderboard shows that openly.
+
+### 41. Caching the backtest
+- **What:** a backtest runs once and is reused until your history changes.
+- **How:** the server stores the result with a *fingerprint* (a SHA-256 hash of every daily value). If the fingerprint matches, it reuses the stored result, which takes about 3 ms. Otherwise it recomputes, which takes about 2 s for 6 months of data. Today's spending isn't in the history, so it never invalidates the cache.
+- **Why:** SARIMA is slow to fit 30 times, and recomputing on every screen open would waste battery and server time.
+- **Q:** *When does it recompute?*
+  **A:** Once a day, when yesterday joins the history. Also straight away if you edit or back-date a past expense.
+
+### 42. Offline evaluation: the evidence (docs/EVALUATION.md)
+- **What:** every model was backtested on 100 synthetic users: 50 students and 50 young professionals, each with 120 days of history.
+- **How:** the production backtest code ran twice per user:
+  - on the first 45 days only (tier 1, 7-day totals);
+  - on all 120 days (tier 2, 14-day totals).
+  The results are summarised per model. One command reproduces every number.
+- **Result in one breath:**
+  - With 45 days, nothing reliably beats the simple average. The app picked it for 26 of 50 students and 36 of 50 professionals.
+  - With 120 days, SARIMA was best: about 6.5% (students) and 8.3% (professionals) better than the simple average, winning for 40 and 42 of 50 users.
+  - Even the best forecast is still about 26–30% off the 14-day total.
+- **Why it matters:** it shows the app doesn't pretend. Complex models are used only when they win, and the remaining error is why Phase 3B shows a range and not a promise.
+- **Q:** *Isn't testing on your own synthetic data circular?*
+  **A:** Partly, yes, and EVALUATION.md says so. The generator has the weekly and payday patterns that the seasonal models can learn, so real users will probably show smaller gains. The evaluation proves the pipeline is correct and leak-free. It doesn't prove real-world accuracy.

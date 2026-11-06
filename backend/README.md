@@ -58,6 +58,17 @@ The profiles are `student` and `young_professional`. The same seed always produc
 
 The app uses the same features through the API: `POST /api/v1/demo/seed` loads demo data, and `DELETE /api/v1/demo/data` wipes it. Every generated row has `is_synthetic: true`, and the app shows a "Demo data" badge.
 
+## Forecasting (Phase 3)
+
+- `GET /api/v1/forecast/current`: this cycle's projected total. `meta.label` and `meta.allowed_badges` say what the app may claim at the user's data tier.
+- `GET /api/v1/forecast/leaderboard`: a rolling-origin backtest of every candidate model on the user's own history. The first call after the history changes takes about 2 s (6 months of data). After that, it's served from the `backtest_runs` cache in milliseconds.
+
+Reproduce the offline evaluation in `docs/EVALUATION.md`. It needs no database and takes about 2 minutes:
+
+```bash
+uv run python -m app.cli evaluate-forecasts --users 50 --days 120 --seed 1000
+```
+
 ## Tests and lint
 
 ```bash

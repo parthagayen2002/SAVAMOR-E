@@ -238,7 +238,7 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
 | `more/income` | Income sources | `GET/POST/PATCH/DELETE /income-sources` | 2* |
 | `more/categories` | Custom categories | `GET/POST/PATCH/DELETE /categories` | 2* |
 | `more/wishlist` | Cooling-off list, countdowns, total saved | `GET /wishlist`, `POST /wishlist/{id}/decision`, `GET /wishlist/summary` | 5 |
-| `more/leaderboard` | Model Leaderboard: MAE, bias, coverage, windows, selected model + reason | `GET /forecast/leaderboard`, `POST /forecast/backtest` | 3 |
+| `more/leaderboard` | Model Leaderboard: MAE, bias, coverage, windows, selected model + reason | `GET /forecast/leaderboard` (no POST needed: the cache recomputes when the history changes) | 3 |
 | `more/import` → `import/[batchId]` | Paste SMS / pick CSV → review parsed rows → confirm | `POST /imports/sms`, `POST /imports/csv`, `GET /imports/{id}`, `PATCH …/rows/{row}`, `POST …/confirm` | 5 |
 | `more/settings` | Profile, cycle day, theme, notifications, biometric lock, demo data, sign out | `GET/PATCH /me`, `POST /me/delete` (account deletion, required by Play Store), `POST /devices`, `POST /demo/seed`, `POST /auth/logout` | 2 / 5 |
 
@@ -297,6 +297,10 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
   - [ ] Your Expo Go test on an Android phone (script in `mobile/README.md` → *What to try*). Results not yet received.
   - [x] Review fixes: tsc under TypeScript 6 (`db60046`); Midnight Mint theme and Home restyle, 73 jest tests (`04adb08`); 60-second demo script in VIVA_NOTES
 - [ ] 3 Intelligence
+  - [x] **3A Tiers, models, rolling backtest, leaderboard API:** `GET /forecast/current`, `GET /forecast/leaderboard`, `backtest_runs` cache (migration 0003), `evaluate-forecasts` CLI and `docs/EVALUATION.md`
+  - [ ] 3B Bootstrap P10/P50/P90, overrun probability, runway date (and coverage on the leaderboard)
+  - [ ] 3C Explainable insights with source transactions ("Why?") and anomaly detection
+  - [ ] 3D Insights screen: fan chart, leaderboard, Why? sheet
 - [ ] 4 Purchase simulator
 - [ ] 5 Smart features
 - [ ] 6 Testing & deployment (including the PostgreSQL test run)
