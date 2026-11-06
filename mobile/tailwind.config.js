@@ -6,6 +6,10 @@ const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
+  // Our themes come from CSS variables (ThemeProvider), not `dark:` variants. 'class' avoids a
+  // NativeWind web crash: with the default 'media', its web runtime calls colorScheme.set() once
+  // the stylesheet loads and that setter throws "Cannot manually set color scheme".
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
