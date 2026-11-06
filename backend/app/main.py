@@ -13,6 +13,7 @@ from app.api.routers import (
     insights,
     recurring,
     simulator,
+    wishlist,
 )
 from app.clock import Clock, SystemClock
 from app.config import Settings
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         insights,
         imports,
         simulator,
+        wishlist,
         demo,
     ):
         app.include_router(module.router, prefix=API_PREFIX)

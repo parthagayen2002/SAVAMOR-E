@@ -11,6 +11,7 @@ from app.models.insight import InsightDismissal
 from app.models.recurring import RecurringExpense
 from app.models.savings import SavingsGoal
 from app.models.user import RefreshToken, User
+from app.models.wishlist import WishlistItem
 
 __all__ = [
     "BacktestRun",
@@ -31,5 +32,6 @@ __all__ = [
     "SavingsGoal",
     "Tag",
     "User",
+    "WishlistItem",
     "expense_tags",
 ]
