@@ -560,6 +560,28 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 - **Q:** *What if the bill is paid early?*
   **A:** Paid bills are skipped. The schedule is rebuilt as soon as the app sees the payment.
 
+## Phase 5E — EMIs, insurance and savings
+
+### 60. EMIs: what's left to pay
+- **What:** add a loan's EMI (e.g. phone EMI ₹2,500 on the 5th, 6 left, 12 in total). The app shows "6 of 12 done · 6 EMIs left · ₹15,000 to pay · last on 5 May" and a "loan-free by" date.
+- **How:** an EMI is a bill with a last date. EMIs left are the due dates from today to that date; left to pay = EMIs left × EMI. Because it is a bill, it is set aside before "safe to spend" (like rent) and gets the day-before reminder.
+- **Why not "outstanding loan"?** That needs the interest rate and the bank's schedule. "EMIs left × EMI" is exactly what you will still pay, with no guessing.
+- **Q:** *Does an EMI count against my spending budget?*
+  **A:** Yes, like any bill: it's money you've promised to pay, so it's never shown as safe to spend.
+
+### 61. Health insurance: cover and renewals
+- **What:** list your policies with insurer, cover (sum insured) and premium. You see total cover, premiums per year and per month, and the next renewal date, with a reminder the day before.
+- **How:** a policy is a yearly (or monthly) bill with a cover amount. "Per month" is the yearly premium ÷ 12, so you can see what it really costs each month.
+- **Q:** *Does the app tell me if my cover is enough?*
+  **A:** No. That would be financial advice. It only adds up what you entered.
+
+### 62. Savings and investments: money put in
+- **What:** SIP, mutual funds, stocks, LIC, FD, RD, PPF, NPS and gold. Add the plan, tick off each month's SIP with **Mark saved**, add one-off amounts, and optionally type today's value from your app or passbook. You see what you saved this month, this financial year (April–March, the year Indian tax uses) and in total.
+- **How:** every rupee shown is something you recorded. A regular SIP also counts in the check "does income minus budget cover my savings?", together with savings goals.
+- **Why no market prices or account linking:** live prices need a paid data feed, and linking demat or bank accounts would mean handling credentials, which the project forbids. Showing only your own entries keeps every number honest.
+- **Q:** *Why are savings separate from spending?*
+  **A:** The budget is a *spending* budget (D1). Putting ₹5,000 into a SIP isn't spending, so it never lowers "safe to spend". It's checked against your income instead.
+
 ## Branding — Savamore
 
 ### 55. The name and the tagline

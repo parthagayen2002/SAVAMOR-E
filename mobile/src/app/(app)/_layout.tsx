@@ -30,6 +30,7 @@ export default function AppLayout() {
       <Stack.Screen name="settings" options={{ ...header, title: 'Settings' }} />
       <Stack.Screen name="import/index" options={{ ...header, title: 'Import' }} />
       <Stack.Screen name="import/[id]" options={{ ...header, title: 'Review import' }} />
+      <Stack.Screen name="money" options={{ ...header, title: 'EMIs, insurance & savings' }} />
       <Stack.Screen name="wishlist" options={{ ...header, title: 'Wishlist' }} />
       <Stack.Screen name="about" options={{ ...header, title: `About ${APP_NAME}` }} />
     </Stack>

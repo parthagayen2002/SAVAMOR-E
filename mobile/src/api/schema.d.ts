@@ -907,6 +907,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/commitments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description EMIs (left to pay, last EMI) and insurance (cover, next renewal). Add or edit them as
+         *     bills with `bill_type` emi / insurance.
+         */
+        get: operations["overview_api_v1_commitments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/savings-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Plans
+         * @description Every plan with money put in (this cycle, this financial year, in total), this cycle's
+         *     regular due dates and the value you typed, if any.
+         */
+        get: operations["list_plans_api_v1_savings_plans_get"];
+        put?: never;
+        /** Create Plan */
+        post: operations["create_plan_api_v1_savings_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/savings-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_api_v1_savings_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Plan */
+        delete: operations["delete_plan_api_v1_savings_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Plan */
+        patch: operations["update_plan_api_v1_savings_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/savings-plans/{plan_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Entry
+         * @description Record money put in. With `occurrence_date`, ticks off that regular due date (once).
+         */
+        post: operations["add_entry_api_v1_savings_plans__plan_id__entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/savings-plans/{plan_id}/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Entry */
+        delete: operations["delete_entry_api_v1_savings_plans__plan_id__entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/demo/profiles": {
         parameters: {
             query?: never;
@@ -1274,6 +1373,37 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["CategorySpend"][];
         };
+        /** CommitmentTotals */
+        CommitmentTotals: {
+            /** Emi Monthly Paise */
+            emi_monthly_paise: number;
+            /** Emi Left Paise */
+            emi_left_paise: number;
+            /**
+             * Debt Free On
+             * @description Last EMI date across all loans
+             */
+            debt_free_on: string | null;
+            /** Insurance Yearly Paise */
+            insurance_yearly_paise: number;
+            /** Insurance Monthly Paise */
+            insurance_monthly_paise: number;
+            /** Cover Paise */
+            cover_paise: number;
+        };
+        /** CommitmentsOut */
+        CommitmentsOut: {
+            /** Emis */
+            emis: components["schemas"]["EmiOut"][];
+            /** Insurance */
+            insurance: components["schemas"]["InsuranceOut"][];
+            totals: components["schemas"]["CommitmentTotals"];
+            /**
+             * Note
+             * @default EMIs and premiums are bills: Savamore keeps them aside before telling you what's safe to spend. 'Left to pay' is EMIs left × EMI, not your loan's outstanding principal.
+             */
+            note: string;
+        };
         /** CommittedSummary */
         CommittedSummary: {
             /** Paid Paise */
@@ -1490,6 +1620,21 @@ export interface components {
             /** Problems */
             problems: string[];
         };
+        /** DueOut */
+        DueOut: {
+            /**
+             * Occurrence Date
+             * Format: date
+             */
+            occurrence_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "saved" | "upcoming" | "not_marked";
+            /** Entry Id */
+            entry_id: string | null;
+        };
         /** EarliestFitOut */
         EarliestFitOut: {
             /**
@@ -1511,6 +1656,80 @@ export interface components {
             horizon_end: string;
             /** Message */
             message: string;
+        };
+        /** EmiOut */
+        EmiOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider: string | null;
+            /** Amount Paise */
+            amount_paise: number;
+            /** Loan Amount Paise */
+            loan_amount_paise: number | null;
+            /** Due Day */
+            due_day: number;
+            /** Total */
+            total: number | null;
+            /** Done */
+            done: number | null;
+            /** Left */
+            left: number;
+            /**
+             * Left Paise
+             * @description EMIs left × EMI: what you will still pay
+             */
+            left_paise: number;
+            /** Next Due */
+            next_due: string | null;
+            /** Last Due */
+            last_due: string | null;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+        };
+        /** EntryIn */
+        EntryIn: {
+            /**
+             * Amount Paise
+             * @description Defaults to the regular amount
+             */
+            amount_paise?: number | null;
+            /**
+             * Saved On
+             * @description Defaults to today
+             */
+            saved_on?: string | null;
+            /**
+             * Occurrence Date
+             * @description Ticks off this regular due date (e.g. this month's SIP)
+             */
+            occurrence_date?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** EntryOut */
+        EntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Paise */
+            amount_paise: number;
+            /**
+             * Saved On
+             * Format: date
+             */
+            saved_on: string;
+            /** Occurrence Date */
+            occurrence_date: string | null;
+            /** Note */
+            note: string | null;
         };
         /**
          * ExpenseBulkCreate
@@ -2181,6 +2400,37 @@ export interface components {
              */
             method: string;
         };
+        /** InsuranceOut */
+        InsuranceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider: string | null;
+            /** Premium Paise */
+            premium_paise: number;
+            /** Frequency */
+            frequency: string;
+            /** Cover Paise */
+            cover_paise: number | null;
+            /** Next Due */
+            next_due: string | null;
+            /** Yearly Paise */
+            yearly_paise: number;
+            /**
+             * Monthly Paise
+             * @description Premium spread over a month (yearly ÷ 12)
+             */
+            monthly_paise: number;
+            /** End Date */
+            end_date: string | null;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+        };
         /**
          * ItemFit
          * @description When the price fits, by the same rule as the Simulator's "earliest date it fits".
@@ -2336,6 +2586,12 @@ export interface components {
              * @enum {string}
              */
             status: "paid" | "unpaid" | "overdue";
+            /**
+             * Bill Type
+             * @default bill
+             * @enum {string}
+             */
+            bill_type: "bill" | "emi" | "insurance";
             /** Expense Id */
             expense_id: string | null;
             /** Paid Amount Paise */
@@ -2414,6 +2670,33 @@ export interface components {
              * @default true
              */
             is_active?: boolean;
+            /**
+             * Bill Type
+             * @description emi: a loan instalment; insurance: a policy premium
+             * @default bill
+             * @enum {string}
+             */
+            bill_type?: "bill" | "emi" | "insurance";
+            /**
+             * Provider
+             * @description Lender or insurer
+             */
+            provider?: string | null;
+            /**
+             * Cover Paise
+             * @description Insurance only: sum insured
+             */
+            cover_paise?: number | null;
+            /**
+             * Loan Amount Paise
+             * @description EMI only: amount borrowed
+             */
+            loan_amount_paise?: number | null;
+            /**
+             * Emi Total
+             * @description EMI only: instalments in the whole loan
+             */
+            emi_total?: number | null;
         };
         /** RecurringOut */
         RecurringOut: {
@@ -2457,6 +2740,20 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Bill Type
+             * @default bill
+             * @enum {string}
+             */
+            bill_type: "bill" | "emi" | "insurance";
+            /** Provider */
+            provider: string | null;
+            /** Cover Paise */
+            cover_paise: number | null;
+            /** Loan Amount Paise */
+            loan_amount_paise: number | null;
+            /** Emi Total */
+            emi_total: number | null;
         };
         /**
          * RecurringPatch
@@ -2482,6 +2779,16 @@ export interface components {
             end_date?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Bill Type */
+            bill_type?: ("bill" | "emi" | "insurance") | null;
+            /** Provider */
+            provider?: string | null;
+            /** Cover Paise */
+            cover_paise?: number | null;
+            /** Loan Amount Paise */
+            loan_amount_paise?: number | null;
+            /** Emi Total */
+            emi_total?: number | null;
         };
         /** RefreshIn */
         RefreshIn: {
@@ -2680,6 +2987,211 @@ export interface components {
             goals: components["schemas"]["GoalProgress"][];
             /** Monthly Contributions Paise */
             monthly_contributions_paise: number;
+        };
+        /** SavingsOverviewOut */
+        SavingsOverviewOut: {
+            /** Plans */
+            plans: components["schemas"]["SavingsPlanOut"][];
+            totals: components["schemas"]["SavingsTotals"];
+            /**
+             * Cycle Start
+             * Format: date
+             */
+            cycle_start: string;
+            /**
+             * Cycle End
+             * Format: date
+             */
+            cycle_end: string;
+            /** Fy Label */
+            fy_label: string;
+            /**
+             * Note
+             * @default Amounts you put in, as you recorded them. Values are what you typed in: Savamore doesn't fetch market prices and doesn't recommend investments.
+             */
+            note: string;
+        };
+        /** SavingsPlanCreate */
+        SavingsPlanCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sip" | "mutual_fund" | "stocks" | "lic" | "fd" | "rd" | "ppf" | "nps" | "gold" | "other";
+            /**
+             * Provider
+             * @description AMC, insurer, bank or broker
+             */
+            provider?: string | null;
+            /**
+             * Amount Paise
+             * @description Regular contribution, if any
+             */
+            amount_paise?: number | null;
+            /** Frequency */
+            frequency?: ("monthly" | "yearly") | null;
+            /** Due Day */
+            due_day?: number | null;
+            /** Due Month */
+            due_month?: number | null;
+            /**
+             * Start Date
+             * @description Defaults to today
+             */
+            start_date?: string | null;
+            /**
+             * End Date
+             * @description Maturity or last instalment
+             */
+            end_date?: string | null;
+            /**
+             * Opening Paise
+             * @description Put in before you started tracking here
+             * @default 0
+             */
+            opening_paise?: number;
+            /**
+             * Current Value Paise
+             * @description Optional: today's value, typed in by you
+             */
+            current_value_paise?: number | null;
+            /**
+             * Cover Paise
+             * @description Life cover (LIC, ULIP)
+             */
+            cover_paise?: number | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active?: boolean;
+        };
+        /** SavingsPlanOut */
+        SavingsPlanOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sip" | "mutual_fund" | "stocks" | "lic" | "fd" | "rd" | "ppf" | "nps" | "gold" | "other";
+            /** Provider */
+            provider: string | null;
+            /** Amount Paise */
+            amount_paise: number | null;
+            /** Frequency */
+            frequency: ("monthly" | "yearly") | null;
+            /** Due Day */
+            due_day: number | null;
+            /** Due Month */
+            due_month: number | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Opening Paise */
+            opening_paise: number;
+            /** Current Value Paise */
+            current_value_paise: number | null;
+            /** Value As Of */
+            value_as_of: string | null;
+            /** Cover Paise */
+            cover_paise: number | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Put In Paise
+             * @description Opening amount + everything recorded here
+             */
+            put_in_paise: number;
+            /** This Cycle Paise */
+            this_cycle_paise: number;
+            /**
+             * This Fy Paise
+             * @description Recorded in this financial year (1 Apr – 31 Mar)
+             */
+            this_fy_paise: number;
+            /**
+             * Monthly Equivalent Paise
+             * @description Regular amount per month; 0 if none
+             */
+            monthly_equivalent_paise: number;
+            /**
+             * Value Change Paise
+             * @description Your typed value − money put in; null without a value
+             */
+            value_change_paise: number | null;
+            /** Due This Cycle */
+            due_this_cycle: components["schemas"]["DueOut"][];
+            /**
+             * Recent Entries
+             * @description Newest first, at most 5
+             */
+            recent_entries: components["schemas"]["EntryOut"][];
+            /** Entries Count */
+            entries_count: number;
+        };
+        /** SavingsPlanPatch */
+        SavingsPlanPatch: {
+            /** Name */
+            name?: string | null;
+            /** Kind */
+            kind?: ("sip" | "mutual_fund" | "stocks" | "lic" | "fd" | "rd" | "ppf" | "nps" | "gold" | "other") | null;
+            /** Provider */
+            provider?: string | null;
+            /** Amount Paise */
+            amount_paise?: number | null;
+            /** Frequency */
+            frequency?: ("monthly" | "yearly") | null;
+            /** Due Day */
+            due_day?: number | null;
+            /** Due Month */
+            due_month?: number | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Opening Paise */
+            opening_paise?: number | null;
+            /** Current Value Paise */
+            current_value_paise?: number | null;
+            /** Cover Paise */
+            cover_paise?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** SavingsTotals */
+        SavingsTotals: {
+            /** This Cycle Paise */
+            this_cycle_paise: number;
+            /** This Fy Paise */
+            this_fy_paise: number;
+            /** Put In Paise */
+            put_in_paise: number;
+            /** Regular Monthly Paise */
+            regular_monthly_paise: number;
+            /**
+             * Value Paise
+             * @description Sum of the values you typed; null if none
+             */
+            value_paise: number | null;
+            /**
+             * Value Known For
+             * @description How many plans have a typed value
+             */
+            value_known_for: number;
+            /** Cover Paise */
+            cover_paise: number;
         };
         /** SeedIn */
         SeedIn: {
@@ -4935,6 +5447,239 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WishlistItemOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_commitments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentsOut"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_savings_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsOverviewOut"];
+                };
+            };
+        };
+    };
+    create_plan_api_v1_savings_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavingsPlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_savings_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_api_v1_savings_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_savings_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavingsPlanPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_entry_api_v1_savings_plans__plan_id__entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_entry_api_v1_savings_plans__plan_id__entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

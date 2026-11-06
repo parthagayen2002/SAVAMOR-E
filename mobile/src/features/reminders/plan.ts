@@ -50,7 +50,7 @@ export function planReminders({
       out.push({
         id: `bill-${b.recurring_expense_id}-${b.due_date}`,
         at,
-        title: `${b.name} is due tomorrow`,
+        title: b.bill_type === 'emi' ? `EMI due tomorrow: ${b.name}` : b.bill_type === 'insurance' ? `Premium due tomorrow: ${b.name}` : `${b.name} is due tomorrow`,
         body: `${formatINR(b.amount_paise)} due on ${WEEKDAYS[due.getDay()]} ${due.getDate()} ${MONTHS[due.getMonth()]}. Mark it paid in ${APP_NAME} once it's done.`,
       });
     }

@@ -15,6 +15,7 @@ import type {
   ImportBatch,
   ImportRowPatch,
   Occurrence,
+  RecurringCreate,
   SimulateIn,
   WishlistCreate,
 } from './types';
@@ -32,6 +33,8 @@ export const keys = {
   me: ['me'] as const,
   imports: ['imports'] as const,
   wishlist: ['wishlist'] as const,
+  commitments: ['bills', 'commitments'] as const,
+  savings: ['savings'] as const,
   reminderBills: ['bills', 'reminders'] as const,
 };
 
@@ -230,6 +233,41 @@ export function useWishlistAction() {
 /** Unpaid bill due dates for the reminder schedule (through `through`). */
 export const useReminderBills = (through: string, enabled: boolean) =>
   useQuery({ queryKey: [...keys.reminderBills, through], queryFn: () => api.upcomingBills(through), enabled });
+
+// ---------- EMIs, insurance and savings (Phase 5E) ----------
+
+/** Under the 'bills' key, so adding or paying a bill refreshes it too. */
+export const useCommitments = () => useQuery({ queryKey: keys.commitments, queryFn: api.commitments });
+export const useSavings = () => useQuery({ queryKey: keys.savings, queryFn: api.savings.list });
+
+/** Any savings change: the plans, and the dashboard (contributions feed the income check). */
+export function useSavingsMutation<T>(fn: (input: T) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: keys.savings }), qc.invalidateQueries({ queryKey: keys.dashboard })]),
+  });
+}
+
+/** Add an EMI / insurance policy (a bill with details): bills, commitments and Home refresh. */
+export function useCreateCommitment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RecurringCreate) => api.bills.create(body),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: keys.bills }), qc.invalidateQueries({ queryKey: keys.dashboard })]),
+  });
+}
+
+export function useRemoveBill() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.bills.remove(id),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: keys.bills }), qc.invalidateQueries({ queryKey: keys.dashboard })]),
+  });
+}
 
 /** After onboarding, settings or demo-data changes: refetch everything. */
 export function useInvalidateAll() {

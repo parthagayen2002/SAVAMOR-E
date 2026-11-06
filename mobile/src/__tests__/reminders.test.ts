@@ -19,6 +19,7 @@ function bill(overrides: Partial<Occurrence>): Occurrence {
     amount_paise: 1_200_000,
     due_date: '2026-11-10',
     status: 'unpaid',
+    bill_type: 'bill',
     expense_id: null,
     paid_amount_paise: null,
     paid_at: null,
@@ -54,6 +55,16 @@ test('a bill is reminded the day before it is due, at the chosen hour', () => {
   expect(r.title).toBe('Rent is due tomorrow');
   expect(r.body).toBe("₹12,000 due on Tue 10 Nov. Mark it paid in Savamore once it's done.");
   expect(r.id).toBe('bill-rent-2026-11-10');
+});
+
+test('EMIs and premiums say what they are', () => {
+  const plan = planReminders({
+    bills: [bill({ bill_type: 'emi', name: 'Bike loan' }), bill({ bill_type: 'insurance', name: 'Floater', recurring_expense_id: 'ins' })],
+    wishlist: [],
+    settings: ON,
+    now: NOW,
+  });
+  expect(plan.map((r) => r.title)).toEqual(['EMI due tomorrow: Bike loan', 'Premium due tomorrow: Floater']);
 });
 
 test('paid bills, and reminders whose time has passed, are skipped', () => {
