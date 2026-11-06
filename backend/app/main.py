@@ -10,6 +10,7 @@ from app.api.routers import (
     finance,
     forecast,
     recurring,
+    simulator,
 )
 from app.clock import Clock, SystemClock
 from app.config import Settings
@@ -46,7 +47,17 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         expose_headers=["Content-Disposition"],
         max_age=600,
     )
-    for module in (auth, categories, expenses, recurring, finance, dashboard, forecast, demo):
+    for module in (
+        auth,
+        categories,
+        expenses,
+        recurring,
+        finance,
+        dashboard,
+        forecast,
+        simulator,
+        demo,
+    ):
         app.include_router(module.router, prefix=API_PREFIX)
 
     @app.get("/health", tags=["meta"])

@@ -23,3 +23,9 @@ def format_inr(paise: int) -> str:
             groups.insert(0, head)
         digits = ",".join(groups) + "," + tail
     return f"{sign}₹{digits}.{rem:02d}"
+
+
+def format_rupees(paise: int) -> str:
+    """Whole rupees for estimates, rounded half up: 435_049 → '₹4,350'."""
+    rounded = (abs(paise) + 50) // 100 * 100
+    return format_inr(-rounded if paise < 0 else rounded)[:-3]
