@@ -47,5 +47,9 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 ignore = ["B008"]  # FastAPI Depends()/Query() in defaults is idiomatic
 
+[tool.ruff.lint.per-file-ignores]
+# Sample bank statements keep their real (long) row width.
+"tests/domain/test_statement_parser.py" = ["E501"]
+
 [tool.ruff.lint.isort]
 known-third-party = ["alembic"]  # the local alembic/ folder is migrations, not the package

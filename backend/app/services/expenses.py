@@ -134,6 +134,11 @@ def create_bulk(db: Session, user: User, data: ExpenseBulkCreate, now: datetime)
                 exc.data = {**(exc.data or {}), "index": index}
                 raise
             db.flush()  # so a tag created by item i is reused by item i+1
+        if data.source == ExpenseSource.NL:  # "chai" / "Swiggy" → remember the chosen category
+            from app.services import merchant_rules
+
+            for item in data.items:
+                merchant_rules.learn(db, user, item.merchant or item.note, item.category_id)
     except Exception:
         db.rollback()
         raise

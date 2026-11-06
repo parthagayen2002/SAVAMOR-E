@@ -21,6 +21,8 @@ FOOD = str(system_category_id("Food"))
 TRANSPORT = str(system_category_id("Transport"))
 SHOPPING = str(system_category_id("Shopping"))
 BILLS = str(system_category_id("Bills & subscriptions"))
+ENTERTAINMENT = str(system_category_id("Entertainment"))
+OTHER = str(system_category_id("Other"))
 
 
 def alembic_config(url: str) -> Config:

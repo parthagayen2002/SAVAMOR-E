@@ -5,6 +5,7 @@ from app.models.category import Category
 from app.models.enums import ExpenseKind, ExpenseSource, Frequency
 from app.models.expense import Expense, Tag, expense_tags
 from app.models.forecast import BacktestRun
+from app.models.imports import ImportBatch, ImportRow, MerchantRule
 from app.models.income import IncomeSource
 from app.models.insight import InsightDismissal
 from app.models.recurring import RecurringExpense
@@ -20,8 +21,11 @@ __all__ = [
     "ExpenseKind",
     "ExpenseSource",
     "Frequency",
+    "ImportBatch",
+    "ImportRow",
     "IncomeSource",
     "InsightDismissal",
+    "MerchantRule",
     "RecurringExpense",
     "RefreshToken",
     "SavingsGoal",
