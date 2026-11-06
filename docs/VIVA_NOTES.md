@@ -548,7 +548,7 @@ If time is short, do 1, 2, 7, 8 and 9 only.
   **A:** No. It's an encouragement, not a guarantee. The app never promises savings or predictions; it shows ranges and chances and explains them.
 
 ### 56. Contacting the developer
-- **What:** **More → About Savamore** shows the logo, the version, "Developed by PPG", and a **Message me on Instagram · @p.p.g07** button. Login and register also show a small Instagram pill.
+- **What:** **More → About Savamore** shows the logo, the version, "Developed by PPG", and a **Message me on Instagram · @p.p.g07** button. The login screen has a one-line footer, "Developed by PPG · @p.p.g07", always visible at the bottom; the register screen shows a small Instagram pill.
 - **How:** the button opens `https://instagram.com/p.p.g07`. Android hands that link to the Instagram app if it's installed, otherwise to the browser. If nothing can open it, a message says "Couldn't open Instagram".
 - **Why Instagram only:** it's where students already are, and it means no email address or contact form to store, so no extra personal data is collected.
 - **Q:** *Does the app send any data to Instagram?*

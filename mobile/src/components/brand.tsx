@@ -110,6 +110,28 @@ export function DeveloperCredit({ withInstagram = false }: { withInstagram?: boo
   );
 }
 
+/** One small line for screen footers: "Developed by PPG · [camera] @p.p.g07" (the handle opens Instagram). */
+export function CompactCredit() {
+  const { colors } = useTheme();
+  const open = useOpenInstagram();
+  return (
+    <View className="flex-row items-center justify-center gap-2 py-2">
+      <Text className="text-[13px] font-medium text-muted">{DEVELOPER_CREDIT}</Text>
+      <Text className="text-[13px] text-faint">·</Text>
+      <PressableScale
+        onPress={open}
+        scaleTo={0.92}
+        hitSlop={10}
+        accessibilityRole="link"
+        accessibilityLabel={`Message the developer on Instagram, @${INSTAGRAM_HANDLE}`}
+        className="flex-row items-center gap-1 rounded-full border-2 border-outline bg-surface px-2 py-0.5">
+        <Camera size={12} color={colors.ink} />
+        <Text className="text-[12px] font-semibold text-ink">@{INSTAGRAM_HANDLE}</Text>
+      </PressableScale>
+    </View>
+  );
+}
+
 /** Shown while the saved session is restored (after the native splash). */
 export function BrandSplash() {
   return (

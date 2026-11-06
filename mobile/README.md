@@ -70,7 +70,7 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
 
 ## What to try (manual test script)
 
-1. **Register.** The login screen shows the Savamore logo, tagline, "Developed by PPG" and an Instagram pill (tap it: Instagram or the browser opens). After registering, a welcome screen appears; tap **Let's set up**, then pick **Professional** demo data, or set a budget, cycle day, income and bills.
+1. **Register.** The login screen shows the Savamore logo, tagline, and a one-line "Developed by PPG · @p.p.g07" footer at the bottom (tap the handle: Instagram or the browser opens). After registering, a welcome screen appears; tap **Let's set up**, then pick **Professional** demo data, or set a budget, cycle day, income and bills.
 2. **Home** (top to bottom).
    - Header with the **Demo data** badge.
    - The mint hero is *Safe to spend today*, with "₹X left today" under it. Tap **Why this amount?** to see the sum behind it.

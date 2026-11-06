@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { BrandHeader, DeveloperCredit } from '@/components/brand';
+import { BrandHeader, CompactCredit } from '@/components/brand';
 import { ServerAddress } from '@/components/ServerAddress';
 import { Button, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
@@ -71,8 +71,9 @@ export default function LoginScreen() {
             <Button title="Create an account" variant="ghost" className="mt-2" />
           </Link>
           <ServerAddress />
-          <DeveloperCredit withInstagram />
         </ScrollView>
+        {/* Pinned, so it's visible without scrolling. */}
+        <CompactCredit />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
