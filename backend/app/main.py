@@ -21,6 +21,7 @@ from app.clock import Clock, SystemClock
 from app.config import Settings
 from app.db import make_engine, make_session_factory
 from app.errors import install_error_handlers
+from app.services.rephrase import make_rephraser
 
 API_PREFIX = "/api/v1"
 
@@ -39,6 +40,9 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
     app.state.clock = clock or SystemClock()
+    app.state.rephraser = make_rephraser(
+        settings.ai_rephrase, settings.ai_model, settings.anthropic_api_key
+    )
 
     install_error_handlers(app)
     # Browser access only (Expo web in dev, explicit origins in prod). Auth is a bearer header,

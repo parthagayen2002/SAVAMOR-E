@@ -32,6 +32,11 @@ def get_clock(request: Request) -> Clock:
     return request.app.state.clock
 
 
+def get_rephraser(request: Request):
+    """The AI rewording client, or None when the server has it switched off."""
+    return request.app.state.rephraser
+
+
 def get_now(clock: Annotated[Clock, Depends(get_clock)]) -> datetime:
     return clock.now()
 
@@ -39,6 +44,7 @@ def get_now(clock: Annotated[Clock, Depends(get_clock)]) -> datetime:
 DB = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
 Now = Annotated[datetime, Depends(get_now)]
+Rephraser = Annotated[object | None, Depends(get_rephraser)]
 
 
 def get_current_user(

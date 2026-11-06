@@ -24,7 +24,10 @@ class InsightOut(OutModel):
     severity: Literal["alert", "warn", "good"]
     title: str
     body: str
-    body_source: Literal["template"] = "template"
+    body_source: Literal["template", "ai"] = Field(
+        default="template",
+        description="ai: reworded by the AI and every number checked against `facts`",
+    )
     facts: dict[str, str] = Field(
         description="The only numbers the title and body may mention, already formatted"
     )

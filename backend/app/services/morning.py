@@ -21,7 +21,9 @@ from app.services.expenses import tz_of
 Day = Literal["today", "tomorrow"]
 
 
-def summary(db: Session, user: User, now: datetime, day: Day = "today") -> MorningSummaryOut:
+def summary(
+    db: Session, user: User, now: datetime, day: Day = "today", rephraser=None
+) -> MorningSummaryOut:
     tz = tz_of(user)
     today = local_date(now, tz)
     target = today if day == "today" else today + timedelta(days=1)
@@ -60,10 +62,16 @@ def summary(db: Session, user: User, now: datetime, day: Day = "today") -> Morni
         bills_due=[DueBill(b.name, b.amount_paise) for b in due],
         wishlist_ready=ready,
     )
+    title, body, rephrased = text.title, text.body, False
+    if rephraser is not None:
+        worded = rephraser.rephrase(title, body, text.facts)
+        if worded is not None:
+            title, body, rephrased = worded.title, worded.body, True
     return MorningSummaryOut(
         for_date=target,
-        title=text.title,
-        body=text.body,
+        title=title,
+        body=body,
+        rephrased=rephrased,
         has_budget=f.budget_paise is not None,
         safe_to_spend_paise=safe,
         deficit_paise=deficit or 0,

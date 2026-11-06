@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     # Extra browser origins allowed to call the API, e.g. '["https://app.example.com"]'.
     cors_origins: list[str] = []
 
+    # Optional AI rewording of insights / morning summary (D27). Off unless set; users opt in
+    # too. The key may instead come from ANTHROPIC_API_KEY or an `ant auth login` profile.
+    ai_rephrase: bool = False
+    ai_model: str = "claude-opus-5-5"
+    anthropic_api_key: str | None = None
+
     def cors_origin_regex(self) -> str | None:
         return None if self.environment == "prod" else DEV_WEB_ORIGIN_REGEX
 

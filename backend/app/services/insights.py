@@ -227,7 +227,7 @@ def _counterfactual(d: tpl.Draft) -> CounterfactualOut | None:
 
 
 def list_insights(
-    db: Session, user: User, now: datetime, include_dismissed: bool = False
+    db: Session, user: User, now: datetime, include_dismissed: bool = False, rephraser=None
 ) -> InsightsOut:
     f, drafts, by_id, categories = _drafts(db, user, now)
     dismissed = set(
@@ -258,6 +258,13 @@ def list_insights(
                 dismissed=is_dismissed,
             )
         )
+    if rephraser is not None:
+        from app.services.rephrase import rephrase_many
+
+        worded = rephrase_many(rephraser, [(i.title, i.body, i.facts) for i in out])
+        for item, w in zip(out, worded, strict=True):
+            if w is not None:
+                item.title, item.body, item.body_source = w.title, w.body, "ai"
     return InsightsOut(
         cycle_start=f.cycle.start,
         cycle_end=f.cycle.end,
