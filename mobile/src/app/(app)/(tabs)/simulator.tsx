@@ -8,8 +8,10 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, SectionTitle, TextField, type TextInputRef } from '@/components/ui/primitives';
 import { ErrorState } from '@/components/ui/states';
+import { AddToWishlist } from '@/features/simulator/AddToWishlist';
 import { SimulationResult } from '@/features/simulator/SimulationResult';
 import { whenOptions } from '@/features/simulator/present';
+import { shouldOfferWishlist } from '@/features/wishlist/present';
 import { toISODate } from '@/lib/dates';
 import { formatINR, parseRupees } from '@/lib/money';
 import { categoryVisual } from '@/lib/visuals';
@@ -130,6 +132,15 @@ export default function SimulatorScreen() {
           <>
             <SectionTitle>The answer</SectionTitle>
             <SimulationResult sim={simulate.data} />
+            {shouldOfferWishlist(simulate.data) && (
+              <View className="mt-3">
+                <AddToWishlist
+                  key={`${simulate.data.price_paise}-${simulate.data.category_id}-${simulate.data.planned_date}`}
+                  sim={simulate.data}
+                  categoryName={categories.data?.find((c) => c.id === simulate.data?.category_id)?.name ?? null}
+                />
+              </View>
+            )}
           </>
         ) : (
           <Card flat className="items-center gap-2 border-dashed py-6">

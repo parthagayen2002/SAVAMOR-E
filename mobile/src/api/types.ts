@@ -47,3 +47,7 @@ export type ImportBatchSummary = S['ImportBatchSummary'];
 export type ImportRow = S['ImportRowOut'];
 export type ImportRowPatch = S['ImportRowPatch'];
 export type ConfirmResult = S['ConfirmOut'];
+export type WishlistItem = S['WishlistItemOut'];
+export type Wishlist = S['WishlistOut'];
+export type WishlistCreate = S['WishlistCreate'];
+export type Upcoming = S['UpcomingOut'];

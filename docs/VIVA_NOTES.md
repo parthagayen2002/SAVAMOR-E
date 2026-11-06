@@ -537,6 +537,29 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 - **Q:** *Why keep the imported rows in the database at all?*
   **A:** To resume a half-finished review, and to spot duplicates across imports by bank reference.
 
+## Phase 5B — Wishlist and reminders
+
+### 57. The 48-hour wishlist
+- **What:** when you want something, put it on the wishlist instead of buying it straight away. It is locked for 48 hours with a countdown. Then you choose **Buy it**, **Still thinking** (+1 day) or **Drop it**.
+- **How:** the server stores when the wait ends and refuses "buy" before then (it isn't only hidden in the app). Buying records a *one-off* expense, so a single big purchase doesn't make the daily forecast think you spend like that every day. Each item also shows **when its price fits**, worked out by exactly the same rule as the Simulator.
+- **Why 48 hours:** impulse wants are strongest at the moment you see the thing and fade within a day or two (a "cooling-off period", the same idea as cooling-off rules for some purchases). A pause filters out impulses without forbidding anything.
+- **"Saved by waiting":** the total of items you decided to drop. It's a plain fact from your list, not an estimate.
+- **Q:** *Why not let the user skip the wait?*
+  **A:** Then it's just a list. The wait is the feature. You can still buy anything outside the app, and you can drop an item any time.
+
+### 58. "Add to wishlist instead" in the Simulator
+- **What:** when "Can I afford it?" says **tight** or **over budget**, a button parks the purchase on the wishlist instead.
+- **Why:** the moment you learn something doesn't fit is the moment you're most open to waiting. The button turns the warning into an action.
+- **Q:** *Why doesn't it appear when it fits?*
+  **A:** Nagging about affordable things teaches people to ignore the button.
+
+### 59. Reminders without a server
+- **What:** a reminder the day before each unpaid bill is due, at a time you pick, and one when a wishlist item's wait is over. Both are switched on in Settings → Reminders.
+- **How:** the app works out the list (a pure, tested function) and asks the phone to schedule them as **local notifications**. Whenever bills or the wishlist change, the schedule is rebuilt. At most 40 are pending, and they're cleared when you sign out.
+- **Why local:** it works in Expo Go and offline, and nothing about your money goes to Google's or Apple's push servers. A daily "morning summary" push needs a server and a development build, so it's Phase 5D.
+- **Q:** *What if the bill is paid early?*
+  **A:** Paid bills are skipped. The schedule is rebuilt as soon as the app sees the payment.
+
 ## Branding — Savamore
 
 ### 55. The name and the tagline

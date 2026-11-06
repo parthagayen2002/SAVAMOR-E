@@ -21,7 +21,7 @@ export function CategoryPicker({
   value: string | null;
   name: string | null;
   hint: string | null;
-  onChange: (id: string) => void;
+  onChange: (id: string, name: string) => void;
   disabled?: boolean;
 }) {
   const { colors } = useTheme();
@@ -59,7 +59,7 @@ export function CategoryPicker({
               selected={c.id === value}
               icon={<Art visual={categoryVisual(c.name, c.icon)} size={22} />}
               onPress={() => {
-                onChange(c.id);
+                onChange(c.id, c.name);
                 setOpen(false);
               }}
             />

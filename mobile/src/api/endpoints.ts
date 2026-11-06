@@ -33,6 +33,10 @@ import type {
   SeedResult,
   SimulateIn,
   Simulation,
+  Upcoming,
+  Wishlist,
+  WishlistCreate,
+  WishlistItem,
   User,
 } from './types';
 
@@ -124,6 +128,16 @@ export const api = {
     confirm: (id: string) => http.post<ConfirmResult>(`/imports/${id}/confirm`),
     discard: (id: string) => http.delete(`/imports/${id}`),
   },
+  wishlist: {
+    list: () => http.get<Wishlist>('/wishlist'),
+    add: (body: WishlistCreate) => http.post<WishlistItem>('/wishlist', body),
+    buy: (id: string) => http.post<WishlistItem>(`/wishlist/${id}/buy`, {}),
+    drop: (id: string) => http.post<WishlistItem>(`/wishlist/${id}/drop`),
+    wait: (id: string) => http.post<WishlistItem>(`/wishlist/${id}/wait`),
+    remove: (id: string) => http.delete(`/wishlist/${id}`),
+  },
+  /** Bill due dates from the start of this cycle through `through` (YYYY-MM-DD). */
+  upcomingBills: (through: string) => http.get<Upcoming>('/recurring-expenses/upcoming', { through }),
   /** "Can I afford it?" Read-only: nothing is saved. */
   simulate: (body: SimulateIn) => http.post<Simulation>('/simulate/purchase', body),
   demo: {

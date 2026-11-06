@@ -804,6 +804,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wishlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Wishlist
+         * @description Every item with its cooling-off state, and for waiting items when the price fits
+         *     (the Simulator's earliest-fit rule).
+         */
+        get: operations["list_wishlist_api_v1_wishlist_get"];
+        put?: never;
+        /**
+         * Add
+         * @description Add an item. It can be bought through the app after 48 hours.
+         */
+        post: operations["add_api_v1_wishlist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wishlist/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_v1_wishlist__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit */
+        patch: operations["edit_api_v1_wishlist__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/wishlist/{item_id}/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy
+         * @description Record it as a one-off expense. 409 `still_cooling` before the 48 hours are up.
+         */
+        post: operations["buy_api_v1_wishlist__item_id__buy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wishlist/{item_id}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop
+         * @description Decide not to buy it. Counted in "saved by waiting".
+         */
+        post: operations["drop_api_v1_wishlist__item_id__drop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wishlist/{item_id}/wait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wait
+         * @description "Still thinking": wait another 24 hours.
+         */
+        post: operations["wait_api_v1_wishlist__item_id__wait_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/demo/profiles": {
         parameters: {
             query?: never;
@@ -1026,6 +1129,19 @@ export interface components {
              * @default []
              */
             warnings: components["schemas"]["Warning"][];
+        };
+        /** BuyIn */
+        BuyIn: {
+            /**
+             * Spent On
+             * @description Default today
+             */
+            spent_on?: string | null;
+            /**
+             * Category Id
+             * @description Default: the item's category, else Other
+             */
+            category_id?: string | null;
         };
         /** CategoryCreate */
         CategoryCreate: {
@@ -2065,6 +2181,23 @@ export interface components {
              */
             method: string;
         };
+        /**
+         * ItemFit
+         * @description When the price fits, by the same rule as the Simulator's "earliest date it fits".
+         */
+        ItemFit: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "fits_now" | "fits_later" | "not_within_horizon" | "already_short" | "no_plan";
+            /** Date */
+            date: string | null;
+            /** Basis */
+            basis: ("savings" | "budget") | null;
+            /** Message */
+            message: string;
+        };
         /** LeaderboardOut */
         LeaderboardOut: {
             meta: components["schemas"]["ForecastMeta"];
@@ -2813,6 +2946,117 @@ export interface components {
             savings_goals: number;
             /** Budget Plans */
             budget_plans: number;
+        };
+        /** WishlistCreate */
+        WishlistCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Price Paise
+             * @description Amount in paise (₹1 = 100)
+             */
+            price_paise: number;
+            /** Category Id */
+            category_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Origin
+             * @default manual
+             * @enum {string}
+             */
+            origin?: "manual" | "simulator";
+        };
+        /** WishlistItemOut */
+        WishlistItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price Paise */
+            price_paise: number;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Note */
+            note: string | null;
+            /** Origin */
+            origin: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "cooling" | "ready" | "bought" | "dropped";
+            /**
+             * Hours Left
+             * @description Whole hours left, rounded up; only while cooling
+             */
+            hours_left: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Cooling Until
+             * Format: date-time
+             */
+            cooling_until: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Expense Id */
+            expense_id: string | null;
+            /** @description Only for items still waiting (cooling or ready) */
+            fit: components["schemas"]["ItemFit"] | null;
+        };
+        /** WishlistOut */
+        WishlistOut: {
+            /**
+             * Items
+             * @description Ready first, then cooling (soonest first), then decided (newest first)
+             */
+            items: components["schemas"]["WishlistItemOut"][];
+            summary: components["schemas"]["WishlistSummary"];
+            /** Cooling Hours */
+            cooling_hours: number;
+            /**
+             * Disclaimer
+             * @default Estimated from your past spending. It is not a guarantee.
+             */
+            disclaimer: string;
+        };
+        /** WishlistPatch */
+        WishlistPatch: {
+            /** Name */
+            name?: string | null;
+            /** Price Paise */
+            price_paise?: number | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** WishlistSummary */
+        WishlistSummary: {
+            /** Cooling */
+            cooling: number;
+            /** Ready */
+            ready: number;
+            /** Bought */
+            bought: number;
+            /** Dropped */
+            dropped: number;
+            /**
+             * Dropped Paise
+             * @description Total price of items the user decided not to buy ("saved by waiting")
+             */
+            dropped_paise: number;
+            /** Bought Paise */
+            bought_paise: number;
         };
     };
     responses: never;
@@ -4476,6 +4720,220 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimulationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_wishlist_api_v1_wishlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistOut"];
+                };
+            };
+        };
+    };
+    add_api_v1_wishlist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishlistCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_v1_wishlist__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_api_v1_wishlist__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishlistPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buy_api_v1_wishlist__item_id__buy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_api_v1_wishlist__item_id__drop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wait_api_v1_wishlist__item_id__wait_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistItemOut"];
                 };
             };
             /** @description Validation Error */

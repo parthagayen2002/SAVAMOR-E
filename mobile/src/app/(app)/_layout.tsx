@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { APP_NAME } from '@/constants/brand';
+import { useReminderSync } from '@/features/reminders/useReminders';
 import { FONT } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -8,6 +9,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
   const { colors } = useTheme();
+  useReminderSync();
   const header = {
     headerShown: true,
     headerStyle: { backgroundColor: colors.bg },
@@ -28,6 +30,7 @@ export default function AppLayout() {
       <Stack.Screen name="settings" options={{ ...header, title: 'Settings' }} />
       <Stack.Screen name="import/index" options={{ ...header, title: 'Import' }} />
       <Stack.Screen name="import/[id]" options={{ ...header, title: 'Review import' }} />
+      <Stack.Screen name="wishlist" options={{ ...header, title: 'Wishlist' }} />
       <Stack.Screen name="about" options={{ ...header, title: `About ${APP_NAME}` }} />
     </Stack>
   );

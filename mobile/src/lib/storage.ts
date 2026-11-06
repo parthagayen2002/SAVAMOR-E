@@ -14,6 +14,7 @@ const KEYS = {
   refreshToken: 'sa.refresh_token',
   theme: 'sa.theme',
   apiUrl: 'sa.api_url',
+  reminders: 'sa.reminders',
 } as const;
 
 export type StorageKey = keyof typeof KEYS;

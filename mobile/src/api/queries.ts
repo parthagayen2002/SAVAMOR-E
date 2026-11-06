@@ -9,7 +9,15 @@ import {
 
 import { ApiError } from './client';
 import { api, type ExpenseFilters } from './endpoints';
-import type { ExpenseCreate, ExpensePatch, ImportBatch, ImportRowPatch, Occurrence, SimulateIn } from './types';
+import type {
+  ExpenseCreate,
+  ExpensePatch,
+  ImportBatch,
+  ImportRowPatch,
+  Occurrence,
+  SimulateIn,
+  WishlistCreate,
+} from './types';
 
 export const keys = {
   dashboard: ['dashboard'] as const,
@@ -23,6 +31,8 @@ export const keys = {
   analytics: ['analytics'] as const,
   me: ['me'] as const,
   imports: ['imports'] as const,
+  wishlist: ['wishlist'] as const,
+  reminderBills: ['bills', 'reminders'] as const,
 };
 
 export function makeQueryClient() {
@@ -188,6 +198,38 @@ export function useConfirmImport(id: string) {
 export function useSimulate() {
   return useMutation({ mutationFn: (body: SimulateIn) => api.simulate(body) });
 }
+
+// ---------- wishlist (Phase 5B) ----------
+
+export const useWishlist = () => useQuery({ queryKey: keys.wishlist, queryFn: api.wishlist.list });
+/** The same data, only fetched when `enabled` (the reminder sync). */
+export const useWishlistQuery = (enabled: boolean) =>
+  useQuery({ queryKey: keys.wishlist, queryFn: api.wishlist.list, enabled });
+
+export function useAddToWishlist() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: WishlistCreate) => api.wishlist.add(body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.wishlist }),
+  });
+}
+
+/** buy | drop | wait | remove. Buying records an expense, so money totals refresh too. */
+export function useWishlistAction() {
+  const qc = useQueryClient();
+  const invalidateMoney = useInvalidateMoney();
+  return useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: 'buy' | 'drop' | 'wait' | 'remove' }) => {
+      await api.wishlist[action](id);
+    },
+    onSuccess: (_data, { action }) =>
+      Promise.all([qc.invalidateQueries({ queryKey: keys.wishlist }), action === 'buy' ? invalidateMoney() : null]),
+  });
+}
+
+/** Unpaid bill due dates for the reminder schedule (through `through`). */
+export const useReminderBills = (through: string, enabled: boolean) =>
+  useQuery({ queryKey: [...keys.reminderBills, through], queryFn: () => api.upcomingBills(through), enabled });
 
 /** After onboarding, settings or demo-data changes: refetch everything. */
 export function useInvalidateAll() {

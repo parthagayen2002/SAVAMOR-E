@@ -9,6 +9,7 @@ import { ServerAddress } from '@/components/ServerAddress';
 import { Button, Card, Segmented, SectionTitle } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
+import { ReminderSettingsCard } from '@/features/reminders/ReminderControls';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
 import { Text } from '@/components/Text';
 
@@ -64,6 +65,9 @@ export default function SettingsScreen() {
         />
         <Text className="text-xs text-faint">Pick your payday so each cycle runs from one payday to the next.</Text>
       </Card>
+
+      <SectionTitle>Reminders</SectionTitle>
+      <ReminderSettingsCard />
 
       <SectionTitle>Demo data</SectionTitle>
       <Card className="gap-3">

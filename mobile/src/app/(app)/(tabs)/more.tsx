@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
 import { APP_NAME } from '@/constants/brand';
-import { Badge, Card, ListRow } from '@/components/ui/primitives';
+import { Card, ListRow } from '@/components/ui/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function MoreScreen() {
@@ -40,7 +40,13 @@ export default function MoreScreen() {
           right={chevron}
           onPress={go('/insights')}
         />
-        <ListRow title="Wishlist (cooling-off)" subtitle="Coming in Phase 5B" left={icon(Target)} right={<Badge label="Soon" />} disabled />
+        <ListRow
+          title="Wishlist"
+          subtitle="Wait 48 hours before you buy"
+          left={icon(Target)}
+          right={chevron}
+          onPress={go('/wishlist')}
+        />
       </Card>
       <Card className="mt-4 py-1">
         <ListRow title={`About ${APP_NAME}`} subtitle="Version, credits and contact" left={icon(Info)} right={chevron} onPress={go('/about')} />
