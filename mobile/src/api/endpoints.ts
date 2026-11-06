@@ -34,6 +34,8 @@ import type {
   SimulateIn,
   Simulation,
   Commitments,
+  DeviceIn,
+  MorningSummary,
   HourHeatmap,
   SpendCalendar,
   SavingsEntry,
@@ -146,6 +148,12 @@ export const api = {
     drop: (id: string) => http.post<WishlistItem>(`/wishlist/${id}/drop`),
     wait: (id: string) => http.post<WishlistItem>(`/wishlist/${id}/wait`),
     remove: (id: string) => http.delete(`/wishlist/${id}`),
+  },
+  /** What the morning notification says for today or tomorrow (scheduled on the phone). */
+  morning: (day: 'today' | 'tomorrow') => http.get<MorningSummary>('/summary/morning', { day }),
+  devices: {
+    register: (body: DeviceIn) => http.post('/devices', body),
+    unregister: (token: string) => http.delete(`/devices/${encodeURIComponent(token)}`),
   },
   /** EMIs and insurance (bills with bill_type emi / insurance) at a glance. */
   commitments: () => http.get<Commitments>('/commitments'),

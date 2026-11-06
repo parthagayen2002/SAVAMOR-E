@@ -1048,6 +1048,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/summary/morning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Morning Summary
+         * @description What the morning notification says: that day's safe-to-spend, bills due and wishlist
+         *     items ready. The phone schedules it locally, so the amount never goes through a push
+         *     service.
+         */
+        get: operations["morning_summary_api_v1_summary_morning_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Device
+         * @description Register (or update) this phone's push token. Installed builds only.
+         */
+        post: operations["register_device_api_v1_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unregister Device */
+        delete: operations["unregister_device_api_v1_devices__token__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/demo/profiles": {
         parameters: {
             query?: never;
@@ -1683,6 +1742,40 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** DeviceIn */
+        DeviceIn: {
+            /**
+             * Token
+             * @description Expo push token
+             */
+            token: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "android" | "ios";
+            /**
+             * Morning Hour
+             * @description Null = no push
+             */
+            morning_hour?: number | null;
+            /**
+             * Local Until
+             * @description Last day the phone already scheduled its own summary for
+             */
+            local_until?: string | null;
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /** Platform */
+            platform: string;
+            /** Morning Hour */
+            morning_hour: number | null;
+            /** Local Until */
+            local_until: string | null;
+            /** Last Sent On */
+            last_sent_on: string | null;
+        };
         /** DraftOut */
         DraftOut: {
             /**
@@ -1715,6 +1808,15 @@ export interface components {
             confidence: number;
             /** Problems */
             problems: string[];
+        };
+        /** DueBillOut */
+        DueBillOut: {
+            /** Name */
+            name: string;
+            /** Amount Paise */
+            amount_paise: number;
+            /** Bill Type */
+            bill_type: string;
         };
         /** DueOut */
         DueOut: {
@@ -2705,6 +2807,49 @@ export interface components {
              * @description Defaults to now
              */
             spent_at?: string | null;
+        };
+        /** MorningSummaryOut */
+        MorningSummaryOut: {
+            /**
+             * For Date
+             * Format: date
+             */
+            for_date: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Has Budget */
+            has_budget: boolean;
+            /**
+             * Safe To Spend Paise
+             * @description That day's daily allowance
+             */
+            safe_to_spend_paise: number | null;
+            /** Deficit Paise */
+            deficit_paise: number;
+            /** Days Left */
+            days_left: number;
+            /** Bills Due */
+            bills_due: components["schemas"]["DueBillOut"][];
+            /**
+             * Wishlist Ready
+             * @description Wishlist items whose wait is over by that day
+             */
+            wishlist_ready: number;
+            /**
+             * Facts
+             * @description Every value the wording may mention
+             */
+            facts: {
+                [key: string]: string;
+            };
+            /**
+             * Rephrased
+             * @description True if the AI reworded it (and it passed the fact check)
+             * @default false
+             */
+            rephrased: boolean;
         };
         /** NameCount */
         NameCount: {
@@ -5921,6 +6066,99 @@ export interface operations {
             path: {
                 plan_id: string;
                 entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    morning_summary_api_v1_summary_morning_get: {
+        parameters: {
+            query?: {
+                day?: "today" | "tomorrow";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MorningSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_device_api_v1_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unregister_device_api_v1_devices__token__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
             };
             cookie?: never;
         };

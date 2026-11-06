@@ -1,6 +1,7 @@
-import type { Occurrence, WishlistItem } from '@/api/types';
+import type { MorningSummary, Occurrence, WishlistItem } from '@/api/types';
 import {
   DEFAULT_REMINDER_SETTINGS,
+  morningDay,
   MAX_REMINDERS,
   hourLabel,
   parseSettings,
@@ -47,7 +48,7 @@ function wish(overrides: Partial<WishlistItem>): WishlistItem {
   };
 }
 
-const ON = { bills: true, wishlist: true, hour: 9 };
+const ON = { bills: true, wishlist: true, hour: 9, morning: false, morningHour: 8 };
 
 test('a bill is reminded the day before it is due, at the chosen hour', () => {
   const [r] = planReminders({ bills: [bill({})], wishlist: [], settings: ON, now: NOW });
@@ -119,10 +120,48 @@ test('signature changes only when the schedule does', () => {
 test('saved settings are read defensively', () => {
   expect(parseSettings(null)).toEqual(DEFAULT_REMINDER_SETTINGS);
   expect(parseSettings('not json')).toEqual(DEFAULT_REMINDER_SETTINGS);
-  expect(parseSettings('{"bills":true,"hour":20}')).toEqual({ bills: true, wishlist: false, hour: 20 });
+  expect(parseSettings('{"bills":true,"hour":20}')).toEqual({ bills: true, wishlist: false, hour: 20, morning: false, morningHour: 8 });
+  expect(parseSettings('{"morning":true,"morningHour":7}')).toMatchObject({ morning: true, morningHour: 7 });
   expect(parseSettings('{"bills":"yes","hour":99}')).toEqual(DEFAULT_REMINDER_SETTINGS);
 });
 
 test('hour labels', () => {
   expect([0, 8, 12, 18].map(hourLabel)).toEqual(['12 AM', '8 AM', '12 PM', '6 PM']);
+});
+
+function summary(for_date: string): MorningSummary {
+  return {
+    for_date,
+    title: '☀️ ₹612 is safe to spend today',
+    body: 'Rent (₹12,000) is due today.',
+    has_budget: true,
+    safe_to_spend_paise: 61_200,
+    deficit_paise: 0,
+    days_left: 12,
+    bills_due: [],
+    wishlist_ready: 0,
+    facts: {},
+    rephrased: false,
+  };
+}
+
+test('the next morning summary: today before its hour, tomorrow after', () => {
+  expect(morningDay(new Date(2026, 10, 4, 6, 59), 7)).toBe('today');
+  expect(morningDay(new Date(2026, 10, 4, 7, 0), 7)).toBe('tomorrow');
+  expect(morningDay(NOW, 8)).toBe('tomorrow');
+});
+
+test('the morning summary is scheduled at the chosen hour with the server wording', () => {
+  const settings = { ...ON, bills: false, wishlist: false, morning: true, morningHour: 7 };
+  const [r] = planReminders({ bills: [], wishlist: [], settings, now: NOW, morning: summary('2026-11-05') });
+  expect(r).toEqual({
+    id: 'morning-2026-11-05',
+    at: new Date(2026, 10, 5, 7, 0),
+    title: '☀️ ₹612 is safe to spend today',
+    body: 'Rent (₹12,000) is due today.',
+  });
+  // off, missing, or already past: nothing
+  expect(planReminders({ bills: [], wishlist: [], settings: { ...settings, morning: false }, now: NOW, morning: summary('2026-11-05') })).toEqual([]);
+  expect(planReminders({ bills: [], wishlist: [], settings, now: NOW, morning: null })).toEqual([]);
+  expect(planReminders({ bills: [], wishlist: [], settings, now: NOW, morning: summary('2026-11-04') })).toEqual([]);
 });

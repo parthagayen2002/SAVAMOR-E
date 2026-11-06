@@ -238,6 +238,10 @@ export function useWishlistAction() {
   });
 }
 
+/** Under 'dashboard', so any money change refreshes the scheduled morning summary. */
+export const useMorningSummary = (day: 'today' | 'tomorrow', enabled: boolean) =>
+  useQuery({ queryKey: [...keys.dashboard, 'morning', day], queryFn: () => api.morning(day), enabled });
+
 /** Unpaid bill due dates for the reminder schedule (through `through`). */
 export const useReminderBills = (through: string, enabled: boolean) =>
   useQuery({ queryKey: [...keys.reminderBills, through], queryFn: () => api.upcomingBills(through), enabled });

@@ -5,14 +5,21 @@
  * - Bills: the day before each unpaid bill is due, at the chosen hour.
  * - Wishlist: the moment an item's cooling-off ends.
  */
-import type { Occurrence, WishlistItem } from '@/api/types';
+import type { MorningSummary, Occurrence, WishlistItem } from '@/api/types';
 import { APP_NAME } from '@/constants/brand';
 import { fromISODate } from '@/lib/dates';
 import { formatINR } from '@/lib/money';
 
-export type ReminderSettings = { bills: boolean; wishlist: boolean; hour: number };
-export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = { bills: false, wishlist: false, hour: 9 };
+export type ReminderSettings = { bills: boolean; wishlist: boolean; hour: number; morning: boolean; morningHour: number };
+export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = { bills: false, wishlist: false, hour: 9, morning: false, morningHour: 8 };
 export const REMINDER_HOURS = [8, 9, 12, 18, 20] as const;
+export const MORNING_HOURS = [6, 7, 8, 9, 10] as const;
+
+/** The next morning summary to schedule: today's if its time hasn't come yet, else tomorrow's. */
+export function morningDay(now: Date, morningHour: number): 'today' | 'tomorrow' {
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), morningHour, 0, 0);
+  return now < at ? 'today' : 'tomorrow';
+}
 /** Android and iOS cap pending local notifications (iOS at 64); stay well under. */
 export const MAX_REMINDERS = 40;
 /** How far ahead bills are scheduled. Re-planned whenever the app opens. */
@@ -34,13 +41,20 @@ export function planReminders({
   wishlist,
   settings,
   now,
+  morning = null,
 }: {
   bills: Occurrence[];
   wishlist: WishlistItem[];
   settings: ReminderSettings;
   now: Date;
+  morning?: MorningSummary | null;
 }): PlannedReminder[] {
   const out: PlannedReminder[] = [];
+  if (settings.morning && morning) {
+    const day = fromISODate(morning.for_date);
+    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), settings.morningHour, 0, 0);
+    if (at > now) out.push({ id: `morning-${morning.for_date}`, at, title: morning.title, body: morning.body });
+  }
   if (settings.bills) {
     for (const b of bills) {
       if (b.status === 'paid') continue;
@@ -80,10 +94,14 @@ export function parseSettings(raw: string | null): ReminderSettings {
   if (!raw) return DEFAULT_REMINDER_SETTINGS;
   try {
     const v = JSON.parse(raw) as Partial<ReminderSettings>;
+    const hourOr = (h: unknown, fallback: number) =>
+      typeof h === 'number' && h >= 0 && h <= 23 ? Math.floor(h) : fallback;
     return {
       bills: v.bills === true,
       wishlist: v.wishlist === true,
-      hour: typeof v.hour === 'number' && v.hour >= 0 && v.hour <= 23 ? Math.floor(v.hour) : DEFAULT_REMINDER_SETTINGS.hour,
+      hour: hourOr(v.hour, DEFAULT_REMINDER_SETTINGS.hour),
+      morning: v.morning === true,
+      morningHour: hourOr(v.morningHour, DEFAULT_REMINDER_SETTINGS.morningHour),
     };
   } catch {
     return DEFAULT_REMINDER_SETTINGS;

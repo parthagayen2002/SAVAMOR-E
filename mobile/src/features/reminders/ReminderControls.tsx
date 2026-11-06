@@ -5,7 +5,7 @@ import { Card, Chip } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/Toast';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { REMINDER_HOURS, hourLabel, type ReminderSettings } from './plan';
+import { MORNING_HOURS, REMINDER_HOURS, hourLabel, type ReminderSettings } from './plan';
 import { ensurePermission, remindersSupported } from './scheduler';
 import { useReminderSettings } from './useReminders';
 
@@ -15,7 +15,7 @@ export function ReminderSwitch({
   title,
   subtitle,
 }: {
-  which: keyof Pick<ReminderSettings, 'bills' | 'wishlist'>;
+  which: keyof Pick<ReminderSettings, 'bills' | 'wishlist' | 'morning'>;
   title: string;
   subtitle: string;
 }) {
@@ -63,6 +63,18 @@ export function ReminderSettingsCard() {
       {!remindersSupported && (
         <Text className="mb-2 text-sm leading-5 text-warn">Reminders work in the phone app only, not in the browser.</Text>
       )}
+      <ReminderSwitch
+        which="morning"
+        title="Morning summary"
+        subtitle="What's safe to spend today, bills due and wishlist items ready."
+      />
+      {settings.morning && (
+        <View className="mb-2 flex-row flex-wrap gap-2">
+          {MORNING_HOURS.map((h) => (
+            <Chip key={h} label={hourLabel(h)} selected={settings.morningHour === h} onPress={() => update({ morningHour: h })} />
+          ))}
+        </View>
+      )}
       <ReminderSwitch which="bills" title="Bills" subtitle="The day before each unpaid bill is due." />
       <ReminderSwitch which="wishlist" title="Wishlist" subtitle="When an item's wait is over." />
       <Text className="mb-2 mt-3 text-sm font-semibold text-muted">Bill reminders arrive at</Text>
@@ -72,7 +84,8 @@ export function ReminderSettingsCard() {
         ))}
       </View>
       <Text className="mt-3 text-xs leading-4 text-faint">
-        Scheduled on this phone only. Nothing about your money is sent to a notification service.
+        Scheduled on this phone, so your amounts never go through a notification service. The
+        morning summary is refreshed each time you open the app.
       </Text>
     </Card>
   );

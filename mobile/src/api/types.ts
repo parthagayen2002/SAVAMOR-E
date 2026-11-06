@@ -65,3 +65,5 @@ export type HourHeatmap = S['HourHeatmapOut'];
 export type HeatCell = S['HeatCell'];
 export type SpendCalendar = S['CalendarOut'];
 export type CalendarDay = S['CalendarDay'];
+export type MorningSummary = S['MorningSummaryOut'];
+export type DeviceIn = S['DeviceIn'];

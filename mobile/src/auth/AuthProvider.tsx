@@ -12,6 +12,7 @@ import {
 import { api } from '@/api/endpoints';
 import type { User } from '@/api/types';
 import * as storage from '@/lib/storage';
+import { runBeforeSignOut } from './signOutHooks';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
@@ -79,6 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await runBeforeSignOut(); // e.g. unregister this phone from push while still signed in
     const refresh = await storage.getItem('refreshToken');
     if (refresh) api.auth.logout(refresh).catch(() => undefined); // best effort
     await clearTokens();
