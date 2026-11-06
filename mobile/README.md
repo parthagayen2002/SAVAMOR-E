@@ -1,7 +1,7 @@
 # SpendAhead — mobile app
 
 Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router · NativeWind 4 · victory-native · TanStack Query.
-The app uses the "Midnight Mint" theme (midnight-navy surfaces, mint accent; tokens in `src/theme/tokens.ts`). It is dark by default, with light and system themes available in Settings.
+The app uses a cartoon theme: **Mint Pop** (light, the default) and **Night Toon** (dark). Tokens live in `src/theme/tokens.ts`, and the font is Fredoka (`@expo-google-fonts/fredoka`). The theme is light by default; Dark and System are available in Settings.
 
 ## One-time setup (macOS)
 

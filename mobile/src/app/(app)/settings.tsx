@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
 import { api } from '@/api/endpoints';
 import { useDashboard, useInvalidateAll, useMe } from '@/api/queries';
@@ -10,6 +10,7 @@ import { Button, Card, Segmented, SectionTitle } from '@/components/ui/primitive
 import { errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 export default function SettingsScreen() {
   const { preference, setPreference } = useTheme();

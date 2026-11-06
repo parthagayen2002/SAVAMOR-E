@@ -1,11 +1,14 @@
 /**
- * "Midnight Mint" design tokens: midnight-navy surfaces with a mint accent. Dark is the default.
+ * Cartoon design tokens: "Mint Pop" (light, the default) and "Night Toon" (dark).
+ * Thick dark outlines, hard "sticker" shadows, bright fills with dark text on them.
  *
- * Colours are "R G B" triples. Tailwind classes (bg-surface, text-ink, …) read them as CSS
- * variables (see tailwind.config.js); JS-only consumers (tab bar, icons, charts, status bar) use
- * `rgbColor()`. Contrast rules are enforced by src/__tests__/tokens.test.ts:
- *   ink on bg/surface/raised ≥ 7:1 · muted ≥ 4.5:1 · accent/danger/warn/ok text ≥ 4.5:1 on surface
- *   · on-accent on accent ≥ 4.5:1 · faint (placeholders, axis labels) ≥ 3:1.
+ * Colours are "R G B" triples. Tailwind classes (bg-surface, text-ink, border-outline, …) read
+ * them as CSS variables (see tailwind.config.js); JS-only consumers (tab bar, icons, charts,
+ * shadows) use `rgbColor()`. Contrast rules are enforced by src/__tests__/tokens.test.ts.
+ *
+ * Two kinds of mint:
+ *   accent → mint you can READ (text, icons): deep mint on cream, bright mint on navy.
+ *   mint   → mint you FILL with (buttons, hero, + button); always paired with `on-accent` text.
  */
 export type Scheme = 'dark' | 'light';
 export type TokenName =
@@ -13,60 +16,86 @@ export type TokenName =
   | 'surface'
   | 'raised'
   | 'line'
+  | 'outline'
   | 'ink'
   | 'muted'
   | 'faint'
   | 'accent'
+  | 'mint'
   | 'accent-soft'
   | 'on-accent'
+  | 'pop'
+  | 'sun'
   | 'danger'
+  | 'danger-fill'
   | 'warn'
   | 'ok'
   | 'info';
 
 export const palettes: Record<Scheme, Record<TokenName, string>> = {
-  dark: {
-    bg: '9 14 28', //          #090E1C midnight
-    surface: '16 24 43', //    #10182B
-    raised: '25 36 61', //     #19243D
-    line: '38 52 82', //       #263452
-    ink: '235 242 250', //     #EBF2FA
-    muted: '155 170 194', //   #9BAAC2
-    faint: '108 123 150', //   #6C7B96
-    accent: '78 227 180', //   #4EE3B4 mint
-    'accent-soft': '22 64 62', // #16403E mint wash for hero/selected states
-    'on-accent': '3 34 25', // #032219
-    danger: '255 123 135', //  #FF7B87
-    warn: '255 200 99', //     #FFC863
-    ok: '78 227 180', //       same as accent
-    info: '125 181 255', //    #7DB5FF forecast band / neutral highlights
-  },
   light: {
-    bg: '243 247 251', //      #F3F7FB
+    // Mint Pop
+    bg: '255 248 236', //       #FFF8EC cream paper
     surface: '255 255 255',
-    raised: '233 240 247', //  #E9F0F7
-    line: '214 223 235', //    #D6DFEB
-    ink: '12 20 38', //        #0C1426
-    muted: '79 92 117', //     #4F5C75
-    faint: '128 140 162', //   #808CA2
-    accent: '5 122 90', //     #057A5A deep mint (readable on white)
-    'accent-soft': '219 245 236', // #DBF5EC
-    'on-accent': '255 255 255',
-    danger: '196 33 52', //    #C42134
-    warn: '146 92 0', //       #925C00
-    ok: '5 122 90',
-    info: '37 92 196', //      #255CC4
+    raised: '243 235 221', //   #F3EBDD
+    line: '230 220 203', //     #E6DCCB soft dividers inside cards
+    outline: '30 27 46', //     #1E1B2E cartoon outlines + shadows
+    ink: '30 27 46', //         #1E1B2E
+    muted: '86 81 106', //      #56516A
+    faint: '128 122 146', //    #807A92
+    accent: '4 122 90', //      #047A5A readable mint
+    mint: '79 227 180', //      #4FE3B4 bright mint fill
+    'accent-soft': '214 248 236', // #D6F8EC selected states
+    'on-accent': '30 27 46', // dark text on bright fills
+    pop: '255 143 163', //      #FF8FA3 pink buttons
+    sun: '255 216 77', //       #FFD84D yellow badges / decoration
+    danger: '190 30 50', //     #BE1E32
+    'danger-fill': '255 225 229', // #FFE1E5
+    warn: '138 90 0', //        #8A5A00 readable amber text
+    ok: '4 122 90',
+    info: '37 92 196', //       #255CC4
+  },
+  dark: {
+    // Night Toon
+    bg: '23 21 59', //          #17153B
+    surface: '37 34 98', //     #252262
+    raised: '50 46 122', //     #322E7A
+    line: '62 57 140', //       #3E398C
+    outline: '8 7 28', //       #08071C
+    ink: '255 247 230', //      #FFF7E6
+    muted: '204 198 240', //    #CCC6F0
+    faint: '156 149 205', //    #9C95CD
+    accent: '79 227 180', //    #4FE3B4 bright mint reads fine on navy
+    mint: '79 227 180',
+    'accent-soft': '33 74 96', // #214A60
+    'on-accent': '16 24 48', // #101830 dark text on bright fills
+    pop: '255 143 163',
+    sun: '255 216 77',
+    danger: '255 150 162', //   #FF96A2
+    'danger-fill': '66 32 84', // #422054
+    warn: '255 216 77',
+    ok: '79 227 180',
+    info: '140 190 255', //     #8CBEFF
   },
 };
 
 /**
- * Categorical colours for chart segments (budget bar, legends). Ordered so neighbours differ in
- * hue and lightness; each is ≥ 3:1 against its scheme's surface (graphical-object contrast).
+ * Bright categorical fills for chart segments and picture tiles. Every mark is drawn with an
+ * `outline` border, so contrast comes from the outline (tested ≥ 3:1), not the fill.
+ * Order: 0 mint · 1 blue · 2 yellow · 3 pink · 4 violet · 5 orange.
  */
 export const chartPalettes: Record<Scheme, string[]> = {
-  dark: ['78 227 180', '125 181 255', '255 200 99', '240 140 200', '170 150 255', '255 150 100'],
-  light: ['5 122 90', '37 92 196', '166 105 0', '186 50 130', '104 80 210', '200 80 30'],
+  light: ['79 227 180', '125 181 255', '255 216 77', '255 143 163', '183 156 255', '255 159 67'],
+  dark: ['79 227 180', '125 181 255', '255 216 77', '255 143 163', '183 156 255', '255 159 67'],
 };
+
+/** Shape tokens shared by both themes. */
+export const shape = {
+  border: 2.5, // outline width
+  radius: 22, // cards
+  shadow: 4, // hard shadow offset for cards
+  shadowSmall: 2, // buttons, tiles, chips
+} as const;
 
 export function rgbColor(triple: string, alpha = 1): string {
   const [r, g, b] = triple.split(' ');

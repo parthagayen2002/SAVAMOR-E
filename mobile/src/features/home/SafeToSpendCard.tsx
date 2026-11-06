@@ -1,6 +1,6 @@
 import { ChevronRight, Info } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -13,41 +13,50 @@ import type { SafeToSpend } from '@/api/types';
 import { useCountUp } from '@/components/motion';
 import { formatINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 /**
  * Home hero: Safe to Spend Today (fixed for the day) plus the smaller "left today" line (D8).
- * Mint wash normally; a red outline when spending plus bills already exceed the budget.
+ * Bright mint sticker card normally; pale red when spending plus bills already exceed the budget.
  */
 export function SafeToSpendCard({ sts }: { sts: SafeToSpend }) {
-  const { colors } = useTheme();
+  const { colors, shadow } = useTheme();
   const [open, setOpen] = useState(false);
   const overToday = sts.left_today_paise < 0;
   const amount = formatINR(sts.daily_allowance_paise, { decimals: 0 });
   const shown = formatINR(useCountUp(sts.daily_allowance_paise), { decimals: 0 });
   const mood = sts.is_deficit ? '🚨' : overToday ? '🫣' : '😌';
+  // Dark text on the bright mint card in both themes; theme ink on the pale deficit card.
+  const ink = sts.is_deficit ? 'text-ink' : 'text-on-accent';
 
   return (
     <View
-      className={`rounded-2xl border p-5 ${sts.is_deficit ? 'border-danger/60 bg-surface' : 'border-accent/30 bg-accent-soft'}`}>
+      className={`overflow-hidden rounded-3xl border-3 border-outline p-5 ${sts.is_deficit ? 'bg-danger-fill' : 'bg-mint'}`}
+      style={shadow.card}>
+      {/* Decorative sun blob, peeking in from the corner. */}
+      <View
+        pointerEvents="none"
+        className="absolute -bottom-7 -right-6 h-28 w-28 rounded-full border-3 border-outline bg-sun"
+      />
       <View className="flex-row items-start justify-between">
-        <Text className="text-sm font-semibold uppercase tracking-widest text-ink">Safe to spend today</Text>
+        <Text className={`text-sm font-bold uppercase tracking-widest ${ink}`}>Safe to spend today</Text>
         <Bob>{mood}</Bob>
       </View>
       <Text
-        className={`mt-2 text-6xl font-bold ${sts.is_deficit ? 'text-danger' : 'text-accent'}`}
+        className={`mt-2 text-6xl font-bold ${sts.is_deficit ? 'text-danger' : 'text-on-accent'}`}
         adjustsFontSizeToFit
         numberOfLines={1}
         accessibilityLabel={`Safe to spend today ${amount}`}>
         {shown}
       </Text>
-      <Text className={`mt-1 text-lg font-medium ${overToday ? 'text-danger' : 'text-ink'}`}>
+      <Text className={`mt-1 text-lg font-semibold ${overToday ? 'text-danger' : ink}`}>
         {overToday
           ? `${formatINR(-sts.left_today_paise, { decimals: 0 })} over today's amount`
           : `${formatINR(sts.left_today_paise, { decimals: 0 })} left today`}
       </Text>
 
       {sts.is_deficit && (
-        <Text className="mt-3 text-[15px] leading-5 text-danger">
+        <Text className="mt-3 text-[15px] font-semibold leading-5 text-danger">
           Your spending plus unpaid bills is {formatINR(sts.deficit_paise, { decimals: 0 })} over this
           cycle&apos;s budget.
         </Text>
@@ -57,15 +66,16 @@ export function SafeToSpendCard({ sts }: { sts: SafeToSpend }) {
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        className="mt-3 min-h-[44px] flex-row items-center gap-1.5 self-start">
+        className="mt-4 min-h-[44px] flex-row items-center gap-1.5 self-start rounded-full border-3 border-outline bg-surface px-4"
+        style={shadow.small}>
         <Info size={15} color={colors.ink} />
-        <Text className="text-sm font-medium text-ink">Why this amount?</Text>
+        <Text className="text-sm font-bold text-ink">Why this amount?</Text>
         <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
           <ChevronRight size={15} color={colors.ink} />
         </View>
       </Pressable>
       {open && (
-        <View className="mt-1 rounded-xl bg-surface p-3">
+        <View className="mt-3 rounded-2xl border-3 border-outline bg-surface p-3">
           <Line label="Monthly budget" value={formatINR(sts.budget_paise, { decimals: 0 })} />
           <Line label="− Spent before today" value={formatINR(sts.spent_before_today_paise, { decimals: 0 })} />
           <Line label="− Bills still to pay" value={formatINR(sts.bills_reserved_paise, { decimals: 0 })} />

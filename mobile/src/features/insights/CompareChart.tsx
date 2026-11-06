@@ -1,9 +1,10 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { CartesianChart, Line } from 'victory-native';
 
 import type { Compare } from '@/api/types';
 import { formatCompactINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 type Row = { day: number; current: number; previous: number };
 

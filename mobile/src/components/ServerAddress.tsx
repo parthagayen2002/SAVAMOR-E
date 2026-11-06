@@ -1,11 +1,12 @@
 import { Server } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { getBaseUrl, getDefaultBaseUrl, setBaseUrl } from '@/api/client';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Button, TextField } from './ui/primitives';
+import { Text } from '@/components/Text';
 
 /**
  * Lets the user point the app at their laptop's LAN address without rebuilding — handy when

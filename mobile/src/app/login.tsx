@@ -1,12 +1,13 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { ServerAddress } from '@/components/ServerAddress';
 import { Button, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
+import { Text } from '@/components/Text';
 
 export default function LoginScreen() {
   const { signIn } = useAuth();

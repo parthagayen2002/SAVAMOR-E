@@ -12,7 +12,7 @@ Each feature has four parts:
 
 ## 60-second demo script
 
-Before the viva: sign in to an account loaded with **Professional** demo data (Onboarding → *Professional*, or `uv run python -m app.cli seed-demo --profile young_professional`). Start on Home, in the dark theme. Each line is roughly 8 seconds.
+Before the viva: sign in to an account loaded with **Professional** demo data (Onboarding → *Professional*, or `uv run python -m app.cli seed-demo --profile young_professional`). Start on Home, in the light (Mint Pop) theme. Each line is roughly 8 seconds.
 
 | # | Show | Say |
 |---|---|---|
@@ -23,7 +23,7 @@ Before the viva: sign in to an account loaded with **Professional** demo data (O
 | 5 | Tap **+**, type `180`, tap **Food** | "Adding an expense takes two taps after the amount; Home updates instantly." |
 | 6 | **Transactions**: search "swiggy", swipe a row left, tap **Undo** | "Search and filters find anything; deleting is a swipe, and Undo brings it back." |
 | 7 | **Insights**: the comparison chart | "This compares this cycle with last cycle at the same day, so a short February doesn't look like a saving." |
-| 8 | **More → Settings**: point at the **Demo data** badge and *Remove demo data* | "All demo rows are labelled synthetic and can be wiped in one tap; no bank passwords are ever stored." |
+| 8 | **More → Settings**: switch Light/Dark, point at the **Demo data** badge and *Remove demo data* | "All demo rows are labelled synthetic and can be wiped in one tap; no bank passwords are ever stored." |
 
 If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becomes the forecast fan chart and leaderboard.
 
@@ -277,12 +277,16 @@ If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becom
 - **Q:** *Can Undo ever fail?*
   **A:** Only in one edge case: the expense was a bill payment, and the same bill was marked paid again before Undo. Restoring would then record the bill twice, so the server refuses and the app says so.
 
-### 31. "Midnight Mint" theme: dark by default, light optional
-- **What:** the app opens in a dark midnight-navy theme with a mint accent. Settings offers Dark, Light or System.
-- **How:** every colour is a named token (`bg`, `surface`, `ink`, `accent`…) in one file. Each theme sets those tokens to different values, so the screens never mention actual colours.
-- **Why:** one change of theme recolours everything consistently. A unit test checks every text/background pairing against the WCAG contrast rules (*WCAG*: the web accessibility guidelines; body text needs a 4.5:1 brightness ratio to its background), in both themes.
-- **Q:** *How do you know the colours are readable?*
-  **A:** The test computes the contrast ratio for each pairing, for example 7:1 for main text and 3:1 for chart colours, and fails the build if a colour change breaks one.
+### 31. Cartoon theme: "Mint Pop" (light, default) and "Night Toon" (dark)
+- **What:** a playful cartoon look that stays easy to use:
+  - thick dark outlines and hard "sticker" shadows;
+  - chunky rounded cards and buttons that visibly sink when pressed;
+  - the rounded Fredoka font.
+  Light (cream paper, mint, yellow, pink) is the default. Settings offers Light, Dark or System.
+- **How:** every colour is a named token (`bg`, `surface`, `outline`, `ink`, `mint`…) in one file, and each theme sets those tokens differently. There are two mints: `mint` for bright fills, always with dark text on top, and `accent` for mint text that is readable on that background.
+- **Why:** the cartoon style makes the app friendly for students, but money apps must stay readable. Outlines make every tappable thing obvious, and bright colours are only used *behind* dark text, never as thin text on cream.
+- **Q:** *How do you know a cartoon palette is still accessible?*
+  **A:** A unit test checks every colour pairing against the WCAG contrast rules in both themes: 7:1 for main text, 4.5:1 for small text, and 3:1 for outlines around coloured chart and picture fills. The build fails if a colour change breaks one.
 
 ### 32. Types shared between server and app
 - **What:** the app's TypeScript types for every request and response are generated from the server's API description (OpenAPI).

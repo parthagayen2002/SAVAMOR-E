@@ -1,7 +1,8 @@
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 /** Scrollable page with safe-area padding, optional pull-to-refresh and room for the FAB. */
 export function Screen({

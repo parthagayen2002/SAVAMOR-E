@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/endpoints';
@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/Toast';
 import { ordinal } from '@/lib/dates';
 import { formatINR, parseRupees } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 const PRESETS = [
   { name: 'Rent', amount: '', day: 5 },
@@ -107,7 +108,7 @@ export default function OnboardingScreen() {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-row gap-2 px-6 pt-4" accessibilityLabel={`Step ${step + 1} of ${STEPS.length}`}>
           {STEPS.map((s, i) => (
-            <View key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-accent' : 'bg-raised'}`} />
+            <View key={s} className={`h-3 flex-1 rounded-full border-2 border-outline ${i <= step ? 'bg-mint' : 'bg-raised'}`} />
           ))}
         </View>
         <ScrollView contentContainerClassName="px-6 pb-10 pt-6" keyboardShouldPersistTaps="handled">
@@ -156,7 +157,7 @@ export default function OnboardingScreen() {
               <DayPicker label="Due on the" value={draft.day} onChange={(day) => setDraft((d) => ({ ...d, day }))} />
               <Button title="Add bill" variant="secondary" onPress={addBill} />
               {bills.map((b, i) => (
-                <View key={`${b.name}-${i}`} className="mt-3 flex-row items-center rounded-xl border border-line bg-surface px-4 py-3">
+                <View key={`${b.name}-${i}`} className="mt-3 flex-row items-center rounded-xl border-3 border-outline bg-surface px-4 py-3">
                   <View className="flex-1">
                     <Text className="text-base text-ink">{b.name}</Text>
                     <Text className="text-sm text-muted">

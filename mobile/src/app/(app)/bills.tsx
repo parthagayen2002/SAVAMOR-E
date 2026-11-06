@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Repeat, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api/endpoints';
 import { keys, useBills, useCategories } from '@/api/queries';
@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import { ordinal } from '@/lib/dates';
 import { formatINR, parseRupees } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 export default function BillsScreen() {
   const bills = useBills();

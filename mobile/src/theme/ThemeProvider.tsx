@@ -1,10 +1,10 @@
 import { vars } from 'nativewind';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { useColorScheme, View, type ViewStyle } from 'react-native';
 
 import * as storage from '@/lib/storage';
 
-import { chartPalettes, cssVariables, palettes, rgbColor, type Scheme, type TokenName } from './tokens';
+import { chartPalettes, cssVariables, palettes, rgbColor, shape, type Scheme, type TokenName } from './tokens';
 
 export type ThemePreference = 'dark' | 'light' | 'system';
 
@@ -19,13 +19,15 @@ type ThemeContextValue = {
   chart: string[];
   /** Chart colour `index` (wraps around) at opacity `a`, e.g. soft picture tiles. */
   chartAlpha: (index: number, a: number) => string;
+  /** Hard, unblurred "sticker" shadows (boxShadow works on Android, iOS and web). */
+  shadow: { card: ViewStyle; small: ViewStyle; pressed: ViewStyle };
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const system = useColorScheme();
-  const [preference, setPref] = useState<ThemePreference>('dark'); // dark by default
+  const [preference, setPref] = useState<ThemePreference>('light'); // Mint Pop (light) by default; Night Toon in Settings
 
   useEffect(() => {
     storage.getItem('theme').then((saved) => {
@@ -53,6 +55,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       chartAlpha: (index, a) => {
         const list = chartPalettes[scheme];
         return rgbColor(list[((index % list.length) + list.length) % list.length], a);
+      },
+      shadow: {
+        card: { boxShadow: `${shape.shadow}px ${shape.shadow}px 0px ${colors.outline}` },
+        small: { boxShadow: `${shape.shadowSmall}px ${shape.shadowSmall + 1}px 0px ${colors.outline}` },
+        pressed: { boxShadow: `0px 0px 0px ${colors.outline}`, transform: [{ translateY: shape.shadowSmall }] },
       },
     };
   }, [preference, scheme]);

@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Text } from '@/components/Text';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type Tone = 'neutral' | 'success' | 'error';
 type ToastInput = {
@@ -15,16 +18,13 @@ type ToastState = ToastInput & { id: number };
 
 const ToastContext = createContext<((t: ToastInput) => void) | null>(null);
 
-const toneClass: Record<Tone, string> = {
-  neutral: 'bg-raised border-line',
-  success: 'bg-raised border-ok/60',
-  error: 'bg-raised border-danger/70',
-};
+const toneEmoji: Record<Tone, string> = { neutral: '💬', success: '✅', error: '⚠️' };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const counter = useRef(0);
   const insets = useSafeAreaInsets();
+  const { shadow } = useTheme();
 
   const show = useCallback((t: ToastInput) => {
     counter.current += 1;
@@ -50,8 +50,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <View
             accessibilityRole="alert"
             accessibilityLiveRegion="polite"
-            className={`flex-row items-center rounded-xl border px-4 py-3 ${toneClass[toast.tone ?? 'neutral']}`}>
-            <Text className="flex-1 text-[15px] text-ink">{toast.message}</Text>
+            className={`flex-row items-center gap-2.5 rounded-2xl border-3 border-outline px-4 py-3 ${
+              toast.tone === 'error' ? 'bg-danger-fill' : 'bg-surface'
+            }`}
+            style={shadow.card}>
+            <Text allowFontScaling={false} style={{ fontSize: 18 }} accessibilityElementsHidden>
+              {toneEmoji[toast.tone ?? 'neutral']}
+            </Text>
+            <Text className="flex-1 text-[15px] font-semibold text-ink">{toast.message}</Text>
             {toast.actionLabel && toast.onAction && (
               <Pressable
                 hitSlop={12}
@@ -61,7 +67,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   setToast(null);
                 }}
                 className="ml-3 min-h-[40px] justify-center px-2">
-                <Text className="font-semibold text-accent">{toast.actionLabel}</Text>
+                <Text className="font-bold text-accent">{toast.actionLabel}</Text>
               </Pressable>
             )}
           </View>

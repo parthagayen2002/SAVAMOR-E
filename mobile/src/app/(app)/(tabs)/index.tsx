@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Sparkles } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useDashboard } from '@/api/queries';
 import type { Home } from '@/api/types';
@@ -19,6 +19,7 @@ import { StatTiles } from '@/features/home/StatTiles';
 import { greeting } from '@/lib/dates';
 import { formatINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 export default function HomeScreen() {
   const { user, isNewUser, markOnboarded } = useAuth();
@@ -90,9 +91,9 @@ function HomeBody({ d }: { d: Home }) {
       )}
       {shortfall && (
         <Reveal order={2}>
-          <View className="rounded-2xl border border-warn/50 bg-warn/10 p-4">
-            <Text className="text-[15px] leading-5 text-warn">{shortfall.message}</Text>
-          </View>
+          <Card className="bg-sun">
+            <Text className="text-[15px] font-semibold leading-5 text-on-accent">🐷 {shortfall.message}</Text>
+          </Card>
         </Reveal>
       )}
 

@@ -1,5 +1,5 @@
 import { Sparkles } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCategoryTotals, useCompare } from '@/api/queries';
 import { Screen } from '@/components/Screen';
@@ -9,6 +9,7 @@ import { CategoryBars } from '@/features/home/CategoryBars';
 import { CompareChartView } from '@/features/insights/CompareChartView';
 import { formatINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 export default function InsightsScreen() {
   const compare = useCompare();

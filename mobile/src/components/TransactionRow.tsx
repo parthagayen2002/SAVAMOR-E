@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react-native';
 import { useRef } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -14,6 +14,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Art } from './Art';
 import { Reveal } from './motion';
 import { Badge } from './ui/primitives';
+import { Text } from '@/components/Text';
 
 export function TransactionRow({
   expense,

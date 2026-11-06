@@ -2,7 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import * as Haptics from 'expo-haptics';
 import { ChevronRight } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { useCategories, useDashboard } from '@/api/queries';
 import type { Category, Expense, ExpenseCreate, ExpenseKind } from '@/api/types';
@@ -13,6 +13,7 @@ import { addDays, formatShortDate, fromISODate, toISODate } from '@/lib/dates';
 import { paiseToInput, parseRupees } from '@/lib/money';
 import { categoryVisual } from '@/lib/visuals';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 export type EditorValue = ExpenseCreate;
 
@@ -35,7 +36,7 @@ function useOrderedCategories(): Category[] {
 }
 
 export function ExpenseEditor({ mode, initial, saving, onSubmit, onDelete }: Props) {
-  const { colors } = useTheme();
+  const { colors, shadow } = useTheme();
   const categories = useOrderedCategories();
   const today = toISODate(new Date());
   const amountRef = useRef<TextInputRef>(null);
@@ -144,12 +145,13 @@ export function ExpenseEditor({ mode, initial, saving, onSubmit, onDelete }: Pro
               accessibilityState={{ selected }}
               accessibilityLabel={c.name}
               onPress={() => onCategory(c.id)}
-              className={`min-h-[84px] items-center justify-center gap-1.5 rounded-2xl border px-1 py-2.5 ${
-                selected ? 'border-accent bg-accent/15' : 'border-line bg-surface'
-              }`}>
+              className={`min-h-[88px] items-center justify-center gap-1.5 rounded-2xl border-3 border-outline px-1 py-2.5 ${
+                selected ? 'bg-mint' : 'bg-surface'
+              }`}
+              style={shadow.small}>
               <Art visual={categoryVisual(c.name, c.icon)} size={40} />
               <Text
-                className={`text-center text-xs font-medium ${selected ? 'text-accent' : 'text-ink'}`}
+                className={`text-center text-xs font-bold ${selected ? 'text-on-accent' : 'text-ink'}`}
                 numberOfLines={2}>
                 {c.name}
               </Text>

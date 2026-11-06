@@ -9,7 +9,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 export default function MoreScreen() {
   const { colors } = useTheme();
   const icon = (Icon: typeof Wallet) => (
-    <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
+    <View className="h-10 w-10 items-center justify-center rounded-xl border-2 border-outline bg-accent-soft">
       <Icon size={20} color={colors.accent} />
     </View>
   );

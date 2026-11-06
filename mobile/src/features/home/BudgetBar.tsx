@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { CategorySpend } from '@/api/types';
@@ -8,6 +8,7 @@ import { categoryVisual } from '@/lib/visuals';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { budgetSegments } from './budgetSegments';
+import { Text } from '@/components/Text';
 
 /**
  * One bar for the whole cycle budget, split by category, with the unspent part left empty.
@@ -37,7 +38,7 @@ export function BudgetBar({
       <View className="flex-row items-end justify-between">
         <View>
           <Text className="text-sm text-muted">Spent this cycle</Text>
-          <Text className="mt-0.5 text-xl font-semibold text-ink">
+          <Text className="mt-0.5 text-xl font-bold text-ink">
             {formatINR(bar.totalSpentPaise, { decimals: 0 })}
             <Text className="text-base font-normal text-muted"> of {formatINR(budgetPaise, { decimals: 0 })}</Text>
           </Text>
@@ -48,7 +49,7 @@ export function BudgetBar({
       </View>
 
       <View
-        className="mt-3 h-3.5 flex-row overflow-hidden rounded-full bg-raised"
+        className="mt-3 h-5 flex-row overflow-hidden rounded-full border-3 border-outline bg-raised"
         accessibilityRole="progressbar"
         accessibilityLabel={`Spent ${formatINR(bar.totalSpentPaise, { decimals: 0 })} of ${formatINR(budgetPaise, { decimals: 0 })}`}>
         <Animated.View style={[{ flexDirection: 'row', height: '100%', overflow: 'hidden' }, sweep]}>
@@ -60,7 +61,7 @@ export function BudgetBar({
                 backgroundColor: color(i),
                 // A hairline gap keeps adjacent segments distinguishable.
                 borderRightWidth: i < bar.segments.length - 1 || bar.remainingWidth > 0 ? 2 : 0,
-                borderRightColor: colors.surface,
+                borderRightColor: colors.outline,
               }}
             />
           ))}
@@ -79,15 +80,15 @@ export function BudgetBar({
         <View className="mt-3 gap-2">
           {bar.segments.map((s, i) => (
             <View key={s.key} className="min-h-[24px] flex-row items-center gap-2.5">
-              <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color(i) }} />
+              <View className="h-3 w-3 rounded-full border-2 border-outline" style={{ backgroundColor: color(i) }} />
               <Text allowFontScaling={false} style={{ fontSize: 15 }} accessibilityElementsHidden>
                 {s.key === 'other' ? '🗂️' : categoryVisual(s.label).emoji}
               </Text>
-              <Text className="flex-1 text-[15px] text-ink" numberOfLines={1}>
+              <Text className="flex-1 text-[15px] font-semibold text-ink" numberOfLines={1}>
                 {s.label}
               </Text>
               {s.overLimit && <Text className="text-xs font-semibold text-danger">Over limit</Text>}
-              <Text className="text-[15px] font-medium text-ink">{formatINR(s.spentPaise, { decimals: 0 })}</Text>
+              <Text className="text-[15px] font-bold text-ink">{formatINR(s.spentPaise, { decimals: 0 })}</Text>
             </View>
           ))}
         </View>

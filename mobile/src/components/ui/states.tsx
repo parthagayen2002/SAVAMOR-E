@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -10,6 +10,7 @@ import Animated, {
 import { ApiError } from '@/api/client';
 
 import { Button } from './primitives';
+import { Text } from '@/components/Text';
 
 /** Pulsing placeholder block while data loads. */
 export function Skeleton({ height = 16, width = '100%', className = '' }: {

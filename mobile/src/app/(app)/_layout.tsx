@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+import { FONT } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export const unstable_settings = { anchor: '(tabs)' };
@@ -10,6 +11,7 @@ export default function AppLayout() {
     headerShown: true,
     headerStyle: { backgroundColor: colors.bg },
     headerTintColor: colors.ink,
+    headerTitleStyle: { fontFamily: FONT.bold, fontWeight: 'normal' },
     headerShadowVisible: false,
     contentStyle: { backgroundColor: colors.bg },
   } as const;

@@ -1,10 +1,11 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { CategorySpend } from '@/api/types';
 import { Art } from '@/components/Art';
 import { ProgressBar } from '@/components/ui/primitives';
 import { formatINR } from '@/lib/money';
 import { categoryVisual } from '@/lib/visuals';
+import { Text } from '@/components/Text';
 
 /**
  * Spend per category this cycle. With a limit, the bar shows progress toward it (amber ≥ 80%,

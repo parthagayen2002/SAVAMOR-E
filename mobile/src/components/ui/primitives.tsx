@@ -1,12 +1,12 @@
 /**
- * Small design-system primitives. Touch targets are ≥ 48 dp for one-handed use; colours come
- * from theme tokens so dark (default) and light both work.
+ * Cartoon design-system primitives: thick outlines, hard "sticker" shadows, chunky rounded shapes.
+ * Usability rules still apply: touch targets ≥ 48 dp, text contrast ≥ 4.5:1 (tested in
+ * tokens.test.ts), and pressed states you can see (buttons sink into their shadow).
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  Text,
   TextInput,
   View,
   type PressableProps,
@@ -15,16 +15,46 @@ import {
 } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { Text } from '@/components/Text';
+import { FONT } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
 
-export function Card({ className = '', ...props }: ViewProps & { className?: string }) {
-  return <View className={`rounded-2xl border border-line bg-surface p-4 ${className}`} {...props} />;
+/** Pressed state as plain state, so styles stay plain objects next to NativeWind classNames. */
+function usePressed(props: Pick<PressableProps, 'onPressIn' | 'onPressOut'>) {
+  const [pressed, setPressed] = useState(false);
+  return {
+    pressed,
+    handlers: {
+      onPressIn: (e: Parameters<NonNullable<PressableProps['onPressIn']>>[0]) => {
+        setPressed(true);
+        props.onPressIn?.(e);
+      },
+      onPressOut: (e: Parameters<NonNullable<PressableProps['onPressOut']>>[0]) => {
+        setPressed(false);
+        props.onPressOut?.(e);
+      },
+    },
+  };
+}
+
+/** Outlined card with a hard shadow. `flat` drops the shadow (cards inside cards, lists). */
+export function Card({ className = '', style, flat = false, ...props }: ViewProps & { className?: string; flat?: boolean }) {
+  const { shadow } = useTheme();
+  // A bg-* passed in replaces the white fill (two bg classes would fight, and the default wins).
+  const fill = /(^|\s)bg-/.test(className) ? '' : 'bg-surface';
+  return (
+    <View
+      className={`rounded-2xl border-3 border-outline p-4 ${fill} ${className}`}
+      style={[flat ? null : shadow.card, style]}
+      {...props}
+    />
+  );
 }
 
 export function SectionTitle({ children, action }: { children: string; action?: React.ReactNode }) {
   return (
     <View className="mb-2 mt-6 flex-row items-center justify-between">
-      <Text className="text-xs font-semibold uppercase tracking-widest text-muted">{children}</Text>
+      <Text className="text-xs font-bold uppercase tracking-widest text-muted">{children}</Text>
       {action}
     </View>
   );
@@ -32,18 +62,19 @@ export function SectionTitle({ children, action }: { children: string; action?: 
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const buttonClass: Record<ButtonVariant, string> = {
-  primary: 'bg-accent',
-  secondary: 'bg-raised border border-line',
+  primary: 'bg-mint border-3 border-outline',
+  secondary: 'bg-surface border-3 border-outline',
   ghost: 'bg-transparent',
-  danger: 'bg-danger/15 border border-danger/50',
+  danger: 'bg-pop border-3 border-outline',
 };
 const buttonText: Record<ButtonVariant, string> = {
   primary: 'text-on-accent',
   secondary: 'text-ink',
   ghost: 'text-accent',
-  danger: 'text-danger',
+  danger: 'text-on-accent',
 };
 
+/** Chunky button that sinks into its shadow while pressed, like a real key. */
 export function Button({
   title,
   variant = 'primary',
@@ -59,21 +90,23 @@ export function Button({
   icon?: React.ReactNode;
   className?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, shadow } = useTheme();
   const inactive = disabled || loading;
+  const raised = variant !== 'ghost';
+  const { pressed, handlers } = usePressed(props);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive, busy: loading }}
       disabled={inactive}
-      className={`min-h-[52px] flex-row items-center justify-center gap-2 rounded-xl px-5 active:opacity-80 ${buttonClass[variant]} ${inactive ? 'opacity-50' : ''} ${className}`}
-      {...props}>
-      {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? colors['on-accent'] : colors.ink} />
-      ) : (
-        icon
-      )}
-      <Text className={`text-base font-semibold ${buttonText[variant]}`}>{title}</Text>
+      className={`min-h-[52px] flex-row items-center justify-center gap-2 rounded-xl px-5 ${buttonClass[variant]} ${
+        inactive ? 'opacity-50' : ''
+      } ${raised ? '' : 'active:opacity-60'} ${className}`}
+      {...props}
+      {...handlers}
+      style={raised ? (pressed ? shadow.pressed : shadow.small) : null}>
+      {loading ? <ActivityIndicator color={variant === 'secondary' ? colors.ink : colors['on-accent']} /> : icon}
+      <Text className={`text-base font-bold ${buttonText[variant]}`}>{title}</Text>
     </Pressable>
   );
 }
@@ -90,19 +123,17 @@ type FieldProps = TextInputProps & {
 };
 
 /** React 19: `ref` is a normal prop, no forwardRef needed. */
-export function TextField({ ref, label, error, prefix, hint, big = false, ...props }: FieldProps) {
+export function TextField({ ref, label, error, prefix, hint, big = false, style, ...props }: FieldProps) {
   const { colors } = useTheme();
   return (
     <View className="mb-4">
-      {label && <Text className="mb-1.5 text-sm font-medium text-muted">{label}</Text>}
+      {label && <Text className="mb-1.5 text-sm font-semibold text-muted">{label}</Text>}
       <View
-        className={`flex-row items-center rounded-xl border bg-raised px-4 ${
-          error ? 'border-danger' : 'border-line'
-        } ${big ? 'min-h-[72px]' : 'min-h-[52px]'}`}>
+        className={`flex-row items-center rounded-xl border-3 bg-surface px-4 ${
+          error ? 'border-danger' : 'border-outline'
+        } ${big ? 'min-h-[76px]' : 'min-h-[54px]'}`}>
         {prefix && (
-          <Text className={`mr-1 text-muted ${big ? 'text-4xl font-semibold' : 'text-base'}`}>
-            {prefix}
-          </Text>
+          <Text className={`mr-1 text-muted ${big ? 'text-4xl font-bold' : 'text-base font-semibold'}`}>{prefix}</Text>
         )}
         <TextInput
           ref={ref}
@@ -110,15 +141,16 @@ export function TextField({ ref, label, error, prefix, hint, big = false, ...pro
           selectionColor={colors.accent}
           // min-w-0: on web an <input> refuses to shrink below its built-in width, which made the
           // big amount field push the whole screen sideways.
-          className={`min-w-0 flex-1 text-ink ${big ? 'text-4xl font-semibold' : 'text-base'}`}
+          className={`min-w-0 flex-1 text-ink ${big ? 'text-4xl' : 'text-base'}`}
+          style={[{ fontFamily: big ? FONT.bold : FONT.medium, fontWeight: 'normal' }, style]}
           accessibilityLabel={label}
           {...props}
         />
       </View>
       {error ? (
-        <Text className="mt-1 text-sm text-danger">{error}</Text>
+        <Text className="mt-1 text-sm font-semibold text-danger">{error}</Text>
       ) : hint ? (
-        <Text className="mt-1 text-sm text-faint">{hint}</Text>
+        <Text className="mt-1 text-sm text-muted">{hint}</Text>
       ) : null}
     </View>
   );
@@ -137,31 +169,30 @@ export function Chip({
   onPress?: () => void;
   className?: string;
 }) {
+  const { shadow } = useTheme();
+  const { pressed, handlers } = usePressed({});
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      className={`min-h-[44px] flex-row items-center gap-1.5 rounded-full border px-4 active:opacity-80 ${
-        selected ? 'border-accent bg-accent/15' : 'border-line bg-raised'
-      } ${className}`}>
+      {...handlers}
+      className={`min-h-[44px] flex-row items-center gap-1.5 rounded-full border-3 border-outline px-4 ${
+        selected ? 'bg-mint' : 'bg-surface'
+      } ${className}`}
+      style={pressed ? shadow.pressed : selected ? shadow.small : null}>
       {icon}
-      <Text className={`text-sm font-medium ${selected ? 'text-accent' : 'text-ink'}`}>{label}</Text>
+      <Text className={`text-sm font-semibold ${selected ? 'text-on-accent' : 'text-ink'}`}>{label}</Text>
     </Pressable>
   );
 }
 
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'warn' | 'danger' | 'ok' }) {
-  const cls = {
-    neutral: 'bg-raised border-line text-muted',
-    warn: 'bg-warn/15 border-warn/50 text-warn',
-    danger: 'bg-danger/15 border-danger/50 text-danger',
-    ok: 'bg-ok/15 border-ok/50 text-ok',
-  }[tone];
-  const [bg, border, text] = cls.split(' ');
+  const bg = { neutral: 'bg-raised', warn: 'bg-sun', danger: 'bg-pop', ok: 'bg-mint' }[tone];
+  const text = tone === 'neutral' ? 'text-ink' : 'text-on-accent';
   return (
-    <View className={`self-start rounded-full border px-2 py-0.5 ${bg} ${border}`}>
-      <Text className={`text-[11px] font-semibold ${text}`}>{label}</Text>
+    <View className={`self-start rounded-full border-2 border-outline px-2 py-px ${bg}`}>
+      <Text className={`text-[11px] font-bold ${text}`}>{label}</Text>
     </View>
   );
 }
@@ -170,6 +201,8 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
 export function DemoBadge() {
   return <Badge label="Demo data" tone="warn" />;
 }
+
+const BAR_FILL = { accent: 'mint', warn: 'sun', danger: 'pop' } as const;
 
 export function ProgressBar({ value, tone = 'accent' }: { value: number; tone?: 'accent' | 'warn' | 'danger' }) {
   const { colors } = useTheme();
@@ -182,10 +215,12 @@ export function ProgressBar({ value, tone = 'accent' }: { value: number; tone?: 
   const fill = useAnimatedStyle(() => ({ width: `${width.value}%` }));
   return (
     <View
-      className="h-2 overflow-hidden rounded-full bg-raised"
+      className="h-3.5 overflow-hidden rounded-full border-2 border-outline bg-raised"
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
-      <Animated.View style={[{ height: '100%', borderRadius: 999, backgroundColor: colors[tone] }, fill]} />
+      <Animated.View
+        style={[{ height: '100%', backgroundColor: colors[BAR_FILL[tone]], borderRightWidth: pct > 0 && pct < 100 ? 2 : 0, borderColor: colors.outline }, fill]}
+      />
     </View>
   );
 }
@@ -200,7 +235,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <View className="flex-row rounded-xl border border-line bg-raised p-1">
+    <View className="flex-row gap-1 rounded-xl border-3 border-outline bg-raised p-1">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -209,8 +244,10 @@ export function Segmented<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
-            className={`min-h-[44px] flex-1 items-center justify-center rounded-lg ${active ? 'bg-surface' : ''}`}>
-            <Text className={`text-sm font-semibold ${active ? 'text-ink' : 'text-muted'}`}>{o.label}</Text>
+            className={`min-h-[44px] flex-1 items-center justify-center rounded-lg ${
+              active ? 'border-2 border-outline bg-mint' : ''
+            }`}>
+            <Text className={`text-sm font-bold ${active ? 'text-on-accent' : 'text-muted'}`}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -238,10 +275,12 @@ export function ListRow({
       accessibilityRole={onPress ? 'button' : undefined}
       disabled={disabled || !onPress}
       onPress={onPress}
-      className={`min-h-[60px] flex-row items-center gap-3 border-b border-line px-1 py-3 active:opacity-70 ${disabled ? 'opacity-50' : ''}`}>
+      className={`min-h-[60px] flex-row items-center gap-3 border-b-2 border-line px-1 py-3 active:opacity-70 ${
+        disabled ? 'opacity-50' : ''
+      }`}>
       {left}
       <View className="flex-1">
-        <Text className="text-base text-ink">{title}</Text>
+        <Text className="text-base font-semibold text-ink">{title}</Text>
         {subtitle && <Text className="mt-0.5 text-sm text-muted">{subtitle}</Text>}
       </View>
       {right}

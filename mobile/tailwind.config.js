@@ -1,5 +1,5 @@
-/** "Midnight Mint" theme. Colours are CSS variables (RGB triples) set per theme in src/theme/ThemeProvider.tsx, so the
- *  same class names work in dark (default) and light mode. */
+/** Cartoon theme ("Mint Pop" light / "Night Toon" dark). Colours are CSS variables (RGB triples) set per theme in src/theme/ThemeProvider.tsx, so the
+ *  same class names work in both themes (light is the default). */
 const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 /** @type {import('tailwindcss').Config} */
@@ -17,18 +17,28 @@ module.exports = {
         surface: token('surface'),
         raised: token('raised'),
         line: token('line'),
+        outline: token('outline'),
         ink: token('ink'),
         muted: token('muted'),
         faint: token('faint'),
         accent: token('accent'),
+        mint: token('mint'),
         'accent-soft': token('accent-soft'),
         'on-accent': token('on-accent'),
+        pop: token('pop'),
+        sun: token('sun'),
         danger: token('danger'),
+        'danger-fill': token('danger-fill'),
         warn: token('warn'),
         ok: token('ok'),
         info: token('info'),
       },
-      borderRadius: { xl: '14px', '2xl': '20px' },
+      borderRadius: { xl: '14px', '2xl': '22px', '3xl': '28px' },
+      borderWidth: { 3: '2.5px' },
+      // Fredoka, loaded in app/_layout.tsx. Weights map to separate font files on native.
+      fontFamily: {
+        sans: ['Fredoka_500Medium'],
+      },
     },
   },
   plugins: [],

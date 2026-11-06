@@ -1,16 +1,7 @@
 import { router } from 'expo-router';
 import { ReceiptText, Search, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  SectionList,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, SectionList, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ExpenseFilters } from '@/api/endpoints';
@@ -24,7 +15,9 @@ import { formatDayHeader, toISODate } from '@/lib/dates';
 import { groupByDay } from '@/lib/groupByDay';
 import { formatINR } from '@/lib/money';
 import { useDebounced } from '@/lib/useDebounced';
+import { FONT } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 const KINDS: { value: ExpenseKind | null; label: string }[] = [
   { value: null, label: 'All' },
@@ -76,7 +69,7 @@ export default function TransactionsScreen() {
         <Text className="text-2xl font-bold text-ink" accessibilityRole="header">
           Transactions
         </Text>
-        <View className="mt-3 min-h-[48px] flex-row items-center gap-2 rounded-xl border border-line bg-raised px-3">
+        <View className="mt-3 min-h-[50px] flex-row items-center gap-2 rounded-xl border-3 border-outline bg-surface px-3">
           <Search size={18} color={colors.muted} />
           <TextInput
             value={query}
@@ -87,6 +80,7 @@ export default function TransactionsScreen() {
             accessibilityLabel="Search transactions"
             returnKeyType="search"
             className="min-w-0 flex-1 text-base text-ink"
+            style={{ fontFamily: FONT.medium, fontWeight: 'normal' }}
           />
           {query.length > 0 && (
             <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">

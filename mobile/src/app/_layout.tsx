@@ -1,6 +1,7 @@
 import '../global.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { makeQueryClient } from '@/api/queries';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { ToastProvider } from '@/components/ui/Toast';
+import { FONT_FILES } from '@/theme/fonts';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
@@ -37,12 +39,16 @@ export default function RootLayout() {
 function RootNavigator() {
   const { status } = useAuth();
   const { scheme, colors } = useTheme();
+  // If the font fails to load, carry on with the system font rather than blocking the app.
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
+  const fontsReady = fontsLoaded || fontError !== null;
 
   useEffect(() => {
-    if (status !== 'loading') SplashScreen.hideAsync();
-  }, [status]);
+    if (status !== 'loading' && fontsReady) SplashScreen.hideAsync();
+  }, [status, fontsReady]);
 
-  if (status === 'loading') return null; // splash stays visible while the session is restored
+  // Splash stays visible while the session is restored and the font loads.
+  if (status === 'loading' || !fontsReady) return null;
 
   const signedIn = status === 'signedIn';
   return (

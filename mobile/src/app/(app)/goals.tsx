@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { PiggyBank } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { api } from '@/api/endpoints';
 import { keys, useGoals } from '@/api/queries';
@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, Skeleton, errorMessage } from '@/components/ui/
 import { useToast } from '@/components/ui/Toast';
 import { formatINR, paiseToInput, parseRupees } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/components/Text';
 
 type Draft = { name: string; target: string; monthly: string; saved: string };
 const EMPTY: Draft = { name: '', target: '', monthly: '', saved: '' };
