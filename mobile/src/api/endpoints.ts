@@ -34,6 +34,8 @@ import type {
   SimulateIn,
   Simulation,
   Commitments,
+  HourHeatmap,
+  SpendCalendar,
   SavingsEntry,
   SavingsEntryIn,
   SavingsOverview,
@@ -113,6 +115,8 @@ export const api = {
     compare: () => http.get<Compare>('/analytics/compare'),
     categories: (cycleOffset = 0) =>
       http.get<CategoryTotals>('/analytics/categories', { cycle_offset: cycleOffset }),
+    heatmap: (weeks = 8) => http.get<HourHeatmap>('/analytics/heatmap', { weeks }),
+    calendar: (cycleOffset = 0) => http.get<SpendCalendar>('/analytics/calendar', { cycle_offset: cycleOffset }),
   },
   forecast: {
     current: () => http.get<Forecast>('/forecast/current'),

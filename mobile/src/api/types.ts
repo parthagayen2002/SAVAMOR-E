@@ -61,3 +61,7 @@ export type SavingsPlanPatch = S['SavingsPlanPatch'];
 export type SavingsEntryIn = S['EntryIn'];
 export type SavingsEntry = S['EntryOut'];
 export type PlanKind = SavingsPlan['kind'];
+export type HourHeatmap = S['HourHeatmapOut'];
+export type HeatCell = S['HeatCell'];
+export type SpendCalendar = S['CalendarOut'];
+export type CalendarDay = S['CalendarDay'];

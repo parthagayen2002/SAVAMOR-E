@@ -550,6 +550,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/heatmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hour Heatmap
+         * @description When you spend: weekday × hour totals of day-to-day spending (bills and expenses saved
+         *     without a time are left out), with the busiest slot and part of the day.
+         */
+        get: operations["hour_heatmap_api_v1_analytics_heatmap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar
+         * @description Each day of a budget cycle with its day-to-day spending, no-spend days and the biggest
+         *     day.
+         */
+        get: operations["calendar_api_v1_analytics_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forecast/current": {
         parameters: {
             query?: never;
@@ -1241,6 +1283,60 @@ export interface components {
              * @description Default: the item's category, else Other
              */
             category_id?: string | null;
+        };
+        /** CalendarDay */
+        CalendarDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Total Paise */
+            total_paise: number;
+            /** Count */
+            count: number;
+            /** Future */
+            future: boolean;
+        };
+        /** CalendarOut */
+        CalendarOut: {
+            /**
+             * Cycle Start
+             * Format: date
+             */
+            cycle_start: string;
+            /**
+             * Cycle End
+             * Format: date
+             */
+            cycle_end: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Days */
+            days: components["schemas"]["CalendarDay"][];
+            /** Total Paise */
+            total_paise: number;
+            /** Max Day Paise */
+            max_day_paise: number;
+            /**
+             * No Spend Days
+             * @description Days so far this cycle with nothing spent
+             */
+            no_spend_days: number;
+            /** Spend Days */
+            spend_days: number;
+            /** Biggest Day */
+            biggest_day: string | null;
+            /** Biggest Paise */
+            biggest_paise: number;
+            /**
+             * Note
+             * @default Day-to-day spending only: bills are left out.
+             */
+            note: string;
         };
         /** CategoryCreate */
         CategoryCreate: {
@@ -2080,6 +2176,23 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HeatCell */
+        HeatCell: {
+            /**
+             * Weekday
+             * @description 0 = Monday … 6 = Sunday
+             */
+            weekday: number;
+            /**
+             * Hour
+             * @description 0–23, your local time
+             */
+            hour: number;
+            /** Total Paise */
+            total_paise: number;
+            /** Count */
+            count: number;
+        };
         /** HomeSummary */
         HomeSummary: {
             cycle: components["schemas"]["CycleInfo"];
@@ -2111,6 +2224,64 @@ export interface components {
             has_synthetic_data: boolean;
             /** Warnings */
             warnings: components["schemas"]["Warning"][];
+        };
+        /** HourHeatmapOut */
+        HourHeatmapOut: {
+            /**
+             * Window Start
+             * Format: date
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date
+             */
+            window_end: string;
+            /** Weeks */
+            weeks: number;
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Cells
+             * @description Only slots with spending
+             */
+            cells: components["schemas"]["HeatCell"][];
+            /**
+             * By Weekday
+             * @description 7 totals, Monday first
+             */
+            by_weekday: number[];
+            /**
+             * By Hour
+             * @description 24 totals
+             */
+            by_hour: number[];
+            /** Parts Of Day */
+            parts_of_day: components["schemas"]["PartOfDay"][];
+            /** Max Cell Paise */
+            max_cell_paise: number;
+            peak: components["schemas"]["HeatCell"] | null;
+            /**
+             * Counted
+             * @description Expenses with a time, in the window
+             */
+            counted: number;
+            /**
+             * Untimed
+             * @description Expenses saved without a time: not placed on the grid
+             */
+            untimed: number;
+            /** Total Paise */
+            total_paise: number;
+            /** Headline */
+            headline: string;
+            /** Peak Sentence */
+            peak_sentence: string | null;
+            /**
+             * Note
+             * @default Day-to-day spending only: bills are left out.
+             */
+            note: string;
         };
         /** ImportBatchOut */
         ImportBatchOut: {
@@ -2598,6 +2769,22 @@ export interface components {
             paid_amount_paise: number | null;
             /** Paid At */
             paid_at: string | null;
+        };
+        /** PartOfDay */
+        PartOfDay: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Hours
+             * @description e.g. "5 pm–9 pm"
+             */
+            hours: string;
+            /** Total Paise */
+            total_paise: number;
+            /** Share */
+            share: number;
         };
         /** ProbabilityImpact */
         ProbabilityImpact: {
@@ -4840,6 +5027,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompareOut"];
+                };
+            };
+        };
+    };
+    hour_heatmap_api_v1_analytics_heatmap_get: {
+        parameters: {
+            query?: {
+                /** @description Window ending today */
+                weeks?: number;
+                category_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HourHeatmapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_api_v1_analytics_calendar_get: {
+        parameters: {
+            query?: {
+                /** @description 0 = current, -1 = previous */
+                cycle_offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

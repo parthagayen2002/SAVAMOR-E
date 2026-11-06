@@ -589,6 +589,15 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 - **Q:** *Is the total your net worth?*
   **A:** No. It's what you put in, as recorded. Where you typed a current value, that's shown separately and labelled as yours. There are no market prices and no account linking.
 
+## Phase 5C — Spending heatmap
+
+### 64. When do I spend? (the heatmap)
+- **What:** Insights → **Heatmap**. **Days** colours each day of your cycle by how much you spent and counts your no-spend days. **Hours** is a grid of weekday × hour over the last 8 weeks. It says, for example, "Afternoon (12 pm–5 pm) is when you spend most: 36% of the money. Your biggest day is Wednesday." Tap any day or square for its exact amount.
+- **How:** each expense is placed by its local time (IST). Bills are left out, because the biller decides when they're paid. Expenses saved with only a date are left out of the hour grid and counted separately, rather than given a made-up time.
+- **Colours:** one colour (mint) in four strengths plus grey for "nothing". Each strength holds about a quarter of your spending days, so one big rent-sized day doesn't make every other day look empty. The legend gives the ₹ range of each strength, so colour is never the only clue.
+- **Q:** *Why quartiles instead of "fraction of the biggest day"?*
+  **A:** Spending is skewed. With fractions, one ₹10,000 day would make every ₹200 day look the same pale colour. Quartiles keep everyday differences visible.
+
 ## Branding — Savamore
 
 ### 55. The name and the tagline

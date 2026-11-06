@@ -89,6 +89,7 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
    - **Insights:** tap **Why?** on a card: the sheet lists the numbers it used and the exact expenses. Tap ✕ to hide a card; "Show hidden" brings it back.
    - **Forecast:** expected total, likely range, chance of going over budget, the chart, then the model leaderboard.
    - **Overview:** this cycle against last, by category.
+   - **Heatmap → Days:** tap a day to see what you spent; the arrows show earlier cycles. **Hours:** the darkest squares are when you spend most; tap one for its total.
 6. **Simulator** ("Can I afford it?").
    - Tap **₹500**: a mint "Yes, it fits" card. Tap **₹15,000**: a pink "Over budget" card.
    - Pick **Food** and a price: if Food has a limit, a row shows how it would change.

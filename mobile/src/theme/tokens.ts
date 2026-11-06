@@ -89,6 +89,21 @@ export const chartPalettes: Record<Scheme, string[]> = {
   dark: ['79 227 180', '125 181 255', '255 216 77', '255 143 163', '183 156 255', '255 159 67'],
 };
 
+/**
+ * Spending heatmap: one hue (mint), level 0 = nothing spent (neutral), 1→4 = more. Darker means
+ * more on cream; brighter means more on navy. Checked with the dataviz ordinal validator
+ * (monotone lightness, ΔL ≥ 0.06 per step, light end ≥ 2:1 against the card).
+ * `heatText` is the readable label colour on each level (≥ 4.3:1).
+ */
+export const heatRamps: Record<Scheme, string[]> = {
+  light: ['243 235 221', '63 196 149', '31 164 119', '14 138 98', '3 94 69'],
+  dark: ['50 46 122', '39 122 117', '47 156 136', '62 194 160', '92 240 194'],
+};
+export const heatText: Record<Scheme, string[]> = {
+  light: ['30 27 46', '30 27 46', '30 27 46', '255 255 255', '255 255 255'],
+  dark: ['255 247 230', '255 247 230', '16 24 48', '16 24 48', '16 24 48'],
+};
+
 /** Shape tokens shared by both themes. */
 export const shape = {
   border: 2.5, // outline width

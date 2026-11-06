@@ -9,10 +9,11 @@ import { ErrorState, Skeleton } from '@/components/ui/states';
 import { CategoryBars } from '@/features/home/CategoryBars';
 import { CompareChartView } from '@/features/insights/CompareChartView';
 import { ForecastPanel } from '@/features/insights/ForecastPanel';
+import { HeatmapPanel } from '@/features/heatmap/HeatmapPanel';
 import { InsightsPanel } from '@/features/insights/InsightsPanel';
 import { formatINR } from '@/lib/money';
 
-type Tab = 'insights' | 'forecast' | 'overview';
+type Tab = 'insights' | 'forecast' | 'overview' | 'heatmap';
 
 export default function InsightsScreen() {
   const [tab, setTab] = useState<Tab>('insights');
@@ -21,7 +22,7 @@ export default function InsightsScreen() {
   const forecast = useForecast();
   const board = useLeaderboard();
   const insights = useInsights();
-  const queries = { insights: [insights], forecast: [forecast, board], overview: [compare, categories] }[tab];
+  const queries = { insights: [insights], forecast: [forecast, board], overview: [compare, categories], heatmap: [] }[tab];
 
   return (
     <Screen
@@ -35,10 +36,12 @@ export default function InsightsScreen() {
           { value: 'insights', label: 'Insights' },
           { value: 'forecast', label: 'Forecast' },
           { value: 'overview', label: 'Overview' },
+          { value: 'heatmap', label: 'Heatmap' },
         ]}
       />
       {tab === 'insights' && <InsightsPanel />}
       {tab === 'forecast' && <ForecastPanel />}
+      {tab === 'heatmap' && <HeatmapPanel />}
       {tab === 'overview' && (
         <View>
           <SectionTitle>This cycle vs last</SectionTitle>

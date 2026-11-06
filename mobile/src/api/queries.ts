@@ -202,6 +202,14 @@ export function useSimulate() {
   return useMutation({ mutationFn: (body: SimulateIn) => api.simulate(body) });
 }
 
+// ---------- heatmap (Phase 5C) ----------
+
+/** Under 'analytics', so any new or edited expense refreshes them. */
+export const useHourHeatmap = (weeks: number) =>
+  useQuery({ queryKey: [...keys.analytics, 'heatmap', weeks], queryFn: () => api.analytics.heatmap(weeks) });
+export const useSpendCalendar = (cycleOffset: number) =>
+  useQuery({ queryKey: [...keys.analytics, 'calendar', cycleOffset], queryFn: () => api.analytics.calendar(cycleOffset) });
+
 // ---------- wishlist (Phase 5B) ----------
 
 export const useWishlist = () => useQuery({ queryKey: keys.wishlist, queryFn: api.wishlist.list });

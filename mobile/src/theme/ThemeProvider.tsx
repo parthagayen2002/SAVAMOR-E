@@ -4,7 +4,7 @@ import { useColorScheme, View, type ViewStyle } from 'react-native';
 
 import * as storage from '@/lib/storage';
 
-import { chartPalettes, cssVariables, palettes, rgbColor, shape, type Scheme, type TokenName } from './tokens';
+import { chartPalettes, cssVariables, heatRamps, heatText, palettes, rgbColor, shape, type Scheme, type TokenName } from './tokens';
 
 export type ThemePreference = 'dark' | 'light' | 'system';
 
@@ -19,6 +19,9 @@ type ThemeContextValue = {
   chart: string[];
   /** Chart colour `index` (wraps around) at opacity `a`, e.g. soft picture tiles. */
   chartAlpha: (index: number, a: number) => string;
+  /** Heatmap levels 0 (nothing) → 4 (most), and the readable text colour on each. */
+  heat: string[];
+  heatText: string[];
   /** Hard, unblurred "sticker" shadows (boxShadow works on Android, iOS and web). */
   shadow: { card: ViewStyle; small: ViewStyle; pressed: ViewStyle };
   /**
@@ -63,6 +66,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const list = chartPalettes[scheme];
         return rgbColor(list[((index % list.length) + list.length) % list.length], a);
       },
+      heat: heatRamps[scheme].map((c) => rgbColor(c)),
+      heatText: heatText[scheme].map((c) => rgbColor(c)),
       shadow: {
         card: { boxShadow: `${shape.shadow}px ${shape.shadow}px 0px ${colors.outline}` },
         small: { boxShadow: `${shape.shadowSmall}px ${shape.shadowSmall + 1}px 0px ${colors.outline}` },
