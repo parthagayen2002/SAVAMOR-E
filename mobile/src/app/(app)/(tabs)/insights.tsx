@@ -6,7 +6,7 @@ import { Screen } from '@/components/Screen';
 import { Card, SectionTitle } from '@/components/ui/primitives';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { CategoryBars } from '@/features/home/CategoryBars';
-import { CompareChart } from '@/features/insights/CompareChart';
+import { CompareChartView } from '@/features/insights/CompareChartView';
 import { formatINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -40,7 +40,7 @@ export default function InsightsScreen() {
                   `on the same point last cycle.`}
             </Text>
             <Text className="mb-3 mt-1 text-xs text-faint">Compared day-for-day, so mid-month numbers are fair.</Text>
-            <CompareChart data={compare.data} />
+            <CompareChartView data={compare.data} />
           </>
         )}
       </Card>

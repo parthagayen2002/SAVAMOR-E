@@ -42,6 +42,14 @@ The phone and the Mac must be on the **same Wi-Fi network**.
 
 Check the connection: open `http://<your-mac-ip>:8000/health` in the phone's browser. It should show `{"status":"ok"}`.
 
+## Run in a browser (laptop demos)
+
+With the API and `npx expo start` running, open **http://localhost:8081** in Chrome.
+
+- The API allows browser calls from the Expo dev server (port 8081) on this Mac or your Wi-Fi. This is outside production only, and the phone doesn't need it.
+- On the web, your login is kept **in memory only** and never in browser storage. Reloading the page signs you out. Theme and server address are remembered.
+- Charts load Skia's WebAssembly file from `public/canvaskit.wasm`, which `npm install` copies there automatically.
+
 ## Checks (run before committing)
 
 ```bash

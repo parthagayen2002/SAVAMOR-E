@@ -52,8 +52,11 @@ function RootNavigator() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
+        {/* Top-level screens, not a group: when signed out the guard redirects to the first one,
+            and on web that must be a real URL (/login). */}
         <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="register" />
         </Stack.Protected>
       </Stack>
     </>

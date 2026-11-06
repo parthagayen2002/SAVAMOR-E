@@ -95,7 +95,12 @@ export default function TransactionsScreen() {
           )}
         </View>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="max-h-[56px]" contentContainerClassName="gap-2 px-4 pb-2">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        // flex-none: on web the list below otherwise squeezes this row to a sliver.
+        className="max-h-[56px] flex-none"
+        contentContainerClassName="gap-2 px-4 pb-2">
         {KINDS.map((k) => (
           <Chip key={k.label} label={k.label} selected={kind === k.value} onPress={() => setKind(k.value)} />
         ))}

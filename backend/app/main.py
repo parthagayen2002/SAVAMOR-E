@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routers import (
     auth,
@@ -34,6 +35,17 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.state.clock = clock or SystemClock()
 
     install_error_handlers(app)
+    # Browser access only (Expo web in dev, explicit origins in prod). Auth is a bearer header,
+    # not cookies, so credentials stay off.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_origin_regex=settings.cors_origin_regex(),
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["Content-Disposition"],
+        max_age=600,
+    )
     for module in (auth, categories, expenses, recurring, finance, dashboard, forecast, demo):
         app.include_router(module.router, prefix=API_PREFIX)
 

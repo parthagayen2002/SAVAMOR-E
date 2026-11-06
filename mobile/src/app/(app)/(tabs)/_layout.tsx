@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/ThemeProvider';
 
-const TAB_BAR_HEIGHT = 60;
+// Icon (22) + label (11pt) + spacing need ~52 px above the padding; 60 clipped the labels.
+const TAB_BAR_HEIGHT = 66;
 
 export default function TabsLayout() {
   const { colors } = useTheme();
