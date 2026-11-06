@@ -10,6 +10,7 @@ from app.models.income import IncomeSource
 from app.models.insight import InsightDismissal
 from app.models.recurring import RecurringExpense
 from app.models.savings import SavingsGoal
+from app.models.savings_plan import SavingsEntry, SavingsPlan
 from app.models.user import RefreshToken, User
 from app.models.wishlist import WishlistItem
 
@@ -29,7 +30,9 @@ __all__ = [
     "MerchantRule",
     "RecurringExpense",
     "RefreshToken",
+    "SavingsEntry",
     "SavingsGoal",
+    "SavingsPlan",
     "Tag",
     "User",
     "WishlistItem",

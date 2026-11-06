@@ -66,7 +66,18 @@ def update_rule(
     db: Session, user: User, rule_id: uuid.UUID, patch: RecurringPatch
 ) -> RecurringExpense:
     rule = _get_own(db, user, rule_id)
-    values = patch_values(patch, nullable={"merchant", "due_month", "end_date"})
+    values = patch_values(
+        patch,
+        nullable={
+            "merchant",
+            "due_month",
+            "end_date",
+            "provider",
+            "cover_paise",
+            "loan_amount_paise",
+            "emi_total",
+        },
+    )
     merged = RecurringOut.model_validate(rule).model_dump() | values
     try:
         validated = RecurringCreate.model_validate(merged)  # re-run cross-field rules
@@ -122,6 +133,7 @@ def occurrences_with_status(
                     amount_paise=rule.amount_paise,
                     due_date=due,
                     status=status,
+                    bill_type=rule.bill_type,
                     expense_id=paid.id if paid else None,
                     paid_amount_paise=paid.amount_paise if paid else None,
                     paid_at=paid.spent_at if paid else None,

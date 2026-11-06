@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routers import (
     auth,
     categories,
+    commitments,
     dashboard,
     demo,
     expenses,
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         imports,
         simulator,
         wishlist,
+        commitments,
         demo,
     ):
         app.include_router(module.router, prefix=API_PREFIX)

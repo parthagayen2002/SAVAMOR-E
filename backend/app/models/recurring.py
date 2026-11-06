@@ -48,3 +48,10 @@ class RecurringExpense(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     # Generated demo data (Phase 2). Always labelled in the UI; wiped by DELETE /demo/data.
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Phase 5E: what kind of commitment this is. EMIs and premiums are bills with extra details.
+    # bill | emi | insurance, validated by the API (no CHECK: adding one would rebuild the table).
+    bill_type: Mapped[str] = mapped_column(String(10), default="bill", server_default="bill")
+    provider: Mapped[str | None] = mapped_column(String(100))  # lender or insurer
+    cover_paise: Mapped[int | None] = mapped_column(BigInteger)  # insurance: sum insured
+    loan_amount_paise: Mapped[int | None] = mapped_column(BigInteger)  # EMI: amount borrowed
+    emi_total: Mapped[int | None] = mapped_column(SmallInteger)  # EMI: instalments in the loan

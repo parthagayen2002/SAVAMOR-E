@@ -97,7 +97,10 @@ def facts(db: Session, user: User, now: datetime) -> CycleFacts:
         warnings.append(
             Warning(
                 code="savings_shortfall",
-                message="Income minus your spending budget doesn't cover your savings goals.",
+                message=(
+                    "Income minus your spending budget doesn't cover your savings goals "
+                    "and regular savings."
+                ),
                 data={
                     "income_paise": income,
                     "budget_paise": budget,

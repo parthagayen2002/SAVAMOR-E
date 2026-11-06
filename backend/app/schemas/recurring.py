@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field, model_validator
 from app.domain.enums import RECURRING_FREQUENCIES, Frequency
 from app.schemas.common import Name, OptionalText, OutModel, Paise
 
+BillType = Literal["bill", "emi", "insurance"]
+
 
 class RecurringBase(BaseModel):
     name: Name
@@ -19,6 +21,15 @@ class RecurringBase(BaseModel):
     start_date: date | None = Field(default=None, description="Defaults to today")
     end_date: date | None = None
     is_active: bool = True
+    bill_type: BillType = Field(
+        default="bill", description="emi: a loan instalment; insurance: a policy premium"
+    )
+    provider: OptionalText(100) = Field(default=None, description="Lender or insurer")
+    cover_paise: Paise | None = Field(default=None, description="Insurance only: sum insured")
+    loan_amount_paise: Paise | None = Field(default=None, description="EMI only: amount borrowed")
+    emi_total: int | None = Field(
+        default=None, ge=1, le=600, description="EMI only: instalments in the whole loan"
+    )
 
     @model_validator(mode="after")
     def _consistent(self):
@@ -32,6 +43,19 @@ class RecurringBase(BaseModel):
             raise ValueError("due_month is only for yearly bills")
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValueError("end_date must be on or after start_date")
+        if self.bill_type == "emi":
+            if self.frequency != Frequency.MONTHLY:
+                raise ValueError("EMIs are monthly")
+            if self.end_date is None:
+                raise ValueError("an EMI needs end_date: the date of the last EMI")
+        if self.bill_type == "insurance" and self.frequency == Frequency.WEEKLY:
+            raise ValueError("insurance premiums are monthly or yearly")
+        if self.cover_paise is not None and self.bill_type != "insurance":
+            raise ValueError("cover_paise is only for insurance")
+        if (self.loan_amount_paise is not None or self.emi_total is not None) and (
+            self.bill_type != "emi"
+        ):
+            raise ValueError("loan_amount_paise and emi_total are only for EMIs")
         return self
 
 
@@ -52,6 +76,11 @@ class RecurringPatch(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     is_active: bool | None = None
+    bill_type: BillType | None = None
+    provider: OptionalText(100) = None
+    cover_paise: Paise | None = None
+    loan_amount_paise: Paise | None = None
+    emi_total: int | None = Field(default=None, ge=1, le=600)
 
 
 class RecurringOut(OutModel):
@@ -68,6 +97,11 @@ class RecurringOut(OutModel):
     is_active: bool
     is_synthetic: bool = False
     created_at: datetime
+    bill_type: BillType = "bill"
+    provider: str | None = None
+    cover_paise: int | None = None
+    loan_amount_paise: int | None = None
+    emi_total: int | None = None
 
     model_config = {"from_attributes": True}
 
@@ -82,6 +116,7 @@ class OccurrenceOut(OutModel):
     amount_paise: int
     due_date: date
     status: OccurrenceStatus
+    bill_type: BillType = "bill"
     expense_id: uuid.UUID | None = None
     paid_amount_paise: int | None = None
     paid_at: datetime | None = None

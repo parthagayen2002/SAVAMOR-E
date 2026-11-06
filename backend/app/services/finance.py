@@ -23,6 +23,7 @@ from app.schemas.finance import (
     SavingsGoalPatch,
 )
 from app.services import categories as category_service
+from app.services import savings_plans
 from app.services.common import patch_values
 
 # ---------- income ----------
@@ -195,4 +196,7 @@ def delete_goal(db: Session, user: User, goal_id: uuid.UUID) -> None:
 
 
 def monthly_contributions(db: Session, user: User) -> int:
-    return sum(g.monthly_contribution_paise for g in list_goals(db, user) if g.is_active)
+    """Savings goals' monthly amounts plus regular contributions to savings plans (SIP, RD,
+    LIC premium as a monthly equivalent). Income minus the budget should cover this (D1)."""
+    goals = sum(g.monthly_contribution_paise for g in list_goals(db, user) if g.is_active)
+    return goals + savings_plans.monthly_total(db, user)
