@@ -16,6 +16,7 @@ from app.models import (
     CategoryBudget,
     Expense,
     IncomeSource,
+    InsightDismissal,
     RecurringExpense,
     SavingsGoal,
     Tag,
@@ -89,6 +90,8 @@ def wipe(db: Session, user: User, *, commit: bool = True) -> WipeResult:
         counts[name] = result.rowcount
     # Cached backtests were trained on the demo history; the next request recomputes them.
     db.execute(delete(BacktestRun).where(BacktestRun.user_id == user.id))
+    # Dismissed insights pointed at demo expenses; start fresh.
+    db.execute(delete(InsightDismissal).where(InsightDismissal.user_id == user.id))
     # Tags that no remaining expense uses (e.g. created only by the generator).
     db.execute(
         delete(Tag).where(

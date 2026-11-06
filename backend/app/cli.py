@@ -47,11 +47,24 @@ def _parser() -> argparse.ArgumentParser:
     ev.add_argument("--seed", type=int, default=1000, help="seed of the first user")
     ev.add_argument("--now", default="2026-11-04T06:30:00+00:00", help="fixed 'now' (ISO)")
     ev.add_argument("--out", help="write markdown here instead of stdout")
+
+    an = sub.add_parser(
+        "evaluate-anomalies",
+        help="MAD vs IsolationForest on synthetic users with planted anomalies (needs dev deps)",
+    )
+    an.add_argument("--users", type=int, default=50, help="users per profile")
+    an.add_argument("--days", type=int, default=120, help="days of history per user")
+    an.add_argument("--seed", type=int, default=2000, help="seed of the first user")
+    an.add_argument("--now", default="2026-11-04T06:30:00+00:00", help="fixed 'now' (ISO)")
+    an.add_argument("--out", help="write markdown here instead of stdout")
     return parser
 
 
 def _evaluate(args) -> int:
-    from app.domain.forecast.evaluation import evaluate, to_markdown
+    if args.command == "evaluate-anomalies":
+        from app.domain.anomaly_evaluation import evaluate, to_markdown
+    else:
+        from app.domain.forecast.evaluation import evaluate, to_markdown
 
     now = datetime.fromisoformat(args.now).astimezone(UTC)
     results = evaluate(
@@ -69,7 +82,7 @@ def _evaluate(args) -> int:
 
 def main(argv: list[str] | None = None, settings: Settings | None = None) -> int:
     args = _parser().parse_args(argv)
-    if args.command == "evaluate-forecasts":
+    if args.command in ("evaluate-forecasts", "evaluate-anomalies"):
         return _evaluate(args)
     settings = settings or Settings()
     engine = make_engine(settings.database_url)

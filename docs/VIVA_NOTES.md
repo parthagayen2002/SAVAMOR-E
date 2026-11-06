@@ -448,3 +448,36 @@ If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becom
 - **Q:** *What if even without the purchase the plan doesn't work?*
   **A:** Then the answer is "Already tight without it", not a misleading "never". The app separates "this purchase doesn't fit" from "your plan doesn't fit".
 
+## Phase 3C — Insights and "Why?"
+
+### 48. Insights you can check ("Why?")
+- **What:** short findings about this cycle, for example:
+  - "Unusual: ₹1,500 at Chai Point. 75× your usual Chai Point spend (usually ₹20)."
+  - "Food is up ₹2,000 against the same day last cycle."
+  - "Transport is on pace to pass its limit."
+
+  Each one has a **Why?** that lists the exact expenses behind it, and the up-trends and limit warnings add a what-if ("At last cycle's pace you'd have ₹2,000 more left: about ₹95 a day").
+- **How:** three checks run on your data every time you open the screen:
+  1. unusual purchases and unusual days;
+  2. categories over or on pace to pass their limit;
+  3. categories up or down against the same day of last cycle.
+
+  Each check fills a fixed sentence template from a small set of verified numbers, called `facts`.
+- **Why templates:** the app never makes up a number. A checker scans every sentence and fails if it contains a number that isn't in its facts. Phase 5's optional AI rephrasing has to pass the same check, or the template text is used.
+- **Q:** *Why not store the insights in the database?*
+  **A:** Then they could go stale. If you delete the ₹1,500 purchase, the "unusual" card must vanish at once. Rebuilding takes about 20 ms. Only "dismissed" is stored, keyed by a stable id, so a dismissed card stays hidden.
+
+### 49. Spotting unusual spending (robust z-score)
+- **What:** a purchase is "unusual" when it is far above what you normally pay at that shop (or in that category, if the shop is new), at least 3× the usual amount and at least ₹100 more.
+- **How:** the median and the MAD (median absolute deviation) of your earlier purchases give a "modified z-score". The flag goes up when it is above 3.5, the cut-off recommended by Iglewicz and Hoaglin.
+- **Why median, not average:** one ₹5,000 order would drag an average up and hide the next one. The median ignores it.
+- **Why the same shop first:** your Food category mixes ₹20 chai and ₹600 dinners, so against "Food" every dinner looks unusual. Against the same restaurant, it doesn't. This one change mattered more than any algorithm.
+- **Q:** *Why not machine learning (IsolationForest)?*
+  **A:** We tested it on 100 synthetic users with 500 planted fake purchases. It caught them, but raised 8–9 false alarms per user per month (F1 31%). Our simple method scored F1 52–70% with 2–4 false alarms, so the simpler, explainable method shipped. The numbers are in EVALUATION.md.
+
+### 50. Trends and limits, fairly compared
+- **Trends** compare the same number of days: day 10 of this cycle against day 10 of last cycle, never against a whole month. A trend needs at least day 5 of the cycle, a change of at least ₹500 and 25%, and at least 3 purchases, so one random purchase can't make a "trend".
+- **On pace to pass a limit** extrapolates this cycle's daily average, only after 3 complete days and 3 purchases. It adds the what-if "staying within the limit leaves ₹X a day".
+- **Q:** *Is "staying within the limit leaves ₹48 a day" advice?*
+  **A:** It is arithmetic on the user's own limit: (limit − spent) ÷ days left. It says what the numbers allow, never what to buy or where to invest.
+

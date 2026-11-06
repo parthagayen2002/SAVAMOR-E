@@ -9,6 +9,7 @@ from app.api.routers import (
     expenses,
     finance,
     forecast,
+    insights,
     recurring,
     simulator,
 )
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         finance,
         dashboard,
         forecast,
+        insights,
         simulator,
         demo,
     ):

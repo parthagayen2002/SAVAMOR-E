@@ -592,6 +592,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Insights
+         * @description Findings about this cycle, most urgent first. Each carries the exact facts it may mention
+         *     and the expenses behind it (`sources`, the "Why?").
+         */
+        get: operations["list_insights_api_v1_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/{insight_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss */
+        post: operations["dismiss_api_v1_insights__insight_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/dismissals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Restore
+         * @description Show every dismissed insight again.
+         */
+        delete: operations["restore_api_v1_insights_dismissals_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/simulate/purchase": {
         parameters: {
             query?: never;
@@ -1044,6 +1102,18 @@ export interface components {
              * @description Cumulative; null past the previous cycle's end
              */
             previous_paise: number | null;
+        };
+        /** CounterfactualOut */
+        CounterfactualOut: {
+            /**
+             * Text
+             * @description A what-if computed from the same facts
+             */
+            text: string;
+            /** Facts */
+            facts: {
+                [key: string]: string;
+            };
         };
         /** CycleInfo */
         CycleInfo: {
@@ -1588,6 +1658,97 @@ export interface components {
             anchor_date?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** InsightCategory */
+        InsightCategory: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** InsightOut */
+        InsightOut: {
+            /**
+             * Id
+             * @description Stable for the same finding, so a dismissal sticks
+             */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "anomaly" | "trend" | "category_overrun";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "alert" | "warn" | "good";
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /**
+             * Body Source
+             * @default template
+             * @constant
+             */
+            body_source: "template";
+            /**
+             * Facts
+             * @description The only numbers the title and body may mention, already formatted
+             */
+            facts: {
+                [key: string]: string;
+            };
+            category: components["schemas"]["InsightCategory"] | null;
+            counterfactual: components["schemas"]["CounterfactualOut"] | null;
+            /**
+             * Sources Label
+             * @description What the source list is, e.g. 'Food this cycle'
+             */
+            sources_label: string;
+            /**
+             * Sources
+             * @description Why? The expenses behind it, biggest first
+             */
+            sources: components["schemas"]["ExpenseOut"][];
+            /**
+             * Sources Total
+             * @description All matching expenses (the list is capped at 30)
+             */
+            sources_total: number;
+            /** Dismissed */
+            dismissed: boolean;
+        };
+        /** InsightsOut */
+        InsightsOut: {
+            /**
+             * Cycle Start
+             * Format: date
+             */
+            cycle_start: string;
+            /**
+             * Cycle End
+             * Format: date
+             */
+            cycle_end: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Insights */
+            insights: components["schemas"]["InsightOut"][];
+            /** Dismissed Count */
+            dismissed_count: number;
+            /**
+             * Method
+             * @default Found by comparing with your own history: unusual = far outside your normal range for that shop or category and at least 3× the usual amount; trends compare with the same day of last cycle.
+             */
+            method: string;
         };
         /** LeaderboardOut */
         LeaderboardOut: {
@@ -3622,6 +3783,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeaderboardOut"];
+                };
+            };
+        };
+    };
+    list_insights_api_v1_insights_get: {
+        parameters: {
+            query?: {
+                include_dismissed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_api_v1_insights__insight_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_api_v1_insights_dismissals_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
                 };
             };
         };

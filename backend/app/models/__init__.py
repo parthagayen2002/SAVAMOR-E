@@ -6,6 +6,7 @@ from app.models.enums import ExpenseKind, ExpenseSource, Frequency
 from app.models.expense import Expense, Tag, expense_tags
 from app.models.forecast import BacktestRun
 from app.models.income import IncomeSource
+from app.models.insight import InsightDismissal
 from app.models.recurring import RecurringExpense
 from app.models.savings import SavingsGoal
 from app.models.user import RefreshToken, User
@@ -20,6 +21,7 @@ __all__ = [
     "ExpenseSource",
     "Frequency",
     "IncomeSource",
+    "InsightDismissal",
     "RecurringExpense",
     "RefreshToken",
     "SavingsGoal",
