@@ -21,9 +21,10 @@ from app.domain.forecast.models import (
     candidates_for,
     sarima_fit_best,
 )
+from app.domain.forecast.montecarlo import interval_hit
 
 # Bump when models, configs or selection rules change, so cached runs are recomputed.
-BACKTEST_VERSION = "3a.2"
+BACKTEST_VERSION = "3b.1"
 
 PARSIMONY_MARGIN = 0.05  # the baseline wins if within 5% of the best model
 MIN_RELIABLE_ORIGINS = 5
@@ -53,6 +54,7 @@ class ModelScore:
     daily_mae: float | None
     bias: float | None  # mean (forecast − actual) of the H-day total; > 0 = over-forecasts
     failures: int = 0
+    coverage: float | None = None  # share of origins where the actual total fell in P10–P90
 
     @property
     def ok(self) -> bool:
@@ -177,6 +179,8 @@ def run_backtest(
             )
         )
 
+    _add_coverage(scores, y, first_weekday, tier, origins, cfg.horizon, forecasts)
+
     complexity = {spec.name: spec.complexity for spec in specs}
     ranked = sorted(
         scores,
@@ -190,6 +194,33 @@ def run_backtest(
     )
     selected, reason = _select(ranked, len(origins))
     return BacktestResult(tier, cfg, origins, ranked, selected, reason, forecasts)
+
+
+def _add_coverage(
+    scores: list[ModelScore],
+    y: np.ndarray,
+    first_weekday: int,
+    tier: int,
+    origins: list[int],
+    h: int,
+    forecasts: dict[int, dict[str, np.ndarray]],
+) -> None:
+    """P10–P90 coverage per model: at each origin, bootstrap the next H days from data before
+    the origin only, recentre on the model's forecast, and check whether the real total landed
+    inside. The target is about 80%. Seeded by the origin, so it is reproducible."""
+    ok = [s for s in scores if s.ok]
+    if not ok or not origins:
+        return
+    hits = {s.name: 0 for s in ok}
+    for o in origins:
+        weekdays = [(first_weekday + o + j) % 7 for j in range(h)]
+        totals = {s.name: float(forecasts[o][s.name].sum()) for s in ok}
+        actual = float(y[o : o + h].sum())
+        hit = interval_hit(y[:o], first_weekday, weekdays, tier, totals, actual, seed=o)
+        for name, inside in hit.items():
+            hits[name] += inside
+    for s in ok:
+        s.coverage = hits[s.name] / len(origins)
 
 
 def _select(ranked: list[ModelScore], n_origins: int) -> tuple[str, SelectionReason]:

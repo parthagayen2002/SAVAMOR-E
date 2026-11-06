@@ -17,6 +17,7 @@ from app.domain.cycle import local_date
 from app.domain.enums import ExpenseKind
 from app.domain.forecast.backtest import TIER_CONFIG, BacktestResult, run_backtest
 from app.domain.forecast.models import BASELINE, MODELS
+from app.domain.forecast.montecarlo import HIGH, LOW, bootstrap_days
 from app.domain.forecast.series import DailySeries, build_series, tier_for
 from app.domain.synthetic.generator import generate
 
@@ -34,6 +35,7 @@ class ModelAggregate:
     skill: list[float] = field(default_factory=list)  # 1 − MAE / baseline MAE
     bias: list[float] = field(default_factory=list)
     daily_mae: list[float] = field(default_factory=list)
+    coverage: list[float] = field(default_factory=list)  # P10–P90, per user
     wins: int = 0  # users where it had the lowest error
 
 
@@ -48,6 +50,10 @@ class TierReport:
     reasons: Counter = field(default_factory=Counter)
     mean_actual_total: list[float] = field(default_factory=list)
     zero_share: list[float] = field(default_factory=list)
+    # P10–P90 coverage of the *selected* model per user: as the app does it (single days) and
+    # with 7-day blocks, the alternative FORECASTING.md §4.6 planned if coverage were low.
+    selected_coverage: list[float] = field(default_factory=list)
+    selected_coverage_block7: list[float] = field(default_factory=list)
 
     @property
     def users(self) -> int:
@@ -86,10 +92,31 @@ def _add(report: TierReport, series: DailySeries, result: BacktestResult) -> Non
         agg.skill.append(1 - s.cum_mae / baseline if baseline else 0.0)
         agg.bias.append(s.bias)
         agg.daily_mae.append(s.daily_mae)
+        if s.coverage is not None:
+            agg.coverage.append(s.coverage)
+    report.selected_coverage.append(result.score(result.selected).coverage or 0.0)
+    report.selected_coverage_block7.append(_block_coverage(series, result, block=7))
     best = min(s.cum_mae for s in ok)
     for s in ok:
         if s.cum_mae <= best + TIE_PAISE:  # ties (identical totals) count as a win for each
             report.models[s.name].wins += 1
+
+
+def _block_coverage(series: DailySeries, result: BacktestResult, block: int) -> float:
+    """Coverage of the selected model's range if the bootstrap drew `block`-day runs."""
+    h = result.config.horizon
+    y = series.values
+    hits = 0
+    for o in result.origins:
+        weekdays = [(series.first_weekday + o + j) % 7 for j in range(h)]
+        rng = np.random.default_rng(o)
+        draws = bootstrap_days(y[:o], series.first_weekday, weekdays, result.tier, rng, block=block)
+        totals = draws.sum(axis=1)
+        f = result.forecasts[o][result.selected].sum()
+        scaled = totals * (f / totals.mean()) if totals.mean() > 0 else totals
+        lo, hi = np.quantile(scaled, [LOW, HIGH])
+        hits += bool(lo - 1e-6 <= y[o : o + h].sum() <= hi + 1e-6)
+    return hits / len(result.origins) if result.origins else 0.0
 
 
 def evaluate(
@@ -133,9 +160,9 @@ def to_markdown(results: dict[str, list[TierReport]], users: int, days: int, see
                 f"zero-spend days: {statistics.mean(r.zero_share) * 100:.0f}%",
                 "",
                 "| Rank | Model | Median error of the total | Error as % of actual | "
-                "Mean skill vs baseline | Beats baseline | Median bias | Lowest error (users) "
-                "| Selected (users) |",
-                "|---:|---|---:|---:|---:|---:|---:|---:|---:|",
+                "Mean skill vs baseline | Beats baseline | Median bias | P10–P90 coverage "
+                "| Lowest error (users) | Selected (users) |",
+                "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
             ]
             ranked = sorted(
                 r.models.items(),
@@ -153,10 +180,21 @@ def to_markdown(results: dict[str, list[TierReport]], users: int, days: int, see
                     f"{_rupees(statistics.median(agg.cum_mae))} | "
                     f"{statistics.median(agg.rel_error) * 100:.0f}% | "
                     f"{_pct(statistics.mean(agg.skill))} | {beats_cell} | "
-                    f"{_rupees(statistics.median(agg.bias))} | {agg.wins} | {r.selected[name]} |"
+                    f"{_rupees(statistics.median(agg.bias))} | "
+                    f"{statistics.mean(agg.coverage) * 100:.0f}% | "
+                    f"{agg.wins} | {r.selected[name]} |"
                 )
             reasons = ", ".join(f"{k}: {v}" for k, v in sorted(r.reasons.items()))
-            lines += ["", f"Selection reasons: {reasons}.", ""]
+            lines += [
+                "",
+                f"Selection reasons: {reasons}.",
+                "",
+                "P10–P90 coverage of the model each user actually got (target about 80%): "
+                f"**{statistics.mean(r.selected_coverage) * 100:.0f}%** with single-day draws "
+                "(what the app uses); "
+                f"{statistics.mean(r.selected_coverage_block7) * 100:.0f}% with 7-day blocks.",
+                "",
+            ]
     header = [
         f"Generated by `uv run python -m app.cli evaluate-forecasts --users {users} "
         f"--days {days} --seed {seed}`. Same command, same numbers.",

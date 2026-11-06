@@ -113,6 +113,8 @@ def test_tier_2_leaderboard_on_demo_data(alice):
     assert board["status"] == "ok" and meta["allowed_badges"] == [
         "forecast",
         "backtested",
+        "range",
+        "overrun_probability",  # the demo data includes a budget
         "leaderboard",
     ]
     assert meta["label"] == "Forecast · best of 9 models"
@@ -208,3 +210,61 @@ def test_users_only_see_their_own_forecast(alice, bob):
 def test_forecast_requires_login(client):
     assert client.get("/api/v1/forecast/current").status_code == 401
     assert client.get("/api/v1/forecast/leaderboard").status_code == 401
+
+
+# ---------- Phase 3B: range, overrun probability, runway ----------
+
+
+def test_tier_0_has_no_range(alice):
+    alice.ok("PUT", "/budget-plans", json={"budget_paise": 1_000_000, "category_limits": []})
+    for i in range(10):
+        expense(alice, 10_000, TODAY - timedelta(days=10 - i))
+    f = alice.ok("GET", "/forecast/current")
+    assert f["range"] is None
+    assert "range" not in f["meta"]["allowed_badges"]
+
+
+def test_range_overrun_probability_and_runway_on_demo_data(alice, clock):
+    seed(alice)
+    board = alice.ok("GET", "/forecast/leaderboard")
+    assert all(0 <= r["coverage"] <= 1 for r in board["models"] if not r["failed"])
+    assert board["backtest"]["coverage_target"] == 0.8
+
+    f = alice.ok("GET", "/forecast/current")
+    r = f["range"]
+    assert r["simulations"] == 1000
+    assert r["p10_total_paise"] <= r["p50_total_paise"] <= r["p90_total_paise"]
+    assert len(r["fan"]) == f["days_left"] == 27
+    assert r["fan"][0]["date"] == TODAY.isoformat()
+    assert r["fan"][-1]["p50_paise"] == r["p50_total_paise"]
+    floor = f["spent_paise"]
+    for prev, cur in zip(r["fan"], r["fan"][1:], strict=False):
+        assert floor <= cur["p10_paise"] <= cur["p50_paise"] <= cur["p90_paise"]
+        assert cur["p50_paise"] >= prev["p50_paise"]  # cumulative
+    # The model sets the centre: the range brackets the point forecast.
+    assert r["p10_total_paise"] <= f["projected_total_paise"] <= r["p90_total_paise"]
+    selected = next(m for m in board["models"] if m["selected"])
+    assert r["coverage"] == selected["coverage"]
+    assert f"{round(r['coverage'] * 100)}% of the time" in r["note"]
+
+    assert 0 <= r["overrun_probability"] <= 1
+    runway = r["runway"]
+    dates = [d for d in (runway["early"], runway["median"], runway["late"]) if d]
+    assert dates == sorted(dates)
+    if r["overrun_probability"] < 0.5:
+        assert runway["median"] is None
+
+    # Same day, same numbers (seeded by user and date) — even after a new login.
+    alice.relogin()
+    assert alice.ok("GET", "/forecast/current")["range"] == r
+
+
+def test_a_tiny_budget_makes_overrun_certain(alice):
+    seed(alice)
+    alice.ok("PUT", "/budget-plans", json={"budget_paise": 100, "category_limits": []})
+    r = alice.ok("GET", "/forecast/current")["range"]
+    assert r["overrun_probability"] == 1.0
+    assert r["runway"] == {"early": TODAY.isoformat()} | {
+        "median": TODAY.isoformat(),
+        "late": TODAY.isoformat(),
+    }

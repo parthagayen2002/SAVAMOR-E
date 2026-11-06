@@ -29,6 +29,9 @@ class BacktestInfo(OutModel):
     n_origins: int
     reliable: bool = Field(description="False when there were fewer than 5 origins")
     metric: str = "Average error of the total over the next horizon_days days (₹)"
+    coverage_target: float = Field(
+        0.8, description="Share of real totals a P10–P90 range should contain"
+    )
     computed_at: str
 
 
@@ -47,6 +50,10 @@ class LeaderboardRow(OutModel):
     skill_vs_baseline: float | None = Field(
         description="1 − error / baseline error; > 0 means better than the simple average"
     )
+    coverage: float | None = Field(
+        description="Share of backtest origins where the real total fell inside this model's "
+        "P10–P90 range (target ≈ 0.8)"
+    )
     failed: bool
 
 
@@ -61,6 +68,37 @@ class LeaderboardOut(OutModel):
 class ForecastDay(OutModel):
     date: date
     variable_paise: int
+
+
+class FanPoint(OutModel):
+    date: date
+    p10_paise: int = Field(description="Cycle total by the end of this day: low case")
+    p50_paise: int
+    p90_paise: int = Field(description="High case")
+
+
+class RunwayRange(OutModel):
+    early: date | None = Field(description="P10: 1 in 10 simulations go over budget by this day")
+    median: date | None = Field(description="P50; null = more than half never go over budget")
+    late: date | None = Field(description="P90; null = at least 10% never go over budget")
+
+
+class ForecastRange(OutModel):
+    """Bootstrap Monte Carlo around the selected model (tiers 1–2 only)."""
+
+    p10_total_paise: int
+    p50_total_paise: int
+    p90_total_paise: int
+    overrun_probability: float | None = Field(
+        description="Share of simulations ending above the budget; null without a budget"
+    )
+    runway: RunwayRange | None = Field(description="Null without a budget")
+    fan: list[FanPoint] = Field(description="One point per remaining day, today first")
+    simulations: int
+    coverage: float | None = Field(
+        description="How often such a range contained the real total in this user's backtest"
+    )
+    note: str
 
 
 class ForecastOut(OutModel):
@@ -84,5 +122,9 @@ class ForecastOut(OutModel):
     daily: list[ForecastDay] = Field(
         description="Forecast variable spend per remaining day; today = what is left of "
         "today's forecast"
+    )
+    range: ForecastRange | None = Field(
+        description="P10/P50/P90, overrun probability and runway; null at tier 0 (allowed "
+        "only when meta.allowed_badges contains 'range')"
     )
     disclaimer: str = DISCLAIMER

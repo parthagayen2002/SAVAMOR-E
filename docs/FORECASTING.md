@@ -110,7 +110,7 @@ Code: `backend/app/domain/forecast/` (`series.py`, `models.py`, `backtest.py`, `
 | SARIMA in the backtest | The (p,q,P,Q) grid search runs at the first origin and every 7th origin after it. Between searches, the last chosen order is refitted on that origin's own training window. | The full grid at all 30 origins costs about 9 s. Every fit still sees only data before its origin, and the leakage test covers SARIMA too. |
 | Cache | Keyed by SHA-256 of (backtest version, tier, first date, every daily value). Only the latest run per user is kept. The demo wipe deletes it. | Today is excluded from the series, so spending today never invalidates the cache. Yesterday joining the series (once a day) or a back-dated edit does. |
 | Projection | `spent so far (all kinds, today included) + unpaid bills (overdue included) + max(0, today's forecast − variable spent today) + forecast for each later day of the cycle`. | Spells out how a part-spent today is handled. |
-| Coverage (P10–P90) | Added in 3B together with the bootstrap. | — |
+| Coverage (P10–P90) | Measured in every backtest (`montecarlo.interval_hit`, seeded by the origin) and shown per model on the leaderboard. Result: 68–73% (EVALUATION.md). | — |
 | Synthetic personas | The two profiles built in Phase 2: `student`, `young_professional`. | The third persona was not built; it can be added later. |
 
 **A property of the metric worth knowing.** Over a horizon that is a whole number of weeks (7 or 14 days):
@@ -118,3 +118,17 @@ Code: `backend/app/domain/forecast/` (`series.py`, `models.py`, `backtest.py`, `
 - "Weekday average" predicts exactly the same total as the 28-day average.
 
 Their daily shapes differ, but their totals, and therefore their cumulative MAE, are identical. So the leaderboard shows them tied. Ties are broken by fewer parameters, then by name. Weekday-aware models only change the total when the days left in a cycle are not a whole number of weeks.
+
+
+## Implementation notes (Phase 3B, as built)
+
+Code: `backend/app/domain/forecast/montecarlo.py`; `CycleOutlook` in `app/services/forecasting.py` (shared with the Phase 4 simulator).
+
+| Topic | As built | Why it differs from §4.6 (if it does) |
+|---|---|---|
+| Where it appears | `range` in `GET /forecast/current`: P10/P50/P90 of the cycle total, a fan point per remaining day, `overrun_probability`, `runway` (early = P10, median, late = P90 crossing date), `coverage`, `note`. `null` at tier 0. | — |
+| Badges | `range` from tier 1, plus `overrun_probability` when a budget is set. Never at tier 0. | — |
+| Today | Each path's today = max(0, draw − variable already spent today), the same rule as the point forecast. | Spells it out. |
+| Runway quantiles | `inverted_cdf` on the first-crossing day, with "never" sorted after the last day, so a quantile is either a real day or `null` (does not go over). | Interpolating between a day and "never" is meaningless. |
+| Low coverage | Kept single-day draws; 7-day blocks were measured and were worse (D18). The user's own coverage is shown with every range. | §4.6 step 7 planned blocks below 70%. |
+| Version | Backtest version `3b.1` (coverage added), so cached runs are recomputed once. | — |

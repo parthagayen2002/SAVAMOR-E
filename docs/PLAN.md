@@ -37,6 +37,7 @@
 | D14 | Swipe-to-delete commits the delete at once, and **Undo** calls `POST /expenses/{id}/restore`. Soft delete makes the undo exact, and nothing is lost if the app closes during the toast. |
 | D15 | API types are generated from the backend's OpenAPI schema (`npm run gen:api`). Response models use `OutModel`, so fields with defaults are typed as always present. |
 | D17 | Cartoon redesign (user's choice from five mockups): **Mint Pop** light theme is the default and **Night Toon** is the dark option (Settings: Light/Dark/System). The look is thick outlines, hard boxShadow "sticker" shadows, the Fredoka font (one file per weight via a `Text` wrapper), and outlined pastel picture tiles. This replaces D16's palette, and contrast is still enforced by tests. Changes the original "dark by default" requirement at the user's request. |
+| D18 | Phase 3B ranges use the **stratified single-day bootstrap**, not the 7-day block bootstrap that FORECASTING §4.6 planned for low coverage. Measured on 100 synthetic users, blocks covered fewer real totals (56–71% vs 68–73%). Coverage is below the 80% target either way, so every range shows the user's own measured coverage, and EVALUATION.md reports it. |
 | D16 | "Midnight Mint" theme (Phase 2 review): midnight-navy surfaces, mint accent, `accent-soft`, `info` and a 6-colour chart palette in `mobile/src/theme/tokens.ts`. A unit test enforces WCAG contrast. Home order: header + Demo badge → Safe to Spend hero → runway warning (plus overdue bills) → budget bar by category → 3 stat tiles → recent expenses. Upcoming bills and goal details moved to their screens, reached from the tiles. |
 | D11 | Demo data: every generated row has `is_synthetic = true` (expenses, bills, income, goals, budget plans). The app shows a "Demo data" badge, and `DELETE /demo/data` wipes it. The unused `users.is_demo` column was dropped. |
 
@@ -299,7 +300,7 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
   - [x] Review fixes: tsc under TypeScript 6 (`db60046`); Midnight Mint theme and Home restyle, 73 jest tests (`04adb08`); 60-second demo script in VIVA_NOTES
 - [ ] 3 Intelligence
   - [x] **3A Tiers, models, rolling backtest, leaderboard API:** `GET /forecast/current`, `GET /forecast/leaderboard`, `backtest_runs` cache (migration 0003), `evaluate-forecasts` CLI and `docs/EVALUATION.md`
-  - [ ] 3B Bootstrap P10/P50/P90, overrun probability, runway date (and coverage on the leaderboard)
+  - [x] **3B Bootstrap P10/P50/P90, overrun probability, runway date, coverage on the leaderboard:** `range` in `GET /forecast/current`, `coverage` per model; measured P10–P90 coverage 68–73% (target 80%, see EVALUATION.md); 257 backend tests, 98% coverage
   - [ ] 3C Explainable insights with source transactions ("Why?") and anomaly detection
   - [ ] 3D Insights screen: fan chart, leaderboard, Why? sheet
 - [ ] 4 Purchase simulator

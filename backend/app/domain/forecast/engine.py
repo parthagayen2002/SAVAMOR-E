@@ -26,6 +26,7 @@ class ScoreSummary:
     daily_mae: float | None
     bias: float | None
     failures: int
+    coverage: float | None = None  # P10–P90 coverage in the backtest (added in 3B)
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,8 @@ class BacktestSummary:
             selected=r.selected,
             reason=r.reason,
             scores=tuple(
-                ScoreSummary(s.name, s.cum_mae, s.daily_mae, s.bias, s.failures) for s in r.scores
+                ScoreSummary(s.name, s.cum_mae, s.daily_mae, s.bias, s.failures, s.coverage)
+                for s in r.scores
             ),
             computed_at=computed_at,
         )
@@ -96,14 +98,20 @@ def label_for(tier: int, history_days: int, summary: BacktestSummary | None) -> 
     return f"Forecast · best of {ranked} models"
 
 
-def allowed_badges(tier: int, summary: BacktestSummary | None) -> list[str]:
-    """What the app may show next to the number. Phase 3B adds "range" and
-    "overrun_probability" for tiers 1–2."""
+def allowed_badges(
+    tier: int, summary: BacktestSummary | None, has_budget: bool = False
+) -> list[str]:
+    """What the app may show next to the number. A range (and, with a budget, an overrun
+    probability) only from tier 1: a run-rate on under two weeks has no honest spread."""
     if tier == 0:
         return ["rough_estimate"]
-    badges = ["forecast", "leaderboard"]
+    badges = ["forecast"]
     if summary is not None and summary.reliable:
-        badges.insert(1, "backtested")
+        badges.append("backtested")
+    badges.append("range")
+    if has_budget:
+        badges.append("overrun_probability")
+    badges.append("leaderboard")
     return badges
 
 

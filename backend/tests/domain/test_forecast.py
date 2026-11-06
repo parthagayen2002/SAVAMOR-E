@@ -234,7 +234,15 @@ def test_labels_badges_and_notes():
 
     s2 = summary_for(weekly_series(90), 2)
     assert label_for(2, 90, s2) == "Forecast · best of 9 models"
-    assert allowed_badges(2, s2) == ["forecast", "backtested", "leaderboard"]
+    assert allowed_badges(2, s2) == ["forecast", "backtested", "range", "leaderboard"]
+    assert allowed_badges(2, s2, has_budget=True) == [
+        "forecast",
+        "backtested",
+        "range",
+        "overrun_probability",
+        "leaderboard",
+    ]
+    assert allowed_badges(0, None, has_budget=True) == ["rough_estimate"]  # never at tier 0
 
     s1 = summary_for(weekly_series(30), 1)
     assert label_for(1, 30, s1) == f"Forecast · {MODELS[s1.selected].display_name}"

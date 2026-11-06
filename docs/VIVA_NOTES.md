@@ -404,3 +404,26 @@ If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becom
 - **Why emoji, not logos?** Company logos are trademarks. Emoji need no image files, look the same on every phone and on the web, and are instantly recognisable.
 - **Q:** *Doesn't animation hurt accessibility?*
   **A:** Every animation follows the phone's "Reduce motion" setting: the number appears at once and nothing slides or bobs. Screen readers ignore the pictures and read the text instead.
+
+## Phase 3B — Range and probability
+
+### 44. The range, the overrun chance and the runway date (Monte Carlo)
+- **What:** instead of one number, the forecast now says "most likely ₹41,100, low case ₹36,500, high case ₹47,600, about a 20% chance of going over budget, and if it happens, the earliest likely day is 26 Nov".
+- **How:** the app replays the rest of the month 1,000 times.
+  - Each future day copies a random real day from the user's last 8 weeks, with weekend days copied only from weekends.
+  - Every replay is then scaled so that, on average, they agree with the chosen model's forecast. The model picks the centre, the user's own history gives the spread.
+  - Spent so far and unpaid bills are added on their dates.
+  - The low/middle/high case is the 10th/50th/90th percentile of the 1,000 totals. The overrun chance is the share of replays that end over budget. The runway date is the day the replays cross the budget.
+- **Why:** a single number pretends to be certain. A range and a probability are honest about how noisy personal spending is.
+- **Seeded:** the random numbers come from (user, today's date), so the numbers don't jump on every refresh, and the simulator (Phase 4) can reuse the exact same replays.
+- **Q:** *Why not just show the model's confidence interval?*
+  **A:** Only some of the nine models have one (SARIMA, smoothing), and they assume normal errors. Spending is never negative and has many ₹0 days. Resampling real days works the same for every model and keeps that shape.
+
+### 45. Checking the range honestly (coverage)
+- **What:** coverage asks: "when we said 8 in 10 outcomes fall in this range, did the real total land inside 8 times in 10?"
+- **How:** inside the same rolling backtest, at every past origin the range is rebuilt from data *before* that origin only, and compared with what really happened. It is shown per model on the leaderboard.
+- **Result:** 68–73% on the synthetic users, below the 80% target. The ranges are a bit too narrow, because the replays capture day-to-day noise but not the chance that the centre itself is off.
+- **What we did about it:** the plan was a 7-day block bootstrap. It was measured and made things *worse* on short histories (56–60%), so it was not adopted. Instead each user sees their own measured coverage next to the range: "ranges like this held the real total 73% of the time".
+- **Q:** *Isn't it bad that you missed your target?*
+  **A:** Missing it and saying so is the point. The number is measured, reproducible and shown to the user. A model that claims 80% without checking is worse. The likely fix (widening by the model's own past errors) is written down as the next step.
+
