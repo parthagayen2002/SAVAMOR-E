@@ -2,6 +2,7 @@
 
 from app.models.budget import BudgetPlan, CategoryBudget
 from app.models.category import Category
+from app.models.device import Device
 from app.models.enums import ExpenseKind, ExpenseSource, Frequency
 from app.models.expense import Expense, Tag, expense_tags
 from app.models.forecast import BacktestRun
@@ -19,6 +20,7 @@ __all__ = [
     "BudgetPlan",
     "Category",
     "CategoryBudget",
+    "Device",
     "Expense",
     "ExpenseKind",
     "ExpenseSource",

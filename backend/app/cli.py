@@ -57,7 +57,27 @@ def _parser() -> argparse.ArgumentParser:
     an.add_argument("--seed", type=int, default=2000, help="seed of the first user")
     an.add_argument("--now", default="2026-11-04T06:30:00+00:00", help="fixed 'now' (ISO)")
     an.add_argument("--out", help="write markdown here instead of stdout")
+
+    sub.add_parser(
+        "send-morning-push",
+        help="send the generic morning push to phones due this hour (run hourly)",
+    )
     return parser
+
+
+def _send_morning_push(settings: Settings, client=None) -> int:
+    import httpx
+
+    from app.services import push
+
+    engine = make_engine(settings.database_url)
+    try:
+        with make_session_factory(engine)() as db, client or httpx.Client() as http:
+            result = push.send_morning(db, SystemClock().now(), http)
+        print("Morning push:", asdict(result))
+    finally:
+        engine.dispose()
+    return 0
 
 
 def _evaluate(args) -> int:
@@ -85,6 +105,8 @@ def main(argv: list[str] | None = None, settings: Settings | None = None) -> int
     if args.command in ("evaluate-forecasts", "evaluate-anomalies"):
         return _evaluate(args)
     settings = settings or Settings()
+    if args.command == "send-morning-push":
+        return _send_morning_push(settings)
     engine = make_engine(settings.database_url)
     now = SystemClock().now()
     try:

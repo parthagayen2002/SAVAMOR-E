@@ -12,6 +12,7 @@ from app.api.routers import (
     forecast,
     imports,
     insights,
+    notify,
     recurring,
     simulator,
     wishlist,
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         simulator,
         wishlist,
         commitments,
+        notify,
         demo,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
