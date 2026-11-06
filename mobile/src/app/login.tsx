@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { BrandHeader, DeveloperCredit } from '@/components/brand';
 import { ServerAddress } from '@/components/ServerAddress';
 import { Button, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
@@ -35,10 +36,10 @@ export default function LoginScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerClassName="flex-grow justify-end px-6 pb-6" keyboardShouldPersistTaps="handled">
-          <View className="mb-10">
-            <Text className="text-4xl font-bold text-ink">SpendAhead</Text>
-            <Text className="mt-2 text-base text-muted">Know what you can spend today — and why.</Text>
+        <ScrollView contentContainerClassName="flex-grow justify-center px-6 pb-6" keyboardShouldPersistTaps="handled">
+          <View className="mb-8 mt-6">
+            <BrandHeader />
+            <Text className="mt-3 text-center text-sm text-muted">Know what you can spend today — and why.</Text>
           </View>
           <TextField
             label="Email"
@@ -70,6 +71,7 @@ export default function LoginScreen() {
             <Button title="Create an account" variant="ghost" className="mt-2" />
           </Link>
           <ServerAddress />
+          <DeveloperCredit withInstagram />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -20,6 +20,7 @@ import { greeting } from '@/lib/dates';
 import { formatINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/components/Text';
+import { APP_NAME } from '@/constants/brand';
 
 export default function HomeScreen() {
   const { user, isNewUser, markOnboarded } = useAuth();
@@ -56,7 +57,7 @@ function HomeBody({ d }: { d: Home }) {
         <EmptyState
           icon={<Sparkles color={colors.accent} size={26} />}
           title="Set your monthly budget"
-          body="Tell SpendAhead how much you plan to spend each month and it will work out a safe amount for every day."
+          body={`Tell ${APP_NAME} how much you plan to spend each month and it will work out a safe amount for every day.`}
           action={{ label: 'Set up budget', onPress: () => router.push('/onboarding') }}
         />
       </Card>

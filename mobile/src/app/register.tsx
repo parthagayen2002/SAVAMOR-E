@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { BrandHeader, DeveloperCredit } from '@/components/brand';
 import { ServerAddress } from '@/components/ServerAddress';
 import { Button, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
@@ -48,9 +49,12 @@ export default function RegisterScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerClassName="flex-grow justify-end px-6 pb-6" keyboardShouldPersistTaps="handled">
-          <View className="mb-8">
-            <Text className="text-3xl font-bold text-ink">Create your account</Text>
+        <ScrollView contentContainerClassName="flex-grow justify-center px-6 pb-6" keyboardShouldPersistTaps="handled">
+          <View className="mb-6 mt-6">
+            <BrandHeader logoSize={64} wordmarkSize={34} />
+          </View>
+          <View className="mb-6">
+            <Text className="text-2xl font-bold text-ink">Create your account</Text>
             <Text className="mt-2 text-base text-muted">Takes a minute. Your data stays private to you.</Text>
           </View>
           <TextField label="Name (optional)" value={name} onChangeText={setName} autoComplete="name" />
@@ -79,6 +83,7 @@ export default function RegisterScreen() {
           <Button title="Create account" loading={busy} onPress={submit} />
           <Button title="I already have an account" variant="ghost" className="mt-2" onPress={() => (router.canGoBack() ? router.back() : router.replace('/login'))} />
           <ServerAddress />
+          <DeveloperCredit withInstagram />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

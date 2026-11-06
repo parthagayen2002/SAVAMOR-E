@@ -41,7 +41,7 @@ export const palettes: Record<Scheme, Record<TokenName, string>> = {
     line: '230 220 203', //     #E6DCCB soft dividers inside cards
     outline: '30 27 46', //     #1E1B2E cartoon outlines + shadows
     ink: '30 27 46', //         #1E1B2E
-    muted: '86 81 106', //      #56516A
+    muted: '91 86 112', //      #5B5670 muted ink
     faint: '128 122 146', //    #807A92
     accent: '4 122 90', //      #047A5A readable mint
     mint: '79 227 180', //      #4FE3B4 bright mint fill

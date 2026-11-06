@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { makeQueryClient } from '@/api/queries';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { BrandSplash } from '@/components/brand';
 import { ToastProvider } from '@/components/ui/Toast';
 import { FONT_FILES } from '@/theme/fonts';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -43,12 +44,14 @@ function RootNavigator() {
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const fontsReady = fontsLoaded || fontError !== null;
 
+  // The native splash stays up until the font is ready; then the branded splash (logo, wordmark,
+  // tagline) shows while the saved session is restored.
   useEffect(() => {
-    if (status !== 'loading' && fontsReady) SplashScreen.hideAsync();
-  }, [status, fontsReady]);
+    if (fontsReady) SplashScreen.hideAsync();
+  }, [fontsReady]);
 
-  // Splash stays visible while the session is restored and the font loads.
-  if (status === 'loading' || !fontsReady) return null;
+  if (!fontsReady) return null;
+  if (status === 'loading') return <BrandSplash />;
 
   const signedIn = status === 'signedIn';
   return (

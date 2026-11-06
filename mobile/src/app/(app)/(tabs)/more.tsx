@@ -1,8 +1,9 @@
 import { router, type Href } from 'expo-router';
-import { ChartLine, ChevronRight, PiggyBank, Repeat, Settings, Sparkles, Target, Wallet } from 'lucide-react-native';
+import { ChartLine, ChevronRight, Info, PiggyBank, Repeat, Settings, Sparkles, Target, Wallet } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
+import { APP_NAME } from '@/constants/brand';
 import { Badge, Card, ListRow } from '@/components/ui/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -40,6 +41,9 @@ export default function MoreScreen() {
           onPress={go('/insights')}
         />
         <ListRow title="Wishlist (cooling-off)" subtitle="Coming in Phase 5B" left={icon(Target)} right={<Badge label="Soon" />} disabled />
+      </Card>
+      <Card className="mt-4 py-1">
+        <ListRow title={`About ${APP_NAME}`} subtitle="Version, credits and contact" left={icon(Info)} right={chevron} onPress={go('/about')} />
       </Card>
     </Screen>
   );

@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+import { APP_NAME } from '@/constants/brand';
 import { FONT } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -27,6 +28,7 @@ export default function AppLayout() {
       <Stack.Screen name="settings" options={{ ...header, title: 'Settings' }} />
       <Stack.Screen name="import/index" options={{ ...header, title: 'Import' }} />
       <Stack.Screen name="import/[id]" options={{ ...header, title: 'Review import' }} />
+      <Stack.Screen name="about" options={{ ...header, title: `About ${APP_NAME}` }} />
     </Stack>
   );
 }

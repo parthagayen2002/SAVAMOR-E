@@ -110,7 +110,7 @@ export function Button({
       {...handlers}
       style={raised ? (pressed ? shadow.pressed : shadow.small) : null}>
       {loading ? <ActivityIndicator color={variant === 'secondary' ? colors.ink : colors['on-accent']} /> : icon}
-      <Text className={`text-base font-bold ${buttonText[variant]}`}>{title}</Text>
+      <Text className={`shrink text-center text-base font-bold ${buttonText[variant]}`}>{title}</Text>
     </PressableScale>
   );
 }

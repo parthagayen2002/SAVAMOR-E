@@ -1,4 +1,4 @@
-# SpendAhead — Evaluation (Phases 3A–3C)
+# Savamore — Evaluation (Phases 3A–3C)
 
 Evidence behind the forecasting claims ([FORECASTING.md](FORECASTING.md) §4.8). Every number on this page comes from the command below and can be reproduced exactly.
 

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/endpoints';
 import { useCategories, useInvalidateAll } from '@/api/queries';
+import { BrandHeader, DeveloperCredit } from '@/components/brand';
 import { DayPicker } from '@/components/DayPicker';
 import { Button, Card, Chip, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
@@ -15,6 +16,7 @@ import { formatINR, parseRupees } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
 import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/Text';
+import { APP_NAME } from '@/constants/brand';
 
 const PRESETS = [
   { name: 'Rent', amount: '', day: 5 },
@@ -33,6 +35,7 @@ export default function OnboardingScreen() {
   const invalidateAll = useInvalidateAll();
   const { colors } = useTheme();
   const categories = useCategories();
+  const [welcome, setWelcome] = useState(true);
   const [step, setStep] = useState(0);
   const [budget, setBudget] = useState('');
   const [cycleDay, setCycleDay] = useState(1);
@@ -104,6 +107,26 @@ export default function OnboardingScreen() {
     }
   };
 
+  if (welcome) {
+    return (
+      <SafeAreaView className="flex-1 bg-bg">
+        <ScrollView contentContainerClassName="flex-grow justify-center px-6 pb-6 pt-10">
+          <BrandHeader logoSize={96} wordmarkSize={44} />
+          <Card className="mt-10">
+            <Text className="text-lg font-bold text-ink">Welcome! 👋</Text>
+            <Text className="mt-2 text-[15px] leading-6 text-muted">
+              Tell {APP_NAME} your monthly spending budget, when your month starts, and any regular bills. It then
+              works out a safe amount to spend each day, and shows you why.
+            </Text>
+            <Text className="mt-2 text-[15px] leading-6 text-muted">Takes about a minute. You can change it all later.</Text>
+          </Card>
+          <Button title="Let's set up" className="mt-6" onPress={() => setWelcome(false)} />
+          <DeveloperCredit />
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -147,7 +170,7 @@ export default function OnboardingScreen() {
 
           {step === 3 && (
             <>
-              <Title text="Regular bills (optional)" sub="Rent, hostel fee, subscriptions. SpendAhead keeps this money aside before telling you what's safe to spend." />
+              <Title text="Regular bills (optional)" sub={`Rent, hostel fee, subscriptions. ${APP_NAME} keeps this money aside before telling you what's safe to spend.`} />
               <View className="mb-3 flex-row flex-wrap gap-2">
                 {PRESETS.map((p) => (
                   <Chip key={p.name} label={p.name} onPress={() => setDraft({ name: p.name, amount: p.amount, day: p.day })} />

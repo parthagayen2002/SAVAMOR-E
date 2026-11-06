@@ -8,6 +8,7 @@ import { Text } from '@/components/Text';
 import { Button, Card, ListRow, SectionTitle, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
+import { APP_NAME } from '@/constants/brand';
 import { batchTitle } from '@/features/imports/present';
 import { formatShortDate, toISODate } from '@/lib/dates';
 import { pickTextFile } from '@/lib/pickFile';
@@ -59,7 +60,7 @@ export default function ImportScreen() {
             onPress={() => review({ sms })}
           />
           <Text className="mt-2 text-xs leading-4 text-faint">
-            🔒 SpendAhead never reads your SMS inbox. Only what you paste is read, and nothing is saved until you
+            🔒 {APP_NAME} never reads your SMS inbox. Only what you paste is read, and nothing is saved until you
             confirm.
           </Text>
         </Card>

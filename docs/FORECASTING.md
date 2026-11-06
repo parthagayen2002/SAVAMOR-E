@@ -1,4 +1,4 @@
-# SpendAhead — Forecasting Design (approved, D2 + D4)
+# Savamore — Forecasting Design (approved, D2 + D4)
 
 Extracted from plan v1 §4. Under D1, "Spendable" now means the **spending budget** itself; savings goals are separate.
 

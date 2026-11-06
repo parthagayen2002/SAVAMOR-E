@@ -1,5 +1,5 @@
 /**
- * HTTP client for the SpendAhead API.
+ * HTTP client for the Savamore API.
  *
  * - Base URL: user override (Settings) → EXPO_PUBLIC_API_URL → http://localhost:8000.
  * - Access token lives in memory only; the refresh token lives in expo-secure-store.

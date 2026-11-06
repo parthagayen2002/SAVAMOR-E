@@ -27,7 +27,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     settings.validate_for_runtime()
 
     app = FastAPI(
-        title="SpendAhead API",
+        title="Savamore API",
         version="0.1.0",
         description="Explainable, predictive personal finance assistant. Amounts are in paise.",
     )

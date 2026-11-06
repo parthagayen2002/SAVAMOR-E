@@ -1,4 +1,4 @@
-# SpendAhead API
+# Savamore API
 
 FastAPI + SQLAlchemy 2 + Alembic. It uses SQLite in development, and the migrations are ready for PostgreSQL.
 

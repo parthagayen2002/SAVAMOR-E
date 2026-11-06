@@ -1,4 +1,4 @@
-# SpendAhead — mobile app
+# Savamore — mobile app
 
 Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router · NativeWind 4 · victory-native · TanStack Query.
 The app uses a cartoon theme: **Mint Pop** (light, the default) and **Night Toon** (dark). Tokens live in `src/theme/tokens.ts`, and the font is Fredoka (`@expo-google-fonts/fredoka`). The theme is light by default; Dark and System are available in Settings.
@@ -70,7 +70,7 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
 
 ## What to try (manual test script)
 
-1. **Register.** Onboarding opens. Pick **Professional** demo data, or set a budget, cycle day, income and bills.
+1. **Register.** The login screen shows the Savamore logo, tagline, "Developed by PPG" and an Instagram pill (tap it: Instagram or the browser opens). After registering, a welcome screen appears; tap **Let's set up**, then pick **Professional** demo data, or set a budget, cycle day, income and bills.
 2. **Home** (top to bottom).
    - Header with the **Demo data** badge.
    - The mint hero is *Safe to spend today*, with "₹X left today" under it. Tap **Why this amount?** to see the sum behind it.
@@ -102,6 +102,7 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
    - **Budget & limits:** set a limit and watch Home's bars change.
    - **Savings goals:** add a goal.
    - **Settings:** switch to the dark theme, remove demo data, sign out.
+   - **About Savamore:** logo, version, credit; **Message me on Instagram** opens @p.p.g07.
 
 ## Troubleshooting
 

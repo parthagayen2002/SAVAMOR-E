@@ -269,7 +269,7 @@ def test_csv_export(alice):
     r = alice.get("/expenses/export.csv", params={"from": "2026-11-01"})
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/csv")
-    assert 'filename="spendahead-expenses-20261104.csv"' in r.headers["content-disposition"]
+    assert 'filename="savamore-expenses-20261104.csv"' in r.headers["content-disposition"]
     text = r.content.decode("utf-8")
     assert text.startswith("﻿")
     rows = list(csv.reader(io.StringIO(text.lstrip("﻿"))))

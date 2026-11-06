@@ -59,7 +59,7 @@ def export_expenses(user: CurrentUser, db: DB, f: Filters, now: Now):
     return Response(
         content=body,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="spendahead-expenses-{stamp}.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="savamore-expenses-{stamp}.csv"'},
     )
 
 

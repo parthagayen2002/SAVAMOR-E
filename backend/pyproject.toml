@@ -1,7 +1,7 @@
 [project]
 name = "spendahead-backend"
 version = "0.1.0"
-description = "SpendAhead API — explainable, predictive personal finance assistant"
+description = "Savamore API — explainable, predictive personal finance assistant"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

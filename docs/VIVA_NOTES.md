@@ -1,4 +1,4 @@
-# SpendAhead — Viva Notes
+# Savamore — Viva Notes
 
 Plain-language notes for the project viva, updated at the end of every phase.
 
@@ -537,3 +537,19 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 - **Q:** *Why keep the imported rows in the database at all?*
   **A:** To resume a half-finished review, and to spot duplicates across imports by bank reference.
 
+## Branding — Savamore
+
+### 55. The name and the tagline
+- **What:** the app is called **Savamore**, with the tagline **"Spend smart. Save more."** It appears under the logo on the login and register screens, the welcome screen and the loading screen.
+- **Meaning:** spending smartly *today* (knowing your safe-to-spend amount, testing a purchase in the Simulator, catching unusual spending) is what leaves *more* to save at the end of the month. The name says the same thing: "save more".
+- **The logo:** a coin with a plus sign and a sprout growing from it: money that grows when you spend with care.
+- **How it's built:** every brand string (name, tagline, developer, Instagram handle and link) lives in one file, `mobile/src/constants/brand.ts`, so a change is one edit. Internal names such as the `SPENDAHEAD_*` settings were kept on purpose so existing setups keep working (D22).
+- **Q:** *Doesn't "Save more" promise a result?*
+  **A:** No. It's an encouragement, not a guarantee. The app never promises savings or predictions; it shows ranges and chances and explains them.
+
+### 56. Contacting the developer
+- **What:** **More → About Savamore** shows the logo, the version, "Developed by PPG", and a **Message me on Instagram · @p.p.g07** button. Login and register also show a small Instagram pill.
+- **How:** the button opens `https://instagram.com/p.p.g07`. Android hands that link to the Instagram app if it's installed, otherwise to the browser. If nothing can open it, a message says "Couldn't open Instagram".
+- **Why Instagram only:** it's where students already are, and it means no email address or contact form to store, so no extra personal data is collected.
+- **Q:** *Does the app send any data to Instagram?*
+  **A:** No. It only opens a link. Nothing about your spending leaves the app.

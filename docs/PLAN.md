@@ -1,4 +1,4 @@
-# SpendAhead — Implementation Plan (v2)
+# Savamore — Implementation Plan (v2)
 
 **Status**
 - v1 approved, with the decisions in §0.
@@ -41,6 +41,7 @@
 | D19 | Phase 3C insights are **rebuilt from live data on every request**, with stable ids (a hash of user + finding), instead of the `insights` / `insight_sources` tables in §3. Only dismissals are stored (`insight_dismissals`, migration 0004). This way an edited or deleted expense changes the insights at once, and nothing goes stale. The sources ("Why?") come back in the same response. |
 | D20 | Anomalies compare a purchase with the **same shop** (at least 5 earlier purchases) before falling back to the whole category, and need z > 3.5, **at least 3× and at least ₹100 above usual**. IsolationForest was evaluated and **not shipped**: it lost on F1 to MAD (EVALUATION.md). Only variable spending is judged; one-offs are already labelled unusual by the user. |
 | D21 | Phase 5A parsing is **rule-based and reviewed**, not machine-learned. SMS: each piece (direction, amount, date, shop, account, reference) is found separately, so one parser covers ~25 banks' formats. It is tested on a 62-message real-format corpus. Typed shorthand is stateless (drafts → `POST /expenses/bulk`). SMS and CSV go through a stored review (`import_batches`/`import_rows`) with duplicate flags. Confirmed shop → category choices are learnt (`merchant_rules`) and beat keyword guesses. CSV is sent as text in JSON (no multipart dependency). |
+| D22 | **Renamed to Savamore** (tagline "Spend smart. Save more.", credit "Developed by PPG", contact via Instagram @p.p.g07). Every user-facing name and brand string comes from `mobile/src/constants/brand.ts`; the home-screen name is `expo.name` in app.json. Internal identifiers are deliberately unchanged so nothing breaks: the `SPENDAHEAD_*` environment variables (your existing `.env` and JWT secret keep working), the `spendahead.db` file, the Python/npm package names, and the app's slug, URL scheme and Android package id. |
 | D16 | "Midnight Mint" theme (Phase 2 review): midnight-navy surfaces, mint accent, `accent-soft`, `info` and a 6-colour chart palette in `mobile/src/theme/tokens.ts`. A unit test enforces WCAG contrast. Home order: header + Demo badge → Safe to Spend hero → runway warning (plus overdue bills) → budget bar by category → 3 stat tiles → recent expenses. Upcoming bills and goal details moved to their screens, reached from the tiles. |
 | D11 | Demo data: every generated row has `is_synthetic = true` (expenses, bills, income, goals, budget plans). The app shows a "Demo data" badge, and `DELETE /demo/data` wipes it. The unused `users.is_demo` column was dropped. |
 
@@ -313,6 +314,7 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
   - [x] **5A Typed shorthand + SMS/CSV import:**
     - **API:** `POST /parse/natural`, `/imports/sms|csv`, review (`PATCH` rows), confirm. Duplicates are flagged; shop → category choices are learnt. The **SMS corpus has 62 real-format messages from ~25 banks, cards and wallets, all read correctly** (exit criterion ≥ 50). 392 backend tests, 98% coverage (`3642ac6`).
     - **App:** Quick Add "Type it" with editable drafts, More → Import (paste SMS / pick CSV) → review → import. 142 jest tests; tsc and lint clean; the Android bundle builds; checked in headless Chrome.
+  - [x] **Branding (D22):** renamed to Savamore. Logo (coin with a sprout) + wordmark + tagline on Login, Register, the new onboarding welcome screen and a branded loading screen. "Developed by PPG" + Instagram pill on Login/Register; More → About Savamore (version, credit, "Message me on Instagram"). 144 jest tests; tsc and lint clean; Android bundle builds; checked in headless Chrome at 360 px (no errors, Instagram link opens).
   - [ ] 5B Wishlist (48 h cooling-off), "Add to wishlist instead", bill and wishlist reminders
   - [ ] 5C Spending heatmap
   - [ ] 5D Biometric lock, morning push (development build), optional AI rephrasing

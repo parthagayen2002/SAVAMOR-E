@@ -1,4 +1,4 @@
-# SpendAhead
+# Savamore
 
 An explainable, predictive personal finance assistant for Indian students and young professionals.
 
