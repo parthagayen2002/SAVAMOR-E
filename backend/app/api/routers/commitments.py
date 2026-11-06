@@ -9,7 +9,7 @@ from app.schemas.commitments import (
     CommitmentsOut,
     EntryIn,
     EntryOut,
-    SavingsOut,
+    SavingsOverviewOut,
     SavingsPlanCreate,
     SavingsPlanOut,
     SavingsPlanPatch,
@@ -26,7 +26,7 @@ def overview(user: CurrentUser, db: DB, now: Now):
     return commitments.overview(db, user, now)
 
 
-@router.get("/savings-plans", response_model=SavingsOut)
+@router.get("/savings-plans", response_model=SavingsOverviewOut)
 def list_plans(user: CurrentUser, db: DB, now: Now):
     """Every plan with money put in (this cycle, this financial year, in total), this cycle's
     regular due dates and the value you typed, if any."""

@@ -138,7 +138,7 @@ class SavingsTotals(OutModel):
     cover_paise: int
 
 
-class SavingsOut(OutModel):
+class SavingsOverviewOut(OutModel):
     plans: list[SavingsPlanOut]
     totals: SavingsTotals
     cycle_start: date

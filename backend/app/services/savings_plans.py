@@ -23,7 +23,7 @@ from app.schemas.commitments import (
     DueOut,
     EntryIn,
     EntryOut,
-    SavingsOut,
+    SavingsOverviewOut,
     SavingsPlanCreate,
     SavingsPlanOut,
     SavingsPlanPatch,
@@ -136,12 +136,12 @@ def monthly_total(db: Session, user: User) -> int:
     return sum(_monthly(p) for p in _plans(db, user))
 
 
-def overview(db: Session, user: User, now: datetime) -> SavingsOut:
+def overview(db: Session, user: User, now: datetime) -> SavingsOverviewOut:
     today = _today(user, now)
     cycle = cycle_for(today, user.cycle_start_day)
     plans = [plan_out(p, today, cycle) for p in _plans(db, user)]
     valued = [p for p in plans if p.current_value_paise is not None]
-    return SavingsOut(
+    return SavingsOverviewOut(
         plans=plans,
         totals=SavingsTotals(
             this_cycle_paise=sum(p.this_cycle_paise for p in plans),
