@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -59,16 +60,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             </Text>
             <Text className="flex-1 text-[15px] font-semibold text-ink">{toast.message}</Text>
             {toast.actionLabel && toast.onAction && (
-              <Pressable
+              <PressableScale scaleTo={0.85} haptic
                 hitSlop={12}
                 accessibilityRole="button"
                 onPress={() => {
                   toast.onAction?.();
                   setToast(null);
                 }}
-                className="ml-3 min-h-[40px] justify-center px-2">
-                <Text className="font-bold text-accent">{toast.actionLabel}</Text>
-              </Pressable>
+                className="ml-3 min-h-[40px] justify-center rounded-full border-2 border-outline bg-sun px-3">
+                <Text className="font-bold text-on-accent">{toast.actionLabel}</Text>
+              </PressableScale>
             )}
           </View>
         </Animated.View>

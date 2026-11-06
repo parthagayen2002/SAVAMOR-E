@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Repeat, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { api } from '@/api/endpoints';
 import { keys, useBills, useCategories } from '@/api/queries';
@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import { ordinal } from '@/lib/dates';
 import { formatINR, parseRupees } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/Text';
 
 export default function BillsScreen() {
@@ -107,14 +108,14 @@ export default function BillsScreen() {
                 {formatINR(b.amount_paise)} · {b.frequency === 'monthly' ? `every month on the ${ordinal(b.due_day)}` : b.frequency}
               </Text>
             </View>
-            <Pressable
+            <PressableScale scaleTo={0.8}
               onPress={() => remove(b.id, b.name)}
               hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${b.name}`}
               className="h-11 w-11 items-center justify-center">
               <Trash2 size={20} color={colors.muted} />
-            </Pressable>
+            </PressableScale>
           </Card>
         ))}
         <Text className="mt-2 text-center text-sm text-faint">Mark bills as paid from the Home screen.</Text>

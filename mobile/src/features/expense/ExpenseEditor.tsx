@@ -2,13 +2,13 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import * as Haptics from 'expo-haptics';
 import { ChevronRight } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { useCategories, useDashboard } from '@/api/queries';
 import type { Category, Expense, ExpenseCreate, ExpenseKind } from '@/api/types';
 import { Art } from '@/components/Art';
-import { PressableScale } from '@/components/motion';
-import { Button, Chip, Segmented, TextField, type TextInputRef } from '@/components/ui/primitives';
+import { Pop, PressableScale, Swing } from '@/components/motion';
+import { Button, Chip, Segmented, Sticker, TextField, type TextInputRef } from '@/components/ui/primitives';
 import { addDays, formatShortDate, fromISODate, toISODate } from '@/lib/dates';
 import { paiseToInput, parseRupees } from '@/lib/money';
 import { categoryVisual } from '@/lib/visuals';
@@ -36,7 +36,7 @@ function useOrderedCategories(): Category[] {
 }
 
 export function ExpenseEditor({ mode, initial, saving, onSubmit, onDelete }: Props) {
-  const { colors, shadow } = useTheme();
+  const { colors } = useTheme();
   const categories = useOrderedCategories();
   const today = toISODate(new Date());
   const amountRef = useRef<TextInputRef>(null);
@@ -138,7 +138,7 @@ export function ExpenseEditor({ mode, initial, saving, onSubmit, onDelete }: Pro
         {categories.map((c) => {
           const selected = categoryId === c.id;
           return (
-            <PressableScale
+            <Sticker
               key={c.id}
               containerStyle={{ width: '31.5%' }}
               accessibilityRole="button"
@@ -147,30 +147,31 @@ export function ExpenseEditor({ mode, initial, saving, onSubmit, onDelete }: Pro
               onPress={() => onCategory(c.id)}
               className={`min-h-[88px] items-center justify-center gap-1.5 rounded-2xl border-3 border-outline px-1 py-2.5 ${
                 selected ? 'bg-mint' : 'bg-surface'
-              }`}
-              style={shadow.small}>
-              <Art visual={categoryVisual(c.name, c.icon)} size={40} />
+              }`}>
+              <Pop trigger={selected} only={selected} wiggle>
+                <Art visual={categoryVisual(c.name, c.icon)} size={40} />
+              </Pop>
               <Text
                 className={`text-center text-xs font-bold ${selected ? 'text-on-accent' : 'text-ink'}`}
                 numberOfLines={2}>
                 {c.name}
               </Text>
-            </PressableScale>
+            </Sticker>
           );
         })}
       </View>
 
       {mode === 'quick' && (
-        <Pressable
+        <PressableScale scaleTo={0.96}
           onPress={() => setShowDetails((v) => !v)}
           accessibilityRole="button"
           accessibilityState={{ expanded: showDetails }}
           className="mt-4 min-h-[44px] flex-row items-center gap-1">
-          <Text className="text-[15px] font-medium text-accent">{showDetails ? 'Fewer details' : 'Add details (date, note, tags)'}</Text>
-          <View style={{ transform: [{ rotate: showDetails ? '90deg' : '0deg' }] }}>
+          <Text className="text-[15px] font-bold text-accent">{showDetails ? 'Fewer details' : 'Add details (date, note, tags)'}</Text>
+          <Swing open={showDetails}>
             <ChevronRight size={16} color={colors.accent} />
-          </View>
-        </Pressable>
+          </Swing>
+        </PressableScale>
       )}
 
       {showDetails && (

@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react-native';
 import { useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -12,9 +12,9 @@ import { expenseVisual } from '@/lib/visuals';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Art } from './Art';
-import { Reveal } from './motion';
+import { PressableScale, Reveal } from './motion';
+import { Text } from './Text';
 import { Badge } from './ui/primitives';
-import { Text } from '@/components/Text';
 
 export function TransactionRow({
   expense,
@@ -40,12 +40,13 @@ export function TransactionRow({
     .join(' · ');
 
   const row = (
-    <Pressable
+    <PressableScale
+      scaleTo={0.97}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${formatINR(expense.amount_paise)}, ${details}`}
       accessibilityHint={onDelete ? 'Swipe left to delete' : undefined}
-      className="min-h-[64px] flex-row items-center gap-3 bg-bg px-4 py-2.5 active:opacity-70">
+      className="min-h-[64px] flex-row items-center gap-3 bg-bg px-4 py-2.5">
       <Art visual={expenseVisual(expense)} />
       <View className="flex-1">
         <Text className="text-base text-ink" numberOfLines={1}>
@@ -59,7 +60,7 @@ export function TransactionRow({
         </View>
       </View>
       <Text className="text-base font-semibold text-ink">{formatINR(expense.amount_paise)}</Text>
-    </Pressable>
+    </PressableScale>
   );
 
   const animate = (node: React.ReactElement) =>

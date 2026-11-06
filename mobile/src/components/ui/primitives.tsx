@@ -6,7 +6,6 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   TextInput,
   View,
   type PressableProps,
@@ -15,8 +14,10 @@ import {
 } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { Pop, PressableScale } from '@/components/motion';
 import { Text } from '@/components/Text';
 import { FONT } from '@/theme/fonts';
+import { shape } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Pressed state as plain state, so styles stay plain objects next to NativeWind classNames. */
@@ -95,19 +96,47 @@ export function Button({
   const raised = variant !== 'ghost';
   const { pressed, handlers } = usePressed(props);
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive, busy: loading }}
       disabled={inactive}
+      scaleTo={raised ? 0.97 : 0.94}
+      sink={raised ? shape.shadowSmall + 1 : 0}
+      haptic={variant === 'primary' || variant === 'danger'}
       className={`min-h-[52px] flex-row items-center justify-center gap-2 rounded-xl px-5 ${buttonClass[variant]} ${
         inactive ? 'opacity-50' : ''
-      } ${raised ? '' : 'active:opacity-60'} ${className}`}
+      } ${className}`}
       {...props}
       {...handlers}
       style={raised ? (pressed ? shadow.pressed : shadow.small) : null}>
       {loading ? <ActivityIndicator color={variant === 'secondary' ? colors.ink : colors['on-accent']} /> : icon}
       <Text className={`text-base font-bold ${buttonText[variant]}`}>{title}</Text>
-    </Pressable>
+    </PressableScale>
+  );
+}
+
+/**
+ * A tappable "sticker" (tiles, cards): shrinks and sinks into its hard shadow while pressed,
+ * then bounces back. `shadowless` keeps the motion but no resting shadow (e.g. unselected chips).
+ */
+export function Sticker({
+  className = '',
+  shadowless = false,
+  haptic = true,
+  ...props
+}: React.ComponentProps<typeof PressableScale> & { shadowless?: boolean }) {
+  const { shadow } = useTheme();
+  const { pressed, handlers } = usePressed(props);
+  return (
+    <PressableScale
+      scaleTo={0.95}
+      sink={shape.shadowSmall + 1}
+      haptic={haptic}
+      className={className}
+      {...props}
+      {...handlers}
+      style={pressed || shadowless ? shadow.pressed : shadow.small}
+    />
   );
 }
 
@@ -172,10 +201,12 @@ export function Chip({
   const { shadow } = useTheme();
   const { pressed, handlers } = usePressed({});
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      scaleTo={0.94}
+      sink={shape.shadowSmall}
       {...handlers}
       className={`min-h-[44px] flex-row items-center gap-1.5 rounded-full border-3 border-outline px-4 ${
         selected ? 'bg-mint' : 'bg-surface'
@@ -183,7 +214,7 @@ export function Chip({
       style={pressed ? shadow.pressed : selected ? shadow.small : null}>
       {icon}
       <Text className={`text-sm font-semibold ${selected ? 'text-on-accent' : 'text-ink'}`}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -239,16 +270,20 @@ export function Segmented<T extends string>({
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable
+          <PressableScale
             key={o.value}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
+            scaleTo={0.92}
+            haptic
             className={`min-h-[44px] flex-1 items-center justify-center rounded-lg ${
               active ? 'border-2 border-outline bg-mint' : ''
             }`}>
-            <Text className={`text-sm font-bold ${active ? 'text-on-accent' : 'text-muted'}`}>{o.label}</Text>
-          </Pressable>
+            <Pop trigger={active} only={active}>
+              <Text className={`text-sm font-bold ${active ? 'text-on-accent' : 'text-muted'}`}>{o.label}</Text>
+            </Pop>
+          </PressableScale>
         );
       })}
     </View>
@@ -271,11 +306,12 @@ export function ListRow({
   disabled?: boolean;
 }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole={onPress ? 'button' : undefined}
       disabled={disabled || !onPress}
       onPress={onPress}
-      className={`min-h-[60px] flex-row items-center gap-3 border-b-2 border-line px-1 py-3 active:opacity-70 ${
+      scaleTo={onPress && !disabled ? 0.97 : 1}
+      className={`min-h-[60px] flex-row items-center gap-3 border-b-2 border-line px-1 py-3 ${
         disabled ? 'opacity-50' : ''
       }`}>
       {left}
@@ -284,6 +320,6 @@ export function ListRow({
         {subtitle && <Text className="mt-0.5 text-sm text-muted">{subtitle}</Text>}
       </View>
       {right}
-    </Pressable>
+    </PressableScale>
   );
 }

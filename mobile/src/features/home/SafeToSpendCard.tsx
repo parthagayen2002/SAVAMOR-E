@@ -1,7 +1,9 @@
 import { ChevronRight, Info } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, {
+  FadeInDown,
+  FadeOutUp,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -10,10 +12,10 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { SafeToSpend } from '@/api/types';
-import { useCountUp } from '@/components/motion';
+import { PressableScale, Swing, useCountUp } from '@/components/motion';
+import { Text } from '@/components/Text';
 import { formatINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Text } from '@/components/Text';
 
 /**
  * Home hero: Safe to Spend Today (fixed for the day) plus the smaller "left today" line (D8).
@@ -22,6 +24,7 @@ import { Text } from '@/components/Text';
 export function SafeToSpendCard({ sts }: { sts: SafeToSpend }) {
   const { colors, shadow } = useTheme();
   const [open, setOpen] = useState(false);
+  const [held, setHeld] = useState(false);
   const overToday = sts.left_today_paise < 0;
   const amount = formatINR(sts.daily_allowance_paise, { decimals: 0 });
   const shown = formatINR(useCountUp(sts.daily_allowance_paise), { decimals: 0 });
@@ -62,28 +65,34 @@ export function SafeToSpendCard({ sts }: { sts: SafeToSpend }) {
         </Text>
       )}
 
-      <Pressable
+      <PressableScale
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
+        sink={3}
+        haptic
+        onPressIn={() => setHeld(true)}
+        onPressOut={() => setHeld(false)}
         className="mt-4 min-h-[44px] flex-row items-center gap-1.5 self-start rounded-full border-3 border-outline bg-surface px-4"
-        style={shadow.small}>
+        style={held ? shadow.pressed : shadow.small}>
         <Info size={15} color={colors.ink} />
         <Text className="text-sm font-bold text-ink">Why this amount?</Text>
-        <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
+        <Swing open={open}>
           <ChevronRight size={15} color={colors.ink} />
-        </View>
-      </Pressable>
+        </Swing>
+      </PressableScale>
       {open && (
-        <View className="mt-3 rounded-2xl border-3 border-outline bg-surface p-3">
-          <Line label="Monthly budget" value={formatINR(sts.budget_paise, { decimals: 0 })} />
-          <Line label="− Spent before today" value={formatINR(sts.spent_before_today_paise, { decimals: 0 })} />
-          <Line label="− Bills still to pay" value={formatINR(sts.bills_reserved_paise, { decimals: 0 })} />
-          <Line label="÷ Days left (incl. today)" value={String(sts.days_left)} />
-          <Text className="mt-2 text-xs leading-4 text-muted">
-            This stays the same all day. Bills you pay today stay counted as reserved until midnight.
-          </Text>
-        </View>
+        <Animated.View entering={FadeInDown.springify().damping(14)} exiting={FadeOutUp.duration(150)}>
+          <View className="mt-3 rounded-2xl border-3 border-outline bg-surface p-3">
+            <Line label="Monthly budget" value={formatINR(sts.budget_paise, { decimals: 0 })} />
+            <Line label="− Spent before today" value={formatINR(sts.spent_before_today_paise, { decimals: 0 })} />
+            <Line label="− Bills still to pay" value={formatINR(sts.bills_reserved_paise, { decimals: 0 })} />
+            <Line label="÷ Days left (incl. today)" value={String(sts.days_left)} />
+            <Text className="mt-2 text-xs leading-4 text-muted">
+              This stays the same all day. Bills you pay today stay counted as reserved until midnight.
+            </Text>
+          </View>
+        </Animated.View>
       )}
     </View>
   );

@@ -59,7 +59,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       shadow: {
         card: { boxShadow: `${shape.shadow}px ${shape.shadow}px 0px ${colors.outline}` },
         small: { boxShadow: `${shape.shadowSmall}px ${shape.shadowSmall + 1}px 0px ${colors.outline}` },
-        pressed: { boxShadow: `0px 0px 0px ${colors.outline}`, transform: [{ translateY: shape.shadowSmall }] },
+        // The press animation (useTap sink) moves the element down; the shadow just collapses.
+        pressed: { boxShadow: `0px 0px 0px ${colors.outline}` },
       },
     };
   }, [preference, scheme]);

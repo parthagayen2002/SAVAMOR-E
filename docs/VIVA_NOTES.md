@@ -399,6 +399,7 @@ If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becom
   - Bars grow from empty.
   - Tiles spring when tapped.
   - A small mood emoji floats on the hero: 😌 fine, 🫣 over today's amount, 🚨 over budget.
+  - **Every tap responds** with the same feel. A quick, firm squish on press, then a bouncy "jelly" release. Buttons and tiles sink into their sticker shadow, the + button spins a quarter-turn, the new tab's pill pops and wiggles, a picked category's picture jumps, and chevrons swing open. Main taps give a light haptic tick on the phone.
 - **How:** a list of about 40 rules matches the shop name ("chai", "dhaba", "amazon", "metro"…), then the note, then the category. Each match gives an emoji and a colour from the theme. The animations use Reanimated, which runs them on the phone's UI thread so they stay smooth.
 - **Why emoji, not logos?** Company logos are trademarks. Emoji need no image files, look the same on every phone and on the web, and are instantly recognisable.
 - **Q:** *Doesn't animation hurt accessibility?*

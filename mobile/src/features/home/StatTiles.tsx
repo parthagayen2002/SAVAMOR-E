@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 
-import { PressableScale } from '@/components/motion';
+import { Sticker } from '@/components/ui/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/components/Text';
 
@@ -45,16 +45,15 @@ export function StatTiles({ stats }: { stats: [Stat, Stat, Stat] }) {
         );
         const cls = 'min-h-[84px] flex-1 rounded-2xl border-3 border-outline bg-surface p-3';
         return s.href ? (
-          <PressableScale
+          <Sticker
             key={s.label}
             containerStyle={{ flex: 1 }}
             className={cls}
-            style={shadow.small}
             accessibilityRole="button"
             accessibilityLabel={`${s.label}: ${s.value}${s.sub ? `, ${s.sub}` : ''}`}
             onPress={() => router.push(s.href!)}>
             {body}
-          </PressableScale>
+          </Sticker>
         ) : (
           <View key={s.label} className={cls} style={shadow.small} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
             {body}

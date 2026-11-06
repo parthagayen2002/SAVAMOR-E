@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { PiggyBank } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { api } from '@/api/endpoints';
 import { keys, useGoals } from '@/api/queries';
@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, Skeleton, errorMessage } from '@/components/ui/
 import { useToast } from '@/components/ui/Toast';
 import { formatINR, paiseToInput, parseRupees } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/Text';
 
 type Draft = { name: string; target: string; monthly: string; saved: string };
@@ -126,7 +127,7 @@ export default function GoalsScreen() {
 
         {!editing &&
           goals.data.map((g) => (
-            <Pressable key={g.id} onPress={() => open(g)} accessibilityRole="button" accessibilityHint="Edit goal">
+            <PressableScale scaleTo={0.97} haptic key={g.id} onPress={() => open(g)} accessibilityRole="button" accessibilityHint="Edit goal">
               <Card className="gap-2">
                 <View className="flex-row items-center justify-between">
                   <Text className="text-base font-semibold text-ink">{g.name}</Text>
@@ -138,7 +139,7 @@ export default function GoalsScreen() {
                   {g.monthly_contribution_paise ? ` · ${formatINR(g.monthly_contribution_paise, { decimals: 0 })}/month` : ''}
                 </Text>
               </Card>
-            </Pressable>
+            </PressableScale>
           ))}
       </ScrollView>
     </KeyboardAvoidingView>

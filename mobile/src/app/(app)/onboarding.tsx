@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/endpoints';
@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/Toast';
 import { ordinal } from '@/lib/dates';
 import { formatINR, parseRupees } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
+import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/Text';
 
 const PRESETS = [
@@ -164,13 +165,13 @@ export default function OnboardingScreen() {
                       {formatINR(b.paise)} · due on the {ordinal(b.day)}
                     </Text>
                   </View>
-                  <Pressable
+                  <PressableScale scaleTo={0.8}
                     hitSlop={12}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${b.name}`}
                     onPress={() => setBills((all) => all.filter((_, j) => j !== i))}>
                     <Trash2 size={20} color={colors.muted} />
-                  </Pressable>
+                  </PressableScale>
                 </View>
               ))}
             </>

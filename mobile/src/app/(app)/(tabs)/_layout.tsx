@@ -4,7 +4,7 @@ import { Calculator, ChartLine, House, Menu, Plus, ReceiptText, type LucideIcon 
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PressableScale } from '@/components/motion';
+import { Pop, PressableScale, tick } from '@/components/motion';
 import { FONT } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -18,6 +18,7 @@ export default function TabsLayout() {
   return (
     <View className="flex-1 bg-bg">
       <Tabs
+        screenListeners={{ tabPress: () => tick() }}
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: colors.ink,
@@ -43,7 +44,8 @@ export default function TabsLayout() {
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel="Add expense"
-        scaleTo={0.9}
+        scaleTo={0.88}
+        spin={90}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
           router.push('/expense/new');
@@ -57,11 +59,12 @@ export default function TabsLayout() {
   );
 }
 
-/** Active tab: the icon sits in an outlined mint pill, so the current tab is obvious at a glance. */
+/** Active tab: the icon sits in an outlined mint pill (it pops and wiggles in when you switch). */
 function TabIcon({ Icon, focused }: { Icon: LucideIcon; focused: boolean }) {
   const { colors } = useTheme();
   return (
-    <View
+    <Pop trigger={focused} only={focused} wiggle>
+      <View
       style={{
         paddingHorizontal: 12,
         paddingVertical: 3,
@@ -71,6 +74,7 @@ function TabIcon({ Icon, focused }: { Icon: LucideIcon; focused: boolean }) {
         backgroundColor: focused ? colors.mint : 'transparent',
       }}>
       <Icon color={focused ? colors['on-accent'] : colors.muted} size={21} strokeWidth={2.4} />
-    </View>
+      </View>
+    </Pop>
   );
 }
