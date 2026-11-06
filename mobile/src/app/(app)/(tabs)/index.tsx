@@ -13,6 +13,7 @@ import { Button, Card, DemoBadge, SectionTitle } from '@/components/ui/primitive
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { BillsCard } from '@/features/home/BillsCard';
 import { BudgetBar } from '@/features/home/BudgetBar';
+import { MySavingsCard } from '@/features/home/MySavingsCard';
 import { RunwayAlert } from '@/features/home/RunwayAlert';
 import { SafeToSpendCard } from '@/features/home/SafeToSpendCard';
 import { StatTiles } from '@/features/home/StatTiles';
@@ -130,6 +131,10 @@ function HomeBody({ d }: { d: Home }) {
             },
           ]}
         />
+      </Reveal>
+
+      <Reveal order={5}>
+        <MySavingsCard />
       </Reveal>
 
       <View>

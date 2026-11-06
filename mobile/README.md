@@ -103,7 +103,8 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
    - **Budget & limits:** set a limit and watch Home's bars change.
    - **Savings goals:** add a goal.
    - **Settings:** switch to the dark theme, remove demo data, sign out.
-   - **EMIs, insurance & savings:** add an EMI (₹2,500, 6 left of 12): see "6 of 12 done" and what's left to pay. Add a health policy (₹5 L cover, ₹18,000 a year): see total cover and the next renewal. Add a SIP and tap **Add money** or **Mark saved**: "Saved this month" goes up. The EMI also appears under Bills and lowers safe-to-spend.
+   - **EMIs & insurance:** add an EMI (₹2,500, 6 left of 12): see "6 of 12 done" and what's left to pay. Add a health policy (₹5 L cover, ₹18,000 a year): see total cover and the next renewal. The EMI also appears under Bills and lowers safe-to-spend.
+   - **My savings** (or the 🐷 card on Home): add a SIP, stocks, LIC and an FD. See the total, the "Where it is" bar (tap a type to filter), your cover and goals. **Add money** / **Mark saved** raise "This month".
    - **Wishlist:** add "Earbuds ₹2,499"; it shows a 48 h countdown and whether it fits. **Drop it** adds to "not spent". (Buying unlocks after 48 h.)
    - **Settings → Reminders:** switch on Bills and Wishlist and allow notifications. Bill reminders arrive the day before at the hour you pick. (Phone only, not in the browser.)
    - **About Savamore:** logo, version, credit; **Message me on Instagram** opens @p.p.g07.

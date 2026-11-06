@@ -1,25 +1,26 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { useCommitments, useDashboard, useSavings } from '@/api/queries';
 import { Text } from '@/components/Text';
-import { Card, Segmented } from '@/components/ui/primitives';
+import { Button, Card, Segmented } from '@/components/ui/primitives';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { EmiSection, InsuranceSection } from '@/features/money/CommitmentSections';
-import { SavingsSection } from '@/features/money/SavingsSection';
 import { monthlyMap } from '@/features/money/present';
 import { toISODate } from '@/lib/dates';
 import { formatINR } from '@/lib/money';
 
-type Tab = 'emis' | 'insurance' | 'savings';
+type Tab = 'emis' | 'insurance';
 const rupees = (p: number) => formatINR(p, { decimals: 0 });
 
-/** EMIs, insurance and savings in one place, with what they add up to each month. */
+/** EMIs and insurance, with what they (and regular savings) add up to each month. */
 export default function MoneyScreen() {
+  const params = useLocalSearchParams<{ tab?: string }>();
   const commitments = useCommitments();
   const savings = useSavings();
   const dashboard = useDashboard();
-  const [tab, setTab] = useState<Tab>('emis');
+  const [tab, setTab] = useState<Tab>(params.tab === 'insurance' ? 'insurance' : 'emis');
   const today = dashboard.data?.cycle.today ?? toISODate(new Date());
   const map = monthlyMap(commitments.data, savings.data);
 
@@ -48,7 +49,6 @@ export default function MoneyScreen() {
           options={[
             { value: 'emis', label: 'EMIs' },
             { value: 'insurance', label: 'Insurance' },
-            { value: 'savings', label: 'Savings' },
           ]}
         />
 
@@ -67,11 +67,11 @@ export default function MoneyScreen() {
           />
         ) : tab === 'emis' ? (
           <EmiSection data={commitments.data!} today={today} />
-        ) : tab === 'insurance' ? (
-          <InsuranceSection data={commitments.data!} today={today} />
         ) : (
-          <SavingsSection data={savings.data!} />
+          <InsuranceSection data={commitments.data!} today={today} />
         )}
+
+        <Button title="Savings & investments → My savings" variant="ghost" onPress={() => router.push('/savings')} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

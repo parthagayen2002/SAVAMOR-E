@@ -582,6 +582,13 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 - **Q:** *Why are savings separate from spending?*
   **A:** The budget is a *spending* budget (D1). Putting ₹5,000 into a SIP isn't spending, so it never lowers "safe to spend". It's checked against your income instead.
 
+### 63. "My savings": one place for everything saved
+- **What:** a **My savings** card on Home opens a screen with: total put in (and this month, this financial year); a bar showing *where it is* (stocks, mutual funds & SIPs, LIC, FD & RD, PPF & NPS, gold); your protection (health/term insurance cover, life cover in LIC); and your savings goals. Tap a type to see only those plans.
+- **How:** the app adds up the plans you recorded. Percentages use "largest remainder" rounding, so they always add to exactly 100%. Each type always has the same colour, whatever else you hold.
+- **Why a Home card and not a tab:** the bottom bar already has five tabs. A card on Home is one tap away without crowding small phones (the user chose this).
+- **Q:** *Is the total your net worth?*
+  **A:** No. It's what you put in, as recorded. Where you typed a current value, that's shown separately and labelled as yours. There are no market prices and no account linking.
+
 ## Branding — Savamore
 
 ### 55. The name and the tagline

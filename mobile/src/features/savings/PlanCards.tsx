@@ -1,12 +1,13 @@
+/** Savings plan cards and the add form (used by the My savings screen). */
 import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { api } from '@/api/endpoints';
 import { useSavingsMutation } from '@/api/queries';
-import type { PlanKind, SavingsOverview, SavingsPlan } from '@/api/types';
+import type { PlanKind, SavingsPlan } from '@/api/types';
 import { DayPicker } from '@/components/DayPicker';
-import { PressableScale, Reveal } from '@/components/motion';
+import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/Text';
 import { Badge, Button, Card, Chip, Segmented, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
@@ -15,47 +16,12 @@ import { formatShortDate } from '@/lib/dates';
 import { formatINR, parseRupees } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { MONTHS, PLAN_KINDS, dueLabel, kindInfo, planLine, valueLine } from './present';
+import { MONTHS, PLAN_KINDS, dueLabel, kindInfo, planLine, valueLine } from '@/features/money/present';
 
 const rupees = (p: number) => formatINR(p, { decimals: 0 });
 
-export function SavingsSection({ data }: { data: SavingsOverview }) {
-  const [adding, setAdding] = useState(false);
-  const t = data.totals;
-  return (
-    <View className="gap-3">
-      <Card className="bg-accent-soft">
-        <Text className="text-sm font-semibold text-muted">Saved this month</Text>
-        <Text className="text-3xl font-bold text-ink">{rupees(t.this_cycle_paise)}</Text>
-        <Text className="mt-1 text-sm text-ink">
-          {data.fy_label}: {rupees(t.this_fy_paise)} · Total put in: {rupees(t.put_in_paise)}
-        </Text>
-        {t.regular_monthly_paise > 0 && (
-          <Text className="mt-1 text-sm text-ink">Regular savings: {rupees(t.regular_monthly_paise)} a month</Text>
-        )}
-        {t.value_paise !== null && (
-          <Text className="mt-1 text-sm text-ink">
-            Value you entered for {t.value_known_for === 1 ? '1 plan' : `${t.value_known_for} plans`}: {rupees(t.value_paise)}
-          </Text>
-        )}
-      </Card>
-      {adding ? <PlanForm onDone={() => setAdding(false)} /> : <Button title="Add a savings plan" onPress={() => setAdding(true)} />}
-      {data.plans.map((p, i) => (
-        <Reveal key={p.id} order={i}>
-          <PlanCard plan={p} />
-        </Reveal>
-      ))}
-      {data.plans.length === 0 && !adding && (
-        <Text className="px-2 text-center text-sm leading-5 text-muted">
-          SIP, LIC, FD, RD, PPF, stocks or gold: add what you put money into, and tick it off each month.
-        </Text>
-      )}
-      <Text className="px-2 text-center text-xs leading-4 text-faint">{data.note}</Text>
-    </View>
-  );
-}
-
-function PlanCard({ plan }: { plan: SavingsPlan }) {
+/** One savings plan: what's put in, this cycle's dues (Mark saved), Add money, Update value. */
+export function PlanCard({ plan }: { plan: SavingsPlan }) {
   const { colors } = useTheme();
   const toast = useToast();
   const [mode, setMode] = useState<'none' | 'money' | 'value'>('none');
@@ -156,7 +122,7 @@ function PlanCard({ plan }: { plan: SavingsPlan }) {
   );
 }
 
-function PlanForm({ onDone }: { onDone: () => void }) {
+export function PlanForm({ onDone }: { onDone: () => void }) {
   const toast = useToast();
   const create = useSavingsMutation(api.savings.create);
   const [name, setName] = useState('');

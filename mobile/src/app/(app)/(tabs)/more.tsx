@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { ChartLine, ChevronRight, Info, Landmark, PiggyBank, Repeat, Settings, Sparkles, Target, Wallet } from 'lucide-react-native';
+import { ChartLine, ChevronRight, Info, Landmark, PiggyBank, Sprout, Repeat, Settings, Sparkles, Target, Wallet } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
@@ -24,12 +24,13 @@ export default function MoreScreen() {
         <ListRow title="Savings goals" left={icon(PiggyBank)} right={chevron} onPress={go('/goals')} />
         <ListRow title="Bills & subscriptions" left={icon(Repeat)} right={chevron} onPress={go('/bills')} />
         <ListRow
-          title="EMIs, insurance & savings"
-          subtitle="Loans, policies, SIP, LIC, FD…"
-          left={icon(Landmark)}
+          title="My savings"
+          subtitle="Stocks, SIP, LIC, FD, PPF, gold + your cover"
+          left={icon(Sprout)}
           right={chevron}
-          onPress={go('/money')}
+          onPress={go('/savings')}
         />
+        <ListRow title="EMIs & insurance" subtitle="Loans and policies" left={icon(Landmark)} right={chevron} onPress={go('/money')} />
         <ListRow title="Settings" left={icon(Settings)} right={chevron} onPress={go('/settings')} />
       </Card>
       <Card className="mt-4 py-1">
