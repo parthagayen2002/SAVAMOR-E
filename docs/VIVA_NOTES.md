@@ -427,3 +427,24 @@ If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becom
 - **Q:** *Isn't it bad that you missed your target?*
   **A:** Missing it and saying so is the point. The number is measured, reproducible and shown to the user. A model that claims 80% without checking is worse. The likely fix (widening by the model's own past errors) is written down as the next step.
 
+## Phase 4 — Purchase simulator
+
+### 46. "Can I afford it?"
+- **What:** type a price (say ₹15,000 for a phone) and see, before you buy:
+  - today's safe amount and the per-day amount, before → after;
+  - the projected month total against the budget, and how much over it would go;
+  - how much it would take from savings goals;
+  - the chance of going over budget, before → after (20% → 100% in the demo);
+  - the earliest date it fits ("1 Dec"), and the price in days of food ("62.6 days").
+- **How:** the server takes the same numbers Home uses, adds the price, and reruns the 1,000-month simulation with the **same random numbers**. Nothing is saved.
+- **Why the same random numbers?** If the "after" run used fresh randomness, the chance could move a few points just from luck. With the same simulated months, the only difference is the purchase. This is called *common random numbers*. It is also why the exit test can demand the exact same answer for the same question on the same day.
+- **Q:** *Isn't telling someone "Over budget" financial advice?*
+  **A:** No. The app reports what the numbers say ("This would take you about ₹11,550 over budget") and labels it an estimate. It never says buy or don't buy, and it never recommends investments.
+
+### 47. "Earliest date it fits"
+- **What:** the first date the purchase fits without cutting into savings goals (if income is set) or within the monthly budget (if not).
+- **How:** the app projects the next 90 days cycle by cycle: income on pay days, bills on due dates, and the forecast for day-to-day spending. It then tries "buy this cycle", "buy next cycle" and so on. With income, money left over in one month carries into the next, like real life.
+- **Why whole cycles?** Within one cycle the day you buy doesn't change that cycle's total, so the honest answer is "this cycle" or "from 1 Dec".
+- **Q:** *What if even without the purchase the plan doesn't work?*
+  **A:** Then the answer is "Already tight without it", not a misleading "never". The app separates "this purchase doesn't fit" from "your plan doesn't fit".
+

@@ -303,6 +303,8 @@ The natural-language entry is **stateless**: parse → drafts → `POST /expense
   - [x] **3B Bootstrap P10/P50/P90, overrun probability, runway date, coverage on the leaderboard:** `range` in `GET /forecast/current`, `coverage` per model; measured P10–P90 coverage 68–73% (target 80%, see EVALUATION.md); 257 backend tests, 98% coverage
   - [ ] 3C Explainable insights with source transactions ("Why?") and anomaly detection
   - [ ] 3D Insights screen: fan chart, leaderboard, Why? sheet
-- [ ] 4 Purchase simulator
+- [x] **4 Purchase simulator** (built before 3C/3D at the user's request; it needs only 3B):
+  - [x] **API:** `POST /simulate/purchase`. Before/after safe-to-spend, budget, savings, overrun probability and runway (same seed), category limit, days of food, earliest date it fits within 90 days. Reproducible with a fixed seed (tested). 275 backend tests, 98% coverage (`dee00b4`)
+  - [x] **Simulator tab:** price + quick chips, optional category, Today / In a week / Cycle end, verdict sticker (fits / tight / over budget), before → after rows, "when it fits" and "days of food" tiles. 128 jest tests, tsc + lint clean, expo-doctor 20/20, Android bundle builds; checked in headless Chrome in both themes
 - [ ] 5 Smart features
 - [ ] 6 Testing & deployment (including the PostgreSQL test run)

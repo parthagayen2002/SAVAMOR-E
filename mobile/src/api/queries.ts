@@ -9,7 +9,7 @@ import {
 
 import { ApiError } from './client';
 import { api, type ExpenseFilters } from './endpoints';
-import type { ExpenseCreate, ExpensePatch, Occurrence } from './types';
+import type { ExpenseCreate, ExpensePatch, Occurrence, SimulateIn } from './types';
 
 export const keys = {
   dashboard: ['dashboard'] as const,
@@ -107,6 +107,11 @@ export function useMarkPaid() {
     mutationFn: (bill: Occurrence) => api.bills.markPaid(bill),
     onSuccess: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: keys.bills })]),
   });
+}
+
+/** Purchase simulator: a mutation because each check is a fresh question, not cached data. */
+export function useSimulate() {
+  return useMutation({ mutationFn: (body: SimulateIn) => api.simulate(body) });
 }
 
 /** After onboarding, settings or demo-data changes: refetch everything. */

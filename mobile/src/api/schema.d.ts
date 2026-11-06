@@ -550,6 +550,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecast/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecast
+         * @description Projected total for the current cycle. The model is chosen by the backtest; `meta.label`
+         *     and `meta.allowed_badges` say what the app may claim about it.
+         */
+        get: operations["forecast_api_v1_forecast_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecast/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leaderboard
+         * @description Rolling-origin backtest of every candidate model on this user's own history. Cached
+         *     until the history changes (normally once a day).
+         */
+        get: operations["leaderboard_api_v1_forecast_leaderboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/simulate/purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Purchase
+         * @description "Can I afford it?" Before/after numbers for a one-off purchase this cycle. Nothing is
+         *     saved. Reproducible: the same request on the same day gives the same answer.
+         */
+        post: operations["simulate_purchase_api_v1_simulate_purchase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/demo/profiles": {
         parameters: {
             query?: never;
@@ -647,6 +710,42 @@ export interface components {
             expires_in: number;
             user: components["schemas"]["UserOut"];
         };
+        /** BacktestInfo */
+        BacktestInfo: {
+            /** Horizon Days */
+            horizon_days: number;
+            /** Min Train Days */
+            min_train_days: number;
+            /** Step Days */
+            step_days: number;
+            /** N Origins */
+            n_origins: number;
+            /**
+             * Reliable
+             * @description False when there were fewer than 5 origins
+             */
+            reliable: boolean;
+            /**
+             * Metric
+             * @default Average error of the total over the next horizon_days days (₹)
+             */
+            metric: string;
+            /**
+             * Coverage Target
+             * @description Share of real totals a P10–P90 range should contain
+             * @default 0.8
+             */
+            coverage_target: number;
+            /** Computed At */
+            computed_at: string;
+        };
+        /** BeforeAfter */
+        BeforeAfter: {
+            /** Before */
+            before: number;
+            /** After */
+            after: number;
+        };
         /** BillsOut */
         BillsOut: {
             /** Overdue */
@@ -680,6 +779,20 @@ export interface components {
              * @description Bucket extends past today or the requested range
              */
             is_partial: boolean;
+        };
+        /** BudgetImpact */
+        BudgetImpact: {
+            /** Budget Paise */
+            budget_paise: number;
+            /** @description Central projection of the cycle total */
+            projected_total: components["schemas"]["BeforeAfter"];
+            /** @description 0 when within budget */
+            over_budget_by: components["schemas"]["BeforeAfter"];
+            /**
+             * Overspend Caused Paise
+             * @description How much of the overspend is the purchase
+             */
+            overspend_caused_paise: number;
         };
         /** BudgetPlanIn */
         BudgetPlanIn: {
@@ -760,6 +873,22 @@ export interface components {
              * @description Amount in paise (₹1 = 100)
              */
             limit_paise: number;
+        };
+        /** CategoryLimitImpact */
+        CategoryLimitImpact: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Name */
+            name: string;
+            /** Limit Paise */
+            limit_paise: number;
+            /** @description This cycle so far, then with the purchase */
+            spent: components["schemas"]["BeforeAfter"];
+            /** Over Limit By After Paise */
+            over_limit_by_after_paise: number;
         };
         /** CategoryOut */
         CategoryOut: {
@@ -993,6 +1122,28 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** EarliestFitOut */
+        EarliestFitOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "fits_now" | "fits_later" | "not_within_horizon" | "already_short" | "no_plan";
+            /** Date */
+            date: string | null;
+            /**
+             * Basis
+             * @description savings: income − spending still covers savings goals at every cycle end; budget: the cycle's projected spending stays within its budget
+             */
+            basis: ("savings" | "budget") | null;
+            /**
+             * Horizon End
+             * Format: date
+             */
+            horizon_end: string;
+            /** Message */
+            message: string;
+        };
         /**
          * ExpenseBulkCreate
          * @description All-or-nothing creation of confirmed drafts (natural-language entry, Phase 5).
@@ -1135,6 +1286,177 @@ export interface components {
          * @enum {string}
          */
         ExpenseSource: "manual" | "nl" | "sms" | "csv" | "recurring" | "synthetic";
+        /** FanPoint */
+        FanPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * P10 Paise
+             * @description Cycle total by the end of this day: low case
+             */
+            p10_paise: number;
+            /** P50 Paise */
+            p50_paise: number;
+            /**
+             * P90 Paise
+             * @description High case
+             */
+            p90_paise: number;
+        };
+        /** FoodDays */
+        FoodDays: {
+            /**
+             * Days
+             * @description Price ÷ average daily Food spending
+             */
+            days: number;
+            /** Average Daily Food Paise */
+            average_daily_food_paise: number;
+            /** Based On Days */
+            based_on_days: number;
+        };
+        /** ForecastDay */
+        ForecastDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Variable Paise */
+            variable_paise: number;
+        };
+        /** ForecastMeta */
+        ForecastMeta: {
+            /**
+             * Tier
+             * @description 0: <14 days of history · 1: 14–59 · 2: 60+
+             */
+            tier: number;
+            /**
+             * Label
+             * @description Show exactly this; the app never builds model labels itself
+             */
+            label: string;
+            /** Model */
+            model: string;
+            /** Model Display Name */
+            model_display_name: string;
+            /** Allowed Badges */
+            allowed_badges: string[];
+            /**
+             * History Days
+             * @description Days in the training series (first variable spend → yesterday)
+             */
+            history_days: number;
+            /**
+             * Unlock In Days
+             * @description Days until the next tier; null at tier 2
+             */
+            unlock_in_days: number | null;
+            /**
+             * As Of
+             * @description Last day the model has seen (yesterday)
+             */
+            as_of: string | null;
+            /** Note */
+            note: string | null;
+        };
+        /** ForecastOut */
+        ForecastOut: {
+            meta: components["schemas"]["ForecastMeta"];
+            /**
+             * Cycle Start
+             * Format: date
+             */
+            cycle_start: string;
+            /**
+             * Cycle End
+             * Format: date
+             */
+            cycle_end: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Days Left
+             * @description Including today
+             */
+            days_left: number;
+            /** Budget Paise */
+            budget_paise: number | null;
+            /**
+             * Spent Paise
+             * @description Everything spent this cycle so far, today included
+             */
+            spent_paise: number;
+            /**
+             * Bills Remaining Paise
+             * @description Unpaid committed bills this cycle, overdue included
+             */
+            bills_remaining_paise: number;
+            /**
+             * Variable Forecast Paise
+             * @description Forecast day-to-day spending for the rest of the cycle
+             */
+            variable_forecast_paise: number;
+            /** Projected Total Paise */
+            projected_total_paise: number;
+            /**
+             * Projected Vs Budget Paise
+             * @description > 0: projected to go over budget by this much
+             */
+            projected_vs_budget_paise: number | null;
+            /**
+             * Daily
+             * @description Forecast variable spend per remaining day; today = what is left of today's forecast
+             */
+            daily: components["schemas"]["ForecastDay"][];
+            /** @description P10/P50/P90, overrun probability and runway; null at tier 0 (allowed only when meta.allowed_badges contains 'range') */
+            range: components["schemas"]["ForecastRange"] | null;
+            /**
+             * Disclaimer
+             * @default Estimated from your past spending. It is not a guarantee.
+             */
+            disclaimer: string;
+        };
+        /**
+         * ForecastRange
+         * @description Bootstrap Monte Carlo around the selected model (tiers 1–2 only).
+         */
+        ForecastRange: {
+            /** P10 Total Paise */
+            p10_total_paise: number;
+            /** P50 Total Paise */
+            p50_total_paise: number;
+            /** P90 Total Paise */
+            p90_total_paise: number;
+            /**
+             * Overrun Probability
+             * @description Share of simulations ending above the budget; null without a budget
+             */
+            overrun_probability: number | null;
+            /** @description Null without a budget */
+            runway: components["schemas"]["RunwayRange"] | null;
+            /**
+             * Fan
+             * @description One point per remaining day, today first
+             */
+            fan: components["schemas"]["FanPoint"][];
+            /** Simulations */
+            simulations: number;
+            /**
+             * Coverage
+             * @description How often such a range contained the real total in this user's backtest
+             */
+            coverage: number | null;
+            /** Note */
+            note: string;
+        };
         /**
          * Frequency
          * @description Superset used by both recurring expenses and income sources (each allows a subset).
@@ -1267,6 +1589,65 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** LeaderboardOut */
+        LeaderboardOut: {
+            meta: components["schemas"]["ForecastMeta"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "locked" | "unreliable" | "ok";
+            /** Selection Reason */
+            selection_reason: ("lowest_error" | "baseline_within_margin" | "not_enough_origins") | null;
+            backtest: components["schemas"]["BacktestInfo"] | null;
+            /** Models */
+            models: components["schemas"]["LeaderboardRow"][];
+        };
+        /** LeaderboardRow */
+        LeaderboardRow: {
+            /** Name */
+            name: string;
+            /** Display Name */
+            display_name: string;
+            /** Description */
+            description: string;
+            /**
+             * Rank
+             * @description 1 = lowest error; null if the model failed
+             */
+            rank: number | null;
+            /** Selected */
+            selected: boolean;
+            /** Is Baseline */
+            is_baseline: boolean;
+            /**
+             * Cum Mae Paise
+             * @description Mean absolute error of the H-day total
+             */
+            cum_mae_paise: number | null;
+            /**
+             * Daily Mae Paise
+             * @description Mean absolute daily error (information only)
+             */
+            daily_mae_paise: number | null;
+            /**
+             * Bias Paise
+             * @description Mean signed error of the total; > 0 means it over-forecasts
+             */
+            bias_paise: number | null;
+            /**
+             * Skill Vs Baseline
+             * @description 1 − error / baseline error; > 0 means better than the simple average
+             */
+            skill_vs_baseline: number | null;
+            /**
+             * Coverage
+             * @description Share of backtest origins where the real total fell inside this model's P10–P90 range (target ≈ 0.8)
+             */
+            coverage: number | null;
+            /** Failed */
+            failed: boolean;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -1334,6 +1715,28 @@ export interface components {
             paid_amount_paise: number | null;
             /** Paid At */
             paid_at: string | null;
+        };
+        /** ProbabilityImpact */
+        ProbabilityImpact: {
+            /** Overrun Probability Before */
+            overrun_probability_before: number;
+            /** Overrun Probability After */
+            overrun_probability_after: number;
+            /**
+             * Runway Early Before
+             * @description P10 day spending passes the budget
+             */
+            runway_early_before: string | null;
+            /** Runway Early After */
+            runway_early_after: string | null;
+            /** Simulations */
+            simulations: number;
+            /**
+             * Same Seed
+             * @description Before and after use the same simulated futures, so the difference is the purchase and not random noise
+             * @default true
+             */
+            same_seed: boolean;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -1499,6 +1902,33 @@ export interface components {
             /** Over By Paise */
             over_by_paise: number;
         };
+        /** RunwayRange */
+        RunwayRange: {
+            /**
+             * Early
+             * @description P10: 1 in 10 simulations go over budget by this day
+             */
+            early: string | null;
+            /**
+             * Median
+             * @description P50; null = more than half never go over budget
+             */
+            median: string | null;
+            /**
+             * Late
+             * @description P90; null = at least 10% never go over budget
+             */
+            late: string | null;
+        };
+        /** SafeToSpendImpact */
+        SafeToSpendImpact: {
+            /** @description Per day for the rest of the cycle, today included, if the purchase is counted against what is left */
+            daily_allowance: components["schemas"]["BeforeAfter"];
+            /** @description Today's safe amount minus today's spending */
+            left_today: components["schemas"]["BeforeAfter"];
+            /** Days Left */
+            days_left: number;
+        };
         /** SafeToSpendOut */
         SafeToSpendOut: {
             /**
@@ -1608,6 +2038,15 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** SavingsImpact */
+        SavingsImpact: {
+            /** Income Paise */
+            income_paise: number;
+            /** Contributions Paise */
+            contributions_paise: number;
+            /** @description Savings contributions this cycle's spending would eat into */
+            taken_from_savings: components["schemas"]["BeforeAfter"];
+        };
         /** SavingsOut */
         SavingsOut: {
             /** Goals */
@@ -1655,6 +2094,75 @@ export interface components {
             income_sources: number;
             /** Savings Goals */
             savings_goals: number;
+        };
+        /** SimulateIn */
+        SimulateIn: {
+            /**
+             * Price Paise
+             * @description Amount in paise (₹1 = 100)
+             */
+            price_paise: number;
+            /**
+             * Category Id
+             * @description Optional: shows the effect on that category's limit
+             */
+            category_id?: string | null;
+            /**
+             * Planned Date
+             * @description Default today; must be within the current cycle
+             */
+            planned_date?: string | null;
+        };
+        /** SimulationOut */
+        SimulationOut: {
+            /** Price Paise */
+            price_paise: number;
+            /**
+             * Planned Date
+             * Format: date
+             */
+            planned_date: string;
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Cycle Start
+             * Format: date
+             */
+            cycle_start: string;
+            /**
+             * Cycle End
+             * Format: date
+             */
+            cycle_end: string;
+            meta: components["schemas"]["ForecastMeta"];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "fits" | "tight" | "over_budget" | "no_budget";
+            /** Headline */
+            headline: string;
+            /** @description Null without a budget */
+            safe_to_spend: components["schemas"]["SafeToSpendImpact"] | null;
+            budget: components["schemas"]["BudgetImpact"] | null;
+            /** @description Null without income */
+            savings: components["schemas"]["SavingsImpact"] | null;
+            /** @description Null at tier 0 or without a budget (see meta.allowed_badges) */
+            probability: components["schemas"]["ProbabilityImpact"] | null;
+            category_limit: components["schemas"]["CategoryLimitImpact"] | null;
+            /** @description Null when there is no recent Food spending */
+            food_days: components["schemas"]["FoodDays"] | null;
+            earliest_fit: components["schemas"]["EarliestFitOut"];
+            /**
+             * Disclaimer
+             * @default Estimated from your past spending. It is not a guarantee.
+             */
+            disclaimer: string;
         };
         /** SpentByKind */
         SpentByKind: {
@@ -3074,6 +3582,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompareOut"];
+                };
+            };
+        };
+    };
+    forecast_api_v1_forecast_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastOut"];
+                };
+            };
+        };
+    };
+    leaderboard_api_v1_forecast_leaderboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardOut"];
+                };
+            };
+        };
+    };
+    simulate_purchase_api_v1_simulate_purchase_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

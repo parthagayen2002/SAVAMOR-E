@@ -23,6 +23,8 @@ import type {
   SavingsGoalCreate,
   SavingsGoalPatch,
   SeedResult,
+  SimulateIn,
+  Simulation,
   User,
 } from './types';
 
@@ -91,6 +93,8 @@ export const api = {
     categories: (cycleOffset = 0) =>
       http.get<CategoryTotals>('/analytics/categories', { cycle_offset: cycleOffset }),
   },
+  /** "Can I afford it?" Read-only: nothing is saved. */
+  simulate: (body: SimulateIn) => http.post<Simulation>('/simulate/purchase', body),
   demo: {
     profiles: () => http.get<DemoProfile[]>('/demo/profiles'),
     seed: (profile: string, months = 4) => http.post<SeedResult>('/demo/seed', { profile, months }),

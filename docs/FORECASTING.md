@@ -132,3 +132,18 @@ Code: `backend/app/domain/forecast/montecarlo.py`; `CycleOutlook` in `app/servic
 | Runway quantiles | `inverted_cdf` on the first-crossing day, with "never" sorted after the last day, so a quantile is either a real day or `null` (does not go over). | Interpolating between a day and "never" is meaningless. |
 | Low coverage | Kept single-day draws; 7-day blocks were measured and were worse (D18). The user's own coverage is shown with every range. | §4.6 step 7 planned blocks below 70%. |
 | Version | Backtest version `3b.1` (coverage added), so cached runs are recomputed once. | — |
+
+
+## Implementation notes (Phase 4, as built)
+
+Code: `backend/app/domain/simulator.py` (rules), `app/services/simulator.py`, `POST /simulate/purchase`; app: `mobile/src/app/(app)/(tabs)/simulator.tsx`, `src/features/simulator/`.
+
+| Topic | As built | Why it differs from §4.7 (if it does) |
+|---|---|---|
+| Central number | The model's point forecast (the same `projected_total` Home and `/forecast/current` show), not the Monte Carlo P50. | §4.6's own rule: never two different "expected" numbers on screen. The P50 sits a little below the mean because spending is right-skewed. |
+| Planned date | Today up to the end of the current cycle (`422 planned_date_out_of_cycle` otherwise). Today = spent now; a later day = set aside like a bill. | Beyond the cycle, "earliest date it fits" answers the question. |
+| Safe to spend | `daily_allowance` before/after = what each remaining day gets with the purchase counted; `left_today` before/after from the D1 ledger. | Shows both "today" and "per day" effects. |
+| Earliest date | Checked per cycle (the day within a cycle does not change its total). With income: income − spending, **accumulated** from this cycle, must cover the savings contributions at every cycle end from the purchase on, so unspent money carries over. Without income: that cycle's projected spend + price ≤ its budget. Future cycles = bills due + the model's daily forecast continued. | §4.7 did not say whether leftovers carry over. They do, in real life. |
+| Statuses | `fits_now`, `fits_later` (cycle start), `not_within_horizon`, `already_short` (fails even without the purchase), `no_plan`. | Separates "this purchase doesn't fit" from "nothing fits". |
+| Verdict | `over_budget` if projected + price > budget; `tight` if overrun chance ≥ 25% or it eats savings; else `fits`; `no_budget` without one. The headline states numbers, never advice. | — |
+| Days of food | Food category spend over the last 30 complete days (fewer for new users, at least 7). | — |

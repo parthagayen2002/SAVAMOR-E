@@ -33,3 +33,7 @@ export type ApiWarning = S['Warning'];
 export type DemoProfile = S['ProfileOut'];
 export type SeedResult = S['SeedOut'];
 export type NameCount = S['NameCount'];
+export type Forecast = S['ForecastOut'];
+export type Leaderboard = S['LeaderboardOut'];
+export type SimulateIn = S['SimulateIn'];
+export type Simulation = S['SimulationOut'];
