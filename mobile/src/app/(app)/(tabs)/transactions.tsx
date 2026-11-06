@@ -86,7 +86,7 @@ export default function TransactionsScreen() {
             selectionColor={colors.accent}
             accessibilityLabel="Search transactions"
             returnKeyType="search"
-            className="flex-1 text-base text-ink"
+            className="min-w-0 flex-1 text-base text-ink"
           />
           {query.length > 0 && (
             <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
@@ -132,8 +132,9 @@ export default function TransactionsScreen() {
               <Text className="text-xs font-semibold text-muted">{formatINR(section.total, { decimals: 0 })}</Text>
             </View>
           )}
-          renderItem={({ item }) => (
+          renderItem={({ item, index, section }) => (
             <TransactionRow
+              index={section === sections[0] ? index : undefined}
               expense={item}
               onPress={() => router.push(`/expense/${item.id}`)}
               onDelete={() => onDelete(item.id, formatINR(item.amount_paise))}

@@ -5,11 +5,12 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } fro
 import { api } from '@/api/endpoints';
 import { useBudget, useCategories, useInvalidateAll } from '@/api/queries';
 import type { BudgetPlan, Category } from '@/api/types';
-import { CategoryIcon } from '@/components/CategoryIcon';
+import { Art } from '@/components/Art';
 import { Button, Card, DemoBadge, SectionTitle, TextField } from '@/components/ui/primitives';
 import { ErrorState, Skeleton, errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
 import { formatINR, paiseToInput, parseRupees } from '@/lib/money';
+import { categoryVisual } from '@/lib/visuals';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Loads the current plan, then mounts the form already filled in (no setState-in-effect). */
@@ -98,7 +99,7 @@ function BudgetForm({ plan, categories }: { plan: BudgetPlan | null; categories:
         <Card className="gap-1 p-2">
           {categories.map((c) => (
             <View key={c.id} className="min-h-[56px] flex-row items-center gap-3 px-2">
-              <CategoryIcon icon={c.icon} size={18} />
+              <Art visual={categoryVisual(c.name, c.icon)} size={36} />
               <Text className="flex-1 text-base text-ink">{c.name}</Text>
               <View className="w-32 flex-row items-center rounded-lg border border-line bg-raised px-3">
                 <Text className="text-muted">₹</Text>
@@ -109,7 +110,7 @@ function BudgetForm({ plan, categories }: { plan: BudgetPlan | null; categories:
                   placeholderTextColor={colors.faint}
                   keyboardType="decimal-pad"
                   accessibilityLabel={`${c.name} limit`}
-                  className="min-h-[44px] flex-1 pl-1 text-right text-base text-ink"
+                  className="min-h-[44px] min-w-0 flex-1 pl-1 text-right text-base text-ink"
                 />
               </View>
             </View>

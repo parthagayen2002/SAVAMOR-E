@@ -8,31 +8,24 @@ import ReanimatedSwipeable, {
 import type { Expense } from '@/api/types';
 import { formatTime } from '@/lib/dates';
 import { formatINR } from '@/lib/money';
+import { expenseVisual } from '@/lib/visuals';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { CategoryIcon } from './CategoryIcon';
+import { Art } from './Art';
+import { Reveal } from './motion';
 import { Badge } from './ui/primitives';
-
-const ICON_BY_CATEGORY: Record<string, string> = {
-  Food: 'utensils',
-  Transport: 'bus',
-  Shopping: 'shopping-bag',
-  Entertainment: 'clapperboard',
-  Education: 'graduation-cap',
-  'Bills & subscriptions': 'receipt',
-  Healthcare: 'heart-pulse',
-  Travel: 'plane',
-  Other: 'circle-ellipsis',
-};
 
 export function TransactionRow({
   expense,
   onPress,
   onDelete,
+  index,
 }: {
   expense: Expense;
   onPress?: () => void;
   onDelete?: () => void;
+  /** Position in a freshly shown list: the first rows slide in one after another. */
+  index?: number;
 }) {
   const { colors } = useTheme();
   const swipe = useRef<SwipeableMethods>(null);
@@ -52,7 +45,7 @@ export function TransactionRow({
       accessibilityLabel={`${title}, ${formatINR(expense.amount_paise)}, ${details}`}
       accessibilityHint={onDelete ? 'Swipe left to delete' : undefined}
       className="min-h-[64px] flex-row items-center gap-3 bg-bg px-4 py-2.5 active:opacity-70">
-      <CategoryIcon icon={ICON_BY_CATEGORY[expense.category_name]} />
+      <Art visual={expenseVisual(expense)} />
       <View className="flex-1">
         <Text className="text-base text-ink" numberOfLines={1}>
           {title}
@@ -68,8 +61,11 @@ export function TransactionRow({
     </Pressable>
   );
 
-  if (!onDelete) return row;
-  return (
+  const animate = (node: React.ReactElement) =>
+    index === undefined || index > 12 ? node : <Reveal order={index}>{node}</Reveal>;
+
+  if (!onDelete) return animate(row);
+  return animate(
     <ReanimatedSwipeable
       ref={swipe}
       friction={1.5}
@@ -86,8 +82,7 @@ export function TransactionRow({
         </View>
       )}>
       {row}
-    </ReanimatedSwipeable>
+    </ReanimatedSwipeable>,
   );
 }
 
-export { ICON_BY_CATEGORY };

@@ -1,7 +1,10 @@
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { CategorySpend } from '@/api/types';
 import { formatINR } from '@/lib/money';
+import { categoryVisual } from '@/lib/visuals';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { budgetSegments } from './budgetSegments';
@@ -22,6 +25,12 @@ export function BudgetBar({
   const { chart, colors } = useTheme();
   const bar = budgetSegments(categories, budgetPaise);
   const color = (i: number) => chart[i % chart.length];
+  // The coloured part sweeps in from the left on first show.
+  const grow = useSharedValue(0);
+  useEffect(() => {
+    grow.set(withTiming(100, { duration: 900, easing: Easing.out(Easing.cubic) }));
+  }, [grow]);
+  const sweep = useAnimatedStyle(() => ({ width: `${grow.value}%` }));
 
   return (
     <View>
@@ -42,18 +51,20 @@ export function BudgetBar({
         className="mt-3 h-3.5 flex-row overflow-hidden rounded-full bg-raised"
         accessibilityRole="progressbar"
         accessibilityLabel={`Spent ${formatINR(bar.totalSpentPaise, { decimals: 0 })} of ${formatINR(budgetPaise, { decimals: 0 })}`}>
-        {bar.segments.map((s, i) => (
-          <View
-            key={s.key}
-            style={{
-              width: `${s.width * 100}%`,
-              backgroundColor: color(i),
-              // A hairline gap keeps adjacent segments distinguishable.
-              borderRightWidth: i < bar.segments.length - 1 || bar.remainingWidth > 0 ? 2 : 0,
-              borderRightColor: colors.surface,
-            }}
-          />
-        ))}
+        <Animated.View style={[{ flexDirection: 'row', height: '100%', overflow: 'hidden' }, sweep]}>
+          {bar.segments.map((s, i) => (
+            <View
+              key={s.key}
+              style={{
+                width: `${s.width * 100}%`,
+                backgroundColor: color(i),
+                // A hairline gap keeps adjacent segments distinguishable.
+                borderRightWidth: i < bar.segments.length - 1 || bar.remainingWidth > 0 ? 2 : 0,
+                borderRightColor: colors.surface,
+              }}
+            />
+          ))}
+        </Animated.View>
       </View>
 
       {bar.overPaise > 0 ? (
@@ -69,6 +80,9 @@ export function BudgetBar({
           {bar.segments.map((s, i) => (
             <View key={s.key} className="min-h-[24px] flex-row items-center gap-2.5">
               <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color(i) }} />
+              <Text allowFontScaling={false} style={{ fontSize: 15 }} accessibilityElementsHidden>
+                {s.key === 'other' ? '🗂️' : categoryVisual(s.label).emoji}
+              </Text>
               <Text className="flex-1 text-[15px] text-ink" numberOfLines={1}>
                 {s.label}
               </Text>

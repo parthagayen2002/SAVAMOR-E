@@ -1,9 +1,10 @@
 import { Text, View } from 'react-native';
 
 import type { CategorySpend } from '@/api/types';
-import { CategoryIcon } from '@/components/CategoryIcon';
+import { Art } from '@/components/Art';
 import { ProgressBar } from '@/components/ui/primitives';
 import { formatINR } from '@/lib/money';
+import { categoryVisual } from '@/lib/visuals';
 
 /**
  * Spend per category this cycle. With a limit, the bar shows progress toward it (amber ≥ 80%,
@@ -18,7 +19,7 @@ export function CategoryBars({ items, max = 5 }: { items: CategorySpend[]; max?:
         const tone = c.over_limit ? 'danger' : c.limit_paise && ratio >= 0.8 ? 'warn' : 'accent';
         return (
           <View key={c.category_id} className="flex-row items-center gap-3">
-            <CategoryIcon icon={c.icon} size={18} />
+            <Art visual={categoryVisual(c.name, c.icon)} size={40} />
             <View className="flex-1 gap-1.5">
               <View className="flex-row justify-between">
                 <Text className="text-[15px] text-ink">{c.name}</Text>

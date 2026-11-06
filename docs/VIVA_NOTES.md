@@ -387,3 +387,15 @@ If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becom
 - **Why it matters:** it shows the app doesn't pretend. Complex models are used only when they win, and the remaining error is why Phase 3B shows a range and not a promise.
 - **Q:** *Isn't testing on your own synthetic data circular?*
   **A:** Partly, yes, and EVALUATION.md says so. The generator has the weekly and payday patterns that the seasonal models can learn, so real users will probably show smaller gains. The evaluation proves the pipeline is correct and leak-free. It doesn't prove real-world accuracy.
+
+### 43. Pictures and animation
+- **What:** every expense shows a picture that matches the shop: 🍵 tea stall, 🍛 dhaba, 📦 Amazon, 🛵 Swiggy, 🚇 metro, 🛺 auto, 🎬 movies. The screens move a little too:
+  - The Safe to Spend number counts up.
+  - Cards and rows slide in.
+  - Bars grow from empty.
+  - Tiles spring when tapped.
+  - A small mood emoji floats on the hero: 😌 fine, 🫣 over today's amount, 🚨 over budget.
+- **How:** a list of about 40 rules matches the shop name ("chai", "dhaba", "amazon", "metro"…), then the note, then the category. Each match gives an emoji and a colour from the theme. The animations use Reanimated, which runs them on the phone's UI thread so they stay smooth.
+- **Why emoji, not logos?** Company logos are trademarks. Emoji need no image files, look the same on every phone and on the web, and are instantly recognisable.
+- **Q:** *Doesn't animation hurt accessibility?*
+  **A:** Every animation follows the phone's "Reduce motion" setting: the number appears at once and nothing slides or bobs. Screen readers ignore the pictures and read the text instead.

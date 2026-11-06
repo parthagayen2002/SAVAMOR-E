@@ -6,10 +6,12 @@ import { Platform, Pressable, Text, View } from 'react-native';
 
 import { useCategories, useDashboard } from '@/api/queries';
 import type { Category, Expense, ExpenseCreate, ExpenseKind } from '@/api/types';
-import { CategoryIcon } from '@/components/CategoryIcon';
+import { Art } from '@/components/Art';
+import { PressableScale } from '@/components/motion';
 import { Button, Chip, Segmented, TextField, type TextInputRef } from '@/components/ui/primitives';
 import { addDays, formatShortDate, fromISODate, toISODate } from '@/lib/dates';
 import { paiseToInput, parseRupees } from '@/lib/money';
+import { categoryVisual } from '@/lib/visuals';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export type EditorValue = ExpenseCreate;
@@ -130,16 +132,30 @@ export function ExpenseEditor({ mode, initial, saving, onSubmit, onDelete }: Pro
       <Text className="mb-2 text-sm font-medium text-muted">
         {mode === 'quick' && !showDetails ? 'Tap a category to save' : 'Category'}
       </Text>
+      {/* Big picture tiles, 3 per row: easy one-handed targets; in quick mode a tap saves. */}
       <View className="flex-row flex-wrap gap-2">
-        {categories.map((c) => (
-          <Chip
-            key={c.id}
-            label={c.name}
-            selected={categoryId === c.id}
-            icon={<CategoryIcon icon={c.icon} size={16} boxed={false} />}
-            onPress={() => onCategory(c.id)}
-          />
-        ))}
+        {categories.map((c) => {
+          const selected = categoryId === c.id;
+          return (
+            <PressableScale
+              key={c.id}
+              containerStyle={{ width: '31.5%' }}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={c.name}
+              onPress={() => onCategory(c.id)}
+              className={`min-h-[84px] items-center justify-center gap-1.5 rounded-2xl border px-1 py-2.5 ${
+                selected ? 'border-accent bg-accent/15' : 'border-line bg-surface'
+              }`}>
+              <Art visual={categoryVisual(c.name, c.icon)} size={40} />
+              <Text
+                className={`text-center text-xs font-medium ${selected ? 'text-accent' : 'text-ink'}`}
+                numberOfLines={2}>
+                {c.name}
+              </Text>
+            </PressableScale>
+          );
+        })}
       </View>
 
       {mode === 'quick' && (

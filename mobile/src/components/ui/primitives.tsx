@@ -2,6 +2,7 @@
  * Small design-system primitives. Touch targets are ≥ 48 dp for one-handed use; colours come
  * from theme tokens so dark (default) and light both work.
  */
+import { useEffect } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,6 +13,7 @@ import {
   type TextInputProps,
   type ViewProps,
 } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -106,7 +108,9 @@ export function TextField({ ref, label, error, prefix, hint, big = false, ...pro
           ref={ref}
           placeholderTextColor={colors.faint}
           selectionColor={colors.accent}
-          className={`flex-1 text-ink ${big ? 'text-4xl font-semibold' : 'text-base'}`}
+          // min-w-0: on web an <input> refuses to shrink below its built-in width, which made the
+          // big amount field push the whole screen sideways.
+          className={`min-w-0 flex-1 text-ink ${big ? 'text-4xl font-semibold' : 'text-base'}`}
           accessibilityLabel={label}
           {...props}
         />
@@ -168,14 +172,20 @@ export function DemoBadge() {
 }
 
 export function ProgressBar({ value, tone = 'accent' }: { value: number; tone?: 'accent' | 'warn' | 'danger' }) {
+  const { colors } = useTheme();
   const pct = Math.max(0, Math.min(1, value)) * 100;
-  const fill = { accent: 'bg-accent', warn: 'bg-warn', danger: 'bg-danger' }[tone];
+  // Grows from empty on first show and glides to new values (instant with "Reduce motion").
+  const width = useSharedValue(0);
+  useEffect(() => {
+    width.set(withTiming(pct, { duration: 700, easing: Easing.out(Easing.cubic) }));
+  }, [pct, width]);
+  const fill = useAnimatedStyle(() => ({ width: `${width.value}%` }));
   return (
     <View
       className="h-2 overflow-hidden rounded-full bg-raised"
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
-      <View className={`h-full rounded-full ${fill}`} style={{ width: `${pct}%` }} />
+      <Animated.View style={[{ height: '100%', borderRadius: 999, backgroundColor: colors[tone] }, fill]} />
     </View>
   );
 }

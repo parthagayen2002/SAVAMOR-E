@@ -7,6 +7,7 @@ import { useDashboard } from '@/api/queries';
 import type { Home } from '@/api/types';
 import { useAuth } from '@/auth/AuthProvider';
 import { Screen } from '@/components/Screen';
+import { Reveal } from '@/components/motion';
 import { TransactionRow } from '@/components/TransactionRow';
 import { Button, Card, DemoBadge, SectionTitle } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
@@ -71,42 +72,63 @@ function HomeBody({ d }: { d: Home }) {
   // Order (Phase 2 review): hero → runway warning → budget bar → stat tiles → recent.
   return (
     <View className="gap-3">
-      {d.safe_to_spend && <SafeToSpendCard sts={d.safe_to_spend} />}
-
-      {d.runway && <RunwayAlert runway={d.runway} />}
-      {overdue.length > 0 && <BillsCard overdue={overdue} upcoming={[]} />}
-      {shortfall && (
-        <View className="rounded-2xl border border-warn/50 bg-warn/10 p-4">
-          <Text className="text-[15px] leading-5 text-warn">{shortfall.message}</Text>
-        </View>
+      {d.safe_to_spend && (
+        <Reveal order={0}>
+          <SafeToSpendCard sts={d.safe_to_spend} />
+        </Reveal>
       )}
 
-      <Card>
-        <BudgetBar categories={d.category_breakdown} budgetPaise={d.budget_paise} daysLeft={d.cycle.days_left} />
-      </Card>
+      {d.runway && (
+        <Reveal order={1}>
+          <RunwayAlert runway={d.runway} />
+        </Reveal>
+      )}
+      {overdue.length > 0 && (
+        <Reveal order={2}>
+          <BillsCard overdue={overdue} upcoming={[]} />
+        </Reveal>
+      )}
+      {shortfall && (
+        <Reveal order={2}>
+          <View className="rounded-2xl border border-warn/50 bg-warn/10 p-4">
+            <Text className="text-[15px] leading-5 text-warn">{shortfall.message}</Text>
+          </View>
+        </Reveal>
+      )}
 
-      <StatTiles
-        stats={[
-          {
-            label: 'Daily average',
-            value: avg === null ? '—' : formatINR(avg, { decimals: 0 }),
-            sub: avg === null ? 'from tomorrow' : 'day-to-day spend',
-          },
-          {
-            label: 'Bills due',
-            value: formatINR(d.bills.unpaid_total_paise, { decimals: 0 }),
-            sub: overdue.length ? `${overdue.length} overdue` : `${unpaidCount} unpaid`,
-            tone: overdue.length ? 'danger' : 'ink',
-            href: '/bills',
-          },
-          {
-            label: 'Goals',
-            value: goals.length ? formatINR(savedPaise, { decimals: 0 }) : 'Add one',
-            sub: goals.length ? `saved · ${goals.length} ${goals.length === 1 ? 'goal' : 'goals'}` : 'savings goal',
-            href: '/goals',
-          },
-        ]}
-      />
+      <Reveal order={3}>
+        <Card>
+          <BudgetBar categories={d.category_breakdown} budgetPaise={d.budget_paise} daysLeft={d.cycle.days_left} />
+        </Card>
+      </Reveal>
+
+      <Reveal order={4}>
+        <StatTiles
+          stats={[
+            {
+              label: 'Daily average',
+              emoji: '📅',
+              value: avg === null ? '—' : formatINR(avg, { decimals: 0 }),
+              sub: avg === null ? 'from tomorrow' : 'day-to-day spend',
+            },
+            {
+              label: 'Bills due',
+              emoji: '🧾',
+              value: formatINR(d.bills.unpaid_total_paise, { decimals: 0 }),
+              sub: overdue.length ? `${overdue.length} overdue` : `${unpaidCount} unpaid`,
+              tone: overdue.length ? 'danger' : 'ink',
+              href: '/bills',
+            },
+            {
+              label: 'Goals',
+              emoji: '🎯',
+              value: goals.length ? formatINR(savedPaise, { decimals: 0 }) : 'Add one',
+              sub: goals.length ? `saved · ${goals.length} ${goals.length === 1 ? 'goal' : 'goals'}` : 'savings goal',
+              href: '/goals',
+            },
+          ]}
+        />
+      </Reveal>
 
       <View>
         <SectionTitle
@@ -115,8 +137,8 @@ function HomeBody({ d }: { d: Home }) {
         </SectionTitle>
         <View className="-mx-4">
           {d.recent_transactions.length ? (
-            d.recent_transactions.map((e) => (
-              <TransactionRow key={e.id} expense={e} onPress={() => router.push(`/expense/${e.id}`)} />
+            d.recent_transactions.map((e, i) => (
+              <TransactionRow key={e.id} index={i} expense={e} onPress={() => router.push(`/expense/${e.id}`)} />
             ))
           ) : (
             <Text className="px-4 py-2 text-[15px] text-muted">Nothing yet. Tap + to add your first expense.</Text>

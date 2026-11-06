@@ -1,8 +1,16 @@
 import { ChevronRight, Info } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import type { SafeToSpend } from '@/api/types';
+import { useCountUp } from '@/components/motion';
 import { formatINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -15,17 +23,22 @@ export function SafeToSpendCard({ sts }: { sts: SafeToSpend }) {
   const [open, setOpen] = useState(false);
   const overToday = sts.left_today_paise < 0;
   const amount = formatINR(sts.daily_allowance_paise, { decimals: 0 });
+  const shown = formatINR(useCountUp(sts.daily_allowance_paise), { decimals: 0 });
+  const mood = sts.is_deficit ? '🚨' : overToday ? '🫣' : '😌';
 
   return (
     <View
       className={`rounded-2xl border p-5 ${sts.is_deficit ? 'border-danger/60 bg-surface' : 'border-accent/30 bg-accent-soft'}`}>
-      <Text className="text-sm font-semibold uppercase tracking-widest text-ink">Safe to spend today</Text>
+      <View className="flex-row items-start justify-between">
+        <Text className="text-sm font-semibold uppercase tracking-widest text-ink">Safe to spend today</Text>
+        <Bob>{mood}</Bob>
+      </View>
       <Text
         className={`mt-2 text-6xl font-bold ${sts.is_deficit ? 'text-danger' : 'text-accent'}`}
         adjustsFontSizeToFit
         numberOfLines={1}
         accessibilityLabel={`Safe to spend today ${amount}`}>
-        {amount}
+        {shown}
       </Text>
       <Text className={`mt-1 text-lg font-medium ${overToday ? 'text-danger' : 'text-ink'}`}>
         {overToday
@@ -63,6 +76,24 @@ export function SafeToSpendCard({ sts }: { sts: SafeToSpend }) {
         </View>
       )}
     </View>
+  );
+}
+
+/** A small emoji that floats up and down (still when "Reduce motion" is on). */
+function Bob({ children }: { children: string }) {
+  const y = useSharedValue(0);
+  useEffect(() => {
+    y.set(
+      withRepeat(withSequence(withTiming(-5, { duration: 900 }), withTiming(0, { duration: 900 })), -1),
+    );
+  }, [y]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return (
+    <Animated.View style={style} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text allowFontScaling={false} style={{ fontSize: 26, lineHeight: 32 }}>
+        {children}
+      </Text>
+    </Animated.View>
   );
 }
 

@@ -17,6 +17,8 @@ type ThemeContextValue = {
   alpha: (token: TokenName, a: number) => string;
   /** Categorical colours for chart segments, in order. */
   chart: string[];
+  /** Chart colour `index` (wraps around) at opacity `a`, e.g. soft picture tiles. */
+  chartAlpha: (index: number, a: number) => string;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -48,6 +50,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       colors,
       alpha: (token, a) => rgbColor(palette[token], a),
       chart: chartPalettes[scheme].map((c) => rgbColor(c)),
+      chartAlpha: (index, a) => {
+        const list = chartPalettes[scheme];
+        return rgbColor(list[((index % list.length) + list.length) % list.length], a);
+      },
     };
   }, [preference, scheme]);
 
