@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { APP_NAME } from '@/constants/brand';
+import { AppLockGate } from '@/features/lock/AppLock';
 import { useReminderSync } from '@/features/reminders/useReminders';
 import { FONT } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -19,21 +20,23 @@ export default function AppLayout() {
     contentStyle: { backgroundColor: colors.bg },
   } as const;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-      <Stack.Screen name="expense/new" options={{ presentation: 'modal', ...header, title: 'Add expense' }} />
-      <Stack.Screen name="expense/[id]" options={{ ...header, title: 'Edit expense' }} />
-      <Stack.Screen name="budget" options={{ ...header, title: 'Budget & limits' }} />
-      <Stack.Screen name="goals" options={{ ...header, title: 'Savings goals' }} />
-      <Stack.Screen name="bills" options={{ ...header, title: 'Bills & subscriptions' }} />
-      <Stack.Screen name="settings" options={{ ...header, title: 'Settings' }} />
-      <Stack.Screen name="import/index" options={{ ...header, title: 'Import' }} />
-      <Stack.Screen name="import/[id]" options={{ ...header, title: 'Review import' }} />
-      <Stack.Screen name="money" options={{ ...header, title: 'EMIs & insurance' }} />
-      <Stack.Screen name="savings" options={{ ...header, title: 'My savings' }} />
-      <Stack.Screen name="wishlist" options={{ ...header, title: 'Wishlist' }} />
-      <Stack.Screen name="about" options={{ ...header, title: `About ${APP_NAME}` }} />
-    </Stack>
+    <AppLockGate>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="expense/new" options={{ presentation: 'modal', ...header, title: 'Add expense' }} />
+        <Stack.Screen name="expense/[id]" options={{ ...header, title: 'Edit expense' }} />
+        <Stack.Screen name="budget" options={{ ...header, title: 'Budget & limits' }} />
+        <Stack.Screen name="goals" options={{ ...header, title: 'Savings goals' }} />
+        <Stack.Screen name="bills" options={{ ...header, title: 'Bills & subscriptions' }} />
+        <Stack.Screen name="settings" options={{ ...header, title: 'Settings' }} />
+        <Stack.Screen name="import/index" options={{ ...header, title: 'Import' }} />
+        <Stack.Screen name="import/[id]" options={{ ...header, title: 'Review import' }} />
+        <Stack.Screen name="money" options={{ ...header, title: 'EMIs & insurance' }} />
+        <Stack.Screen name="savings" options={{ ...header, title: 'My savings' }} />
+        <Stack.Screen name="wishlist" options={{ ...header, title: 'Wishlist' }} />
+        <Stack.Screen name="about" options={{ ...header, title: `About ${APP_NAME}` }} />
+      </Stack>
+    </AppLockGate>
   );
 }

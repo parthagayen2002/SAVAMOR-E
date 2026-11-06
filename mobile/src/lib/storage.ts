@@ -15,6 +15,7 @@ const KEYS = {
   theme: 'sa.theme',
   apiUrl: 'sa.api_url',
   reminders: 'sa.reminders',
+  appLock: 'sa.app_lock',
 } as const;
 
 export type StorageKey = keyof typeof KEYS;

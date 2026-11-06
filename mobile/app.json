@@ -40,6 +40,10 @@
       ],
       "expo-secure-store",
       "expo-notifications",
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Savamore uses Face ID to unlock the app, if you turn on App lock." }
+      ],
       "@react-native-community/datetimepicker"
     ],
     "experiments": {
