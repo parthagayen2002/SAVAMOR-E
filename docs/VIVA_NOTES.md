@@ -12,7 +12,7 @@ Each feature has four parts:
 
 ## 60-second demo script
 
-Before the viva: sign in to an account loaded with **Professional** demo data (Onboarding → *Professional*, or `uv run python -m app.cli seed-demo --profile young_professional`). Start on Home, in the light (Mint Pop) theme. Each line is roughly 8 seconds.
+Before the viva: sign in to an account loaded with **Professional** demo data, re-seeded the same day so the current cycle has data (`uv run python -m app.cli seed-demo --email <you> --profile young_professional --months 6 --seed 1`; seed 1 gives an "on pace" card and an unusual purchase). Start on Home, in the light (Mint Pop) theme. Each line is roughly 8 seconds.
 
 | # | Show | Say |
 |---|---|---|
@@ -22,10 +22,12 @@ Before the viva: sign in to an account loaded with **Professional** demo data (O
 | 4 | **Budget bar** and the **three tiles** | "One bar shows where the month's budget went by category; the tiles give my daily average, bills due and savings goals." |
 | 5 | Tap **+**, type `180`, tap **Food** | "Adding an expense takes two taps after the amount; Home updates instantly." |
 | 6 | **Transactions**: search "swiggy", swipe a row left, tap **Undo** | "Search and filters find anything; deleting is a swipe, and Undo brings it back." |
-| 7 | **Insights**: the comparison chart | "This compares this cycle with last cycle at the same day, so a short February doesn't look like a saving." |
-| 8 | **More → Settings**: switch Light/Dark, point at the **Demo data** badge and *Remove demo data* | "All demo rows are labelled synthetic and can be wiped in one tap; no bank passwords are ever stored." |
+| 7 | **Insights**: an insight card → tap **Why?** | "Insights are never vague: this one lists the exact purchases behind it and the only numbers it was allowed to use." |
+| 8 | **Insights → Forecast**: the chart, then scroll to the leaderboard | "1,000 simulated months give a likely range and an 87% chance of going over. Nine models were tested on my own history; the best one is used, and it even shows how often its ranges were right." |
+| 9 | **Simulator**: tap **₹15,000** | "Before I buy, it shows the before-and-after: safe amount, chance of going over, and the earliest date it fits without cutting savings." |
+| 10 | **More → Settings**: switch Light/Dark, point at the **Demo data** badge | "All demo rows are labelled synthetic and can be wiped in one tap; no bank passwords are ever stored." |
 
-If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becomes the forecast fan chart and leaderboard.
+If time is short, do 1, 2, 7, 8 and 9 only.
 
 ---
 
@@ -480,4 +482,16 @@ If time is short, do 1, 2, 3 and 5 only. After Phase 3 is finished, step 7 becom
 - **On pace to pass a limit** extrapolates this cycle's daily average, only after 3 complete days and 3 purchases. It adds the what-if "staying within the limit leaves ₹X a day".
 - **Q:** *Is "staying within the limit leaves ₹48 a day" advice?*
   **A:** It is arithmetic on the user's own limit: (limit − spent) ÷ days left. It says what the numbers allow, never what to buy or where to invest.
+
+## Phase 3D — The Insights screen
+
+### 51. Three views on one tab
+- **What:** the Insights tab has three segments:
+  - **Insights:** cards ("Food is on pace to pass its limit", "Unusual: ₹1,615 at Blinkit"), each with a what-if and a **Why?** button. You can hide a card with ✕ and bring hidden ones back.
+  - **Forecast:** the expected total, the likely range, the chance of going over budget with the likely date, and a chart. The chart has a shaded band (low to high case), the likely line and the budget as a red line. Below it is the **leaderboard** of all nine models.
+  - **Overview:** this cycle against the last, and spending by category.
+- **How:** everything shown comes from the API. The badge text ("Forecast · best of 9 models", or "Rough estimate · based on 10 days") is decided by the server, so the app can never call a 10-day average "machine learning". With too little history, the range and chance are replaced by "unlocks in N days".
+- **Why a leaderboard on a student's phone?** It is the honest proof behind the forecast: each model's real average error on your own past, how much better it is than a simple average, and how often its range was right ("Range held 63%").
+- **Q:** *The range "held 63%" but is meant to be 80%. Isn't that a bug?*
+  **A:** No, it's a measurement. Personal spending surprises more than any model expects, so the ranges are a bit narrow. The app shows the measured number instead of hiding it (see notes 44–45).
 

@@ -109,6 +109,30 @@ export function useMarkPaid() {
   });
 }
 
+// Forecast and insights live under the analytics key, so any money change refreshes them too.
+export const useForecast = () =>
+  useQuery({ queryKey: [...keys.analytics, 'forecast'], queryFn: api.forecast.current });
+export const useLeaderboard = () =>
+  useQuery({ queryKey: [...keys.analytics, 'leaderboard'], queryFn: api.forecast.leaderboard });
+export const useInsights = () =>
+  useQuery({ queryKey: [...keys.analytics, 'insights'], queryFn: api.insights.list });
+
+export function useDismissInsight() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.insights.dismiss(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...keys.analytics, 'insights'] }),
+  });
+}
+
+export function useRestoreInsights() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.insights.restore(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...keys.analytics, 'insights'] }),
+  });
+}
+
 /** Purchase simulator: a mutation because each check is a fresh question, not cached data. */
 export function useSimulate() {
   return useMutation({ mutationFn: (body: SimulateIn) => api.simulate(body) });

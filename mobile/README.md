@@ -83,12 +83,16 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
    - Search for "swiggy" and try the filter chips.
    - Swipe a row left to delete it, then tap **Undo** on the toast.
    - Tap a row to edit it.
-5. **Simulator** ("Can I afford it?").
+5. **Insights.**
+   - **Insights:** tap **Why?** on a card: the sheet lists the numbers it used and the exact expenses. Tap ✕ to hide a card; "Show hidden" brings it back.
+   - **Forecast:** expected total, likely range, chance of going over budget, the chart, then the model leaderboard.
+   - **Overview:** this cycle against last, by category.
+6. **Simulator** ("Can I afford it?").
    - Tap **₹500**: a mint "Yes, it fits" card. Tap **₹15,000**: a pink "Over budget" card.
    - Pick **Food** and a price: if Food has a limit, a row shows how it would change.
    - Pick **In a week**: the money is set aside like a bill, so today's amount drops only a little.
    - Check twice: the same question on the same day gives the same answer. Nothing is saved.
-6. **More.**
+7. **More.**
    - **Budget & limits:** set a limit and watch Home's bars change.
    - **Savings goals:** add a goal.
    - **Settings:** switch to the dark theme, remove demo data, sign out.

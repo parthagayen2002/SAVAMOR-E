@@ -21,6 +21,11 @@ type ThemeContextValue = {
   chartAlpha: (index: number, a: number) => string;
   /** Hard, unblurred "sticker" shadows (boxShadow works on Android, iOS and web). */
   shadow: { card: ViewStyle; small: ViewStyle; pressed: ViewStyle };
+  /**
+   * The theme's CSS variables as a style. Apply it to the root of anything rendered outside the
+   * app's tree (a Modal is a portal on web), or `bg-*` / `text-*` classes lose their colours.
+   */
+  themeVars: ViewStyle;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -36,6 +41,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const scheme: Scheme = preference === 'system' ? (system === 'light' ? 'light' : 'dark') : preference;
+
+  const themeVars = useMemo(() => vars(cssVariables(scheme)) as ViewStyle, [scheme]);
 
   const value = useMemo<ThemeContextValue>(() => {
     const palette = palettes[scheme];
@@ -62,10 +69,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         // The press animation (useTap sink) moves the element down; the shadow just collapses.
         pressed: { boxShadow: `0px 0px 0px ${colors.outline}` },
       },
+      themeVars,
     };
-  }, [preference, scheme]);
-
-  const themeVars = useMemo(() => vars(cssVariables(scheme)), [scheme]);
+  }, [preference, scheme, themeVars]);
 
   return (
     <ThemeContext.Provider value={value}>

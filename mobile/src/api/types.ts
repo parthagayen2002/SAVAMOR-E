@@ -37,3 +37,7 @@ export type Forecast = S['ForecastOut'];
 export type Leaderboard = S['LeaderboardOut'];
 export type SimulateIn = S['SimulateIn'];
 export type Simulation = S['SimulationOut'];
+export type ForecastRange = S['ForecastRange'];
+export type LeaderboardRow = S['LeaderboardRow'];
+export type Insights = S['InsightsOut'];
+export type Insight = S['InsightOut'];

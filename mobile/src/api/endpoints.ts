@@ -12,9 +12,12 @@ import type {
   ExpenseKind,
   ExpensePage,
   ExpensePatch,
+  Forecast,
   Home,
   Income,
   IncomeCreate,
+  Insights,
+  Leaderboard,
   NameCount,
   Occurrence,
   RecurringBill,
@@ -92,6 +95,15 @@ export const api = {
     compare: () => http.get<Compare>('/analytics/compare'),
     categories: (cycleOffset = 0) =>
       http.get<CategoryTotals>('/analytics/categories', { cycle_offset: cycleOffset }),
+  },
+  forecast: {
+    current: () => http.get<Forecast>('/forecast/current'),
+    leaderboard: () => http.get<Leaderboard>('/forecast/leaderboard'),
+  },
+  insights: {
+    list: () => http.get<Insights>('/insights'),
+    dismiss: (id: string) => http.post<void>(`/insights/${id}/dismiss`),
+    restore: () => http.delete<{ restored: number }>('/insights/dismissals'),
   },
   /** "Can I afford it?" Read-only: nothing is saved. */
   simulate: (body: SimulateIn) => http.post<Simulation>('/simulate/purchase', body),
