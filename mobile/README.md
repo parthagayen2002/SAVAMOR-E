@@ -78,7 +78,9 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
    - One budget bar split by category, with a legend of exact amounts.
    - Three tiles: daily average, bills due (opens Bills), goals (opens Goals).
    - Recent expenses. Pull down to refresh.
-3. **Quick add.** Tap **+**, type `180`, then tap **Food**. It saves and closes, and Home updates.
+3. **Quick add.**
+   - Tap **+**, type `180`, then tap **Food**. It saves and closes, and Home updates.
+   - Tap **+** → **Type it**, write `chai 20, auto 80 yesterday, lunch 150 at canteen`, tap **Read it**, check the drafts, then **Save 3 expenses**.
 4. **Transactions.**
    - Search for "swiggy" and try the filter chips.
    - Swipe a row left to delete it, then tap **Undo** on the toast.
@@ -92,7 +94,11 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
    - Pick **Food** and a price: if Food has a limit, a row shows how it would change.
    - Pick **In a week**: the money is set aside like a bill, so today's amount drops only a little.
    - Check twice: the same question on the same day gives the same answer. Nothing is saved.
-7. **More.**
+7. **More → Import from SMS or statement.**
+   - Copy two or three bank SMS from your messages app, paste them (blank line between), and tap **Read messages**.
+   - OTPs and "money in" messages are left out. Fix any "Needs a look" row, then **Import**.
+   - Paste the same SMS again: it comes back as a **Possible duplicate**.
+8. **More.**
    - **Budget & limits:** set a limit and watch Home's bars change.
    - **Savings goals:** add a goal.
    - **Settings:** switch to the dark theme, remove demo data, sign out.

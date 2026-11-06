@@ -650,6 +650,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parse/natural": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parse Natural
+         * @description Typed shorthand ("chai 20, auto 80 yesterday") → drafts. Nothing is saved: the app shows
+         *     the drafts and saves the confirmed ones with POST /expenses/bulk (source "nl").
+         */
+        post: operations["parse_natural_api_v1_parse_natural_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Sms
+         * @description Pasted or shared bank SMS (no READ_SMS permission, D7) → rows to review.
+         */
+        post: operations["import_sms_api_v1_imports_sms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Csv
+         * @description A bank statement CSV (its text) → rows to review.
+         */
+        post: operations["import_csv_api_v1_imports_csv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Imports */
+        get: operations["list_imports_api_v1_imports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Import */
+        get: operations["get_import_api_v1_imports__batch_id__get"];
+        put?: never;
+        post?: never;
+        /** Discard */
+        delete: operations["discard_api_v1_imports__batch_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}/rows/{row_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Row */
+        patch: operations["patch_row_api_v1_imports__batch_id__rows__row_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm
+         * @description Save every 'ready' row as an expense. Safe to repeat.
+         */
+        post: operations["confirm_api_v1_imports__batch_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/simulate/purchase": {
         parameters: {
             query?: never;
@@ -1103,6 +1236,12 @@ export interface components {
              */
             previous_paise: number | null;
         };
+        /** ConfirmOut */
+        ConfirmOut: {
+            /** Imported */
+            imported: number;
+            batch: components["schemas"]["ImportBatchOut"];
+        };
         /** CounterfactualOut */
         CounterfactualOut: {
             /**
@@ -1114,6 +1253,16 @@ export interface components {
             facts: {
                 [key: string]: string;
             };
+        };
+        /** CsvImportIn */
+        CsvImportIn: {
+            /** Filename */
+            filename?: string | null;
+            /**
+             * Content
+             * @description The CSV file's text
+             */
+            content: string;
         };
         /** CycleInfo */
         CycleInfo: {
@@ -1191,6 +1340,39 @@ export interface components {
         DeleteAccountIn: {
             /** Password */
             password: string;
+        };
+        /** DraftOut */
+        DraftOut: {
+            /**
+             * Text
+             * @description The piece of the input this draft came from
+             */
+            text: string;
+            /** Amount Paise */
+            amount_paise: number | null;
+            /**
+             * Spent On
+             * Format: date
+             */
+            spent_on: string;
+            /** Merchant */
+            merchant: string | null;
+            /** Note */
+            note: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Category Source
+             * @description rule: your earlier choice for this shop · guess: from the words · none
+             * @enum {string}
+             */
+            category_source: "rule" | "guess" | "none" | "user";
+            /** Confidence */
+            confidence: number;
+            /** Problems */
+            problems: string[];
         };
         /** EarliestFitOut */
         EarliestFitOut: {
@@ -1595,6 +1777,139 @@ export interface components {
             /** Warnings */
             warnings: components["schemas"]["Warning"][];
         };
+        /** ImportBatchOut */
+        ImportBatchOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "sms" | "csv";
+            /** Filename */
+            filename: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Counts
+             * @description Rows per status
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /** Rows */
+            rows: components["schemas"]["ImportRowOut"][];
+        };
+        /** ImportBatchSummary */
+        ImportBatchSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "sms" | "csv";
+            /** Filename */
+            filename: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        /** ImportRowOut */
+        ImportRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Raw Text */
+            raw_text: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "debit" | "credit" | "not_transaction";
+            /** Reason */
+            reason: string | null;
+            /**
+             * Explanation
+             * @description Why the row is skipped or needs a look
+             */
+            explanation: string | null;
+            /** Amount Paise */
+            amount_paise: number | null;
+            /** Spent On */
+            spent_on: string | null;
+            /** Merchant */
+            merchant: string | null;
+            /** Account */
+            account: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Category Source
+             * @enum {string}
+             */
+            category_source: "rule" | "guess" | "none" | "user";
+            /** Confidence */
+            confidence: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "needs_review" | "duplicate" | "skipped" | "imported";
+            /** Duplicate Of Expense Id */
+            duplicate_of_expense_id: string | null;
+            /** Expense Id */
+            expense_id: string | null;
+        };
+        /** ImportRowPatch */
+        ImportRowPatch: {
+            /** Amount Paise */
+            amount_paise?: number | null;
+            /** Spent On */
+            spent_on?: string | null;
+            /** Merchant */
+            merchant?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /**
+             * Status
+             * @description ready = import it (also overrides 'duplicate') · skipped
+             */
+            status?: ("ready" | "skipped") | null;
+        };
         /** IncomeCreate */
         IncomeCreate: {
             /** Name */
@@ -1843,6 +2158,24 @@ export interface components {
             name: string;
             /** Count */
             count: number;
+        };
+        /** NaturalIn */
+        NaturalIn: {
+            /**
+             * Text
+             * @example chai 20, auto 80 yesterday
+             */
+            text: string;
+        };
+        /** NaturalOut */
+        NaturalOut: {
+            /** Drafts */
+            drafts: components["schemas"]["DraftOut"][];
+            /**
+             * Note
+             * @default Nothing is saved yet: check the drafts, then save them with POST /expenses/bulk.
+             */
+            note: string;
         };
         /** OccurrenceOut */
         OccurrenceOut: {
@@ -2324,6 +2657,14 @@ export interface components {
              * @default Estimated from your past spending. It is not a guarantee.
              */
             disclaimer: string;
+        };
+        /** SmsImportIn */
+        SmsImportIn: {
+            /**
+             * Text
+             * @description One or more bank SMS, separated by a blank line
+             */
+            text: string;
         };
         /** SpentByKind */
         SpentByKind: {
@@ -3865,6 +4206,252 @@ export interface operations {
                     "application/json": {
                         [key: string]: number;
                     };
+                };
+            };
+        };
+    };
+    parse_natural_api_v1_parse_natural_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NaturalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NaturalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_sms_api_v1_imports_sms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_csv_api_v1_imports_csv_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_imports_api_v1_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchSummary"][];
+                };
+            };
+        };
+    };
+    get_import_api_v1_imports__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_api_v1_imports__batch_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_row_api_v1_imports__batch_id__rows__row_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRowPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_imports__batch_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -9,7 +9,7 @@ import {
 
 import { ApiError } from './client';
 import { api, type ExpenseFilters } from './endpoints';
-import type { ExpenseCreate, ExpensePatch, Occurrence, SimulateIn } from './types';
+import type { ExpenseCreate, ExpensePatch, ImportBatch, ImportRowPatch, Occurrence, SimulateIn } from './types';
 
 export const keys = {
   dashboard: ['dashboard'] as const,
@@ -22,6 +22,7 @@ export const keys = {
   bills: ['bills'] as const,
   analytics: ['analytics'] as const,
   me: ['me'] as const,
+  imports: ['imports'] as const,
 };
 
 export function makeQueryClient() {
@@ -130,6 +131,56 @@ export function useRestoreInsights() {
   return useMutation({
     mutationFn: () => api.insights.restore(),
     onSuccess: () => qc.invalidateQueries({ queryKey: [...keys.analytics, 'insights'] }),
+  });
+}
+
+// ---------- typed shorthand and imports (Phase 5A) ----------
+
+export const useParseNatural = () => useMutation({ mutationFn: (text: string) => api.parseNatural(text) });
+
+export function useBulkCreate() {
+  const invalidate = useInvalidateMoney();
+  return useMutation({
+    mutationFn: (items: ExpenseCreate[]) => api.expenses.bulk(items, 'nl'),
+    onSuccess: invalidate,
+  });
+}
+
+export const useImports = () => useQuery({ queryKey: keys.imports, queryFn: api.imports.list });
+export const useImport = (id: string) =>
+  useQuery({ queryKey: [...keys.imports, id], queryFn: () => api.imports.get(id) });
+
+/** Starting an import puts the parsed batch straight into the cache for the review screen. */
+export function useStartImport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { sms: string } | { filename: string | null; content: string }) =>
+      'sms' in input ? api.imports.sms(input.sms) : api.imports.csv(input.filename, input.content),
+    onSuccess: (batch: ImportBatch) => {
+      qc.setQueryData([...keys.imports, batch.id], batch);
+      qc.invalidateQueries({ queryKey: keys.imports, exact: true });
+    },
+  });
+}
+
+export function usePatchImportRow(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rowId, patch }: { rowId: string; patch: ImportRowPatch }) => api.imports.patchRow(id, rowId, patch),
+    onSuccess: (batch) => qc.setQueryData([...keys.imports, id], batch),
+  });
+}
+
+export function useConfirmImport(id: string) {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateMoney();
+  return useMutation({
+    mutationFn: () => api.imports.confirm(id),
+    onSuccess: (result) => {
+      qc.setQueryData([...keys.imports, id], result.batch);
+      qc.invalidateQueries({ queryKey: keys.imports, exact: true });
+      return invalidate();
+    },
   });
 }
 

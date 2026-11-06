@@ -49,3 +49,10 @@ def test_tidy_merchant():
     assert tidy_merchant("zepto.payu@hdfcbank") == "Zepto"
     assert tidy_merchant("priya.s@okaxis") == "Priya S"
     assert tidy_merchant("Third Wave Coffee") == "Third Wave Coffee"
+
+
+def test_without_an_amount_the_rest_is_still_read():
+    got = parse_sms("Your A/c XX1234 is debited towards PRINTO XEROX. Avl Bal INR 300", RECEIVED)
+    assert (got.kind, got.reason, got.amount_paise) == ("debit", "no_amount", None)
+    assert (got.merchant, got.account, got.date) == ("Printo Xerox", "1234", RECEIVED)
+    assert got.confidence < 0.5

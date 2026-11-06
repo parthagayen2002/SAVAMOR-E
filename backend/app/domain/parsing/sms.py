@@ -223,9 +223,8 @@ def parse_sms(message: str, received: dt.date | None = None) -> ParsedSms:
     else:
         return ParsedSms("not_transaction", reason="no_transaction_words")
 
+    # Even without an amount, read everything else: the review screen then only asks for it.
     amount = _amount(text)
-    if amount is None:
-        return ParsedSms(kind, reason="no_amount", confidence=0.2)
     found_date = find_date(text, received)
     raw = _merchant(text, kind)
     channel = _channel(lower)
@@ -235,7 +234,9 @@ def parse_sms(message: str, received: dt.date | None = None) -> ParsedSms:
     ref = _REFERENCE.search(text) or _REFERENCE_BARE.search(text)
     reference = (ref.group(1) if ref and ref.groups() else ref.group(0)) if ref else None
 
-    confidence = 0.4 + 0.25 * (raw is not None) + 0.2 * (found_date is not None)
+    confidence = (
+        0.4 * (amount is not None) + 0.25 * (raw is not None) + 0.2 * (found_date is not None)
+    )
     confidence += 0.1 * (account is not None) + 0.05 * (reference is not None)
     return ParsedSms(
         kind=kind,
@@ -247,4 +248,5 @@ def parse_sms(message: str, received: dt.date | None = None) -> ParsedSms:
         reference=reference,
         channel=channel,
         confidence=round(min(confidence, 1.0), 2),
+        reason=None if amount is not None else "no_amount",
     )

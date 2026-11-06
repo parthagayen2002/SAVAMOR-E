@@ -495,3 +495,45 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 - **Q:** *The range "held 63%" but is meant to be 80%. Isn't that a bug?*
   **A:** No, it's a measurement. Personal spending surprises more than any model expects, so the ranges are a bit narrow. The app shows the measured number instead of hiding it (see notes 44–45).
 
+## Phase 5A — Typing and importing expenses
+
+### 52. "Type it": several expenses in one line
+- **What:** in Quick Add, switch to **Type it**, write `chai 20, auto 80 yesterday, lunch 150 at canteen`, and tap **Read it**. Three drafts appear, each with an amount, a date and a category. Fix anything, then **Save 3 expenses**.
+- **How:** the text is split at commas. In each piece the app finds:
+  1. money marked with ₹ or "rs";
+  2. date words ("yesterday", "3 nov", "last friday");
+  3. otherwise the last bare number (people write the price last: "2 samosa 30");
+  4. "at <shop>".
+
+  The rest becomes the description. The category comes from **your own earlier choices first**, then a keyword guess.
+- **Why drafts first:** a parser can misread. Nothing is saved until you have seen it.
+- **Q:** *Why not an AI model to read the text?*
+  **A:** The rules are predictable, run offline, cost nothing and are fully tested. An AI could invent an amount; this can't. Phase 5D may add AI only to *reword* text, behind the number check.
+
+### 53. Importing bank SMS without reading your inbox
+- **What:** copy bank SMS from your messages app, paste them into **More → Import**, review and import.
+- **How:** each message is read in pieces:
+  - spent or received ("debited", "sent", "spent" vs "credited", "refund");
+  - the amount (skipping "Avl Bal" and "Avl Lmt");
+  - the date (05/11/26, 05Nov26, 2026-11-05, 05 Nov);
+  - the shop ("To SWIGGY", "at MYNTRA", "UPI/P2M/…/UBER INDIA", "zepto.payu@hdfcbank" → Zepto);
+  - the account's last digits and the bank reference.
+
+  OTPs, offers, failed payments, bill reminders and money requests are recognised and left out.
+- **Why no READ_SMS permission:** Google Play restricts it, and an expense app has no business reading every message (D7). You choose exactly what to share.
+- **Evidence:** a corpus of **62 messages** in the real formats of about 25 banks, cards and wallets (HDFC, SBI, ICICI, Axis, Kotak, PNB, BoB, Canara, Paytm, OneCard and more), with made-up numbers. Every one is read correctly. The exit criterion was 50.
+- **Q:** *What if a bank changes its format?*
+  **A:** The parser doesn't match whole templates, so small changes still work. Anything it can't read is left empty and marked "Needs a look", never guessed. A new format is one more corpus test.
+
+### 54. Duplicates and learning
+- **Duplicates:** a row is flagged (not dropped) if:
+  - the same bank reference was imported before;
+  - the same message appears twice in one paste;
+  - or you already typed in the same amount on the same day at the same shop.
+
+  **Import anyway** overrides it.
+- **Learning:** when you import or save "Swiggy" as Food, the app remembers it. Next time Swiggy is Food straight away ("Your usual"), even if you filed it somewhere unusual.
+- **Bank statements (CSV):** columns are found by their names (date, narration, withdrawal/deposit or amount + Dr/Cr), and the shop is pulled out of codes like `UPI-SWIGGY-SWIGGY8@YBL-…`. Money in is left out.
+- **Q:** *Why keep the imported rows in the database at all?*
+  **A:** To resume a half-finished review, and to spot duplicates across imports by bank reference.
+

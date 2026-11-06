@@ -25,9 +25,21 @@ export default function MoreScreen() {
         <ListRow title="Settings" left={icon(Settings)} right={chevron} onPress={go('/settings')} />
       </Card>
       <Card className="mt-4 py-1">
-        <ListRow title="Wishlist (cooling-off)" subtitle="Coming in Phase 5" left={icon(Target)} right={<Badge label="Soon" />} disabled />
-        <ListRow title="Model leaderboard" subtitle="Coming in Phase 3" left={icon(ChartLine)} right={<Badge label="Soon" />} disabled />
-        <ListRow title="Smart import (SMS / CSV)" subtitle="Coming in Phase 5" left={icon(Sparkles)} right={<Badge label="Soon" />} disabled />
+        <ListRow
+          title="Import from SMS or statement"
+          subtitle="Paste bank SMS or pick a CSV, then review"
+          left={icon(Sparkles)}
+          right={chevron}
+          onPress={go('/import')}
+        />
+        <ListRow
+          title="Model leaderboard"
+          subtitle="Insights → Forecast"
+          left={icon(ChartLine)}
+          right={chevron}
+          onPress={go('/insights')}
+        />
+        <ListRow title="Wishlist (cooling-off)" subtitle="Coming in Phase 5B" left={icon(Target)} right={<Badge label="Soon" />} disabled />
       </Card>
     </Screen>
   );

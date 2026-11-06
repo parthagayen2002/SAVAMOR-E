@@ -25,6 +25,8 @@ export default function AppLayout() {
       <Stack.Screen name="goals" options={{ ...header, title: 'Savings goals' }} />
       <Stack.Screen name="bills" options={{ ...header, title: 'Bills & subscriptions' }} />
       <Stack.Screen name="settings" options={{ ...header, title: 'Settings' }} />
+      <Stack.Screen name="import/index" options={{ ...header, title: 'Import' }} />
+      <Stack.Screen name="import/[id]" options={{ ...header, title: 'Review import' }} />
     </Stack>
   );
 }

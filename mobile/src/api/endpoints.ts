@@ -1,6 +1,11 @@
 import { http, request } from './client';
 import type {
   AuthResponse,
+  ConfirmResult,
+  Draft,
+  ImportBatch,
+  ImportBatchSummary,
+  ImportRowPatch,
   BudgetPlan,
   BudgetPlanIn,
   Category,
@@ -63,6 +68,8 @@ export const api = {
       http.get<ExpensePage>('/expenses', { ...filters, cursor: cursor ?? undefined, limit }),
     get: (id: string) => http.get<Expense>(`/expenses/${id}`),
     create: (body: ExpenseCreate) => http.post<Expense>('/expenses', body),
+    bulk: (items: ExpenseCreate[], source: 'manual' | 'nl' = 'manual') =>
+      http.post<Expense[]>('/expenses/bulk', { items, source }),
     update: (id: string, patch: ExpensePatch) => http.patch<Expense>(`/expenses/${id}`, patch),
     remove: (id: string) => http.delete(`/expenses/${id}`),
     restore: (id: string) => http.post<Expense>(`/expenses/${id}/restore`),
@@ -104,6 +111,18 @@ export const api = {
     list: () => http.get<Insights>('/insights'),
     dismiss: (id: string) => http.post<void>(`/insights/${id}/dismiss`),
     restore: () => http.delete<{ restored: number }>('/insights/dismissals'),
+  },
+  /** Typed shorthand → drafts (nothing saved); save confirmed ones with expenses.bulk. */
+  parseNatural: (text: string) => http.post<{ drafts: Draft[]; note: string }>('/parse/natural', { text }),
+  imports: {
+    list: () => http.get<ImportBatchSummary[]>('/imports'),
+    get: (id: string) => http.get<ImportBatch>(`/imports/${id}`),
+    sms: (text: string) => http.post<ImportBatch>('/imports/sms', { text }),
+    csv: (filename: string | null, content: string) => http.post<ImportBatch>('/imports/csv', { filename, content }),
+    patchRow: (id: string, rowId: string, patch: ImportRowPatch) =>
+      http.patch<ImportBatch>(`/imports/${id}/rows/${rowId}`, patch),
+    confirm: (id: string) => http.post<ConfirmResult>(`/imports/${id}/confirm`),
+    discard: (id: string) => http.delete(`/imports/${id}`),
   },
   /** "Can I afford it?" Read-only: nothing is saved. */
   simulate: (body: SimulateIn) => http.post<Simulation>('/simulate/purchase', body),
