@@ -598,6 +598,29 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 - **Q:** *Why quartiles instead of "fraction of the biggest day"?*
   **A:** Spending is skewed. With fractions, one ₹10,000 day would make every ₹200 day look the same pale colour. Quartiles keep everyday differences visible.
 
+## Phase 5D — Lock, morning summary, AI wording
+
+### 65. App lock
+- **What:** Settings → Security → **App lock**. Savamore then asks for your fingerprint, face or phone PIN when it opens, and again if you come back after more than 30 seconds.
+- **How:** the phone's own biometric check (expo-local-authentication). The app only learns "yes, it's you" or "no"; it never sees your fingerprint. Turning the lock off needs the same check, so someone holding your unlocked phone can't switch it off.
+- **Why:** your login token is already in the phone's encrypted secure store; the lock protects the screen from someone who picks up your unlocked phone.
+- **Q:** *What if the fingerprint sensor breaks?*
+  **A:** The phone falls back to its PIN or pattern, and the lock screen has "Sign out instead"; you can sign back in with your password.
+
+### 66. The morning summary, and why the amount never leaves your phone
+- **What:** at a time you pick (6–10 am), a notification such as "☀️ ₹612 is safe to spend today. Rent (₹12,000) is due today."
+- **How:** whenever the app is open, it asks the server what tomorrow morning will look like (the same calculation as Home, as at the start of that day) and schedules a notification on the phone. Each money change refreshes it.
+- **Why local:** a push from a server travels through Google's or Apple's servers. Doing it on the phone keeps your amounts private and works in Expo Go. For installed builds there is also a server push, but it only says "☀️ Good morning, see what's safe to spend today" (no amounts), and only on days the phone didn't schedule its own.
+- **Q:** *Isn't tomorrow's number a guess?*
+  **A:** No: spending can only be added through the app, so when the app last closed it knew everything. If you add more, the scheduled message is updated.
+
+### 67. AI wording that can't invent numbers
+- **What:** an optional switch, "Friendlier wording (AI)", that rewords insights and the morning summary to sound more natural.
+- **How:** the app's own template sentence and its facts (for example `{"safe": "₹612", "days_left": "12"}`) are sent to Claude, which must reply with just a title and a body. Before anything is shown, every number in the reply is checked against the facts. If any number isn't one of them (₹700 instead of ₹612, or "about 2 weeks"), or the reply is too long, refused, slow or fails, the original template is shown instead. Reworded cards say "Reworded by AI · numbers checked".
+- **Why:** the project rule is that an AI may only rephrase verified facts and never produce numbers. The check makes that a guarantee, not a hope. It's off unless both the server and the user switch it on, because amounts and shop names are sent to Anthropic.
+- **Q:** *How do you test it without paying for API calls?*
+  **A:** The tests use a fake Claude client that returns good, invented-number, refused and failing replies, and check that only the good one gets through.
+
 ## Branding — Savamore
 
 ### 55. The name and the tagline

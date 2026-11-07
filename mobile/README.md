@@ -108,6 +108,8 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
    - **My savings** (or the 🐷 card on Home): add a SIP, stocks, LIC and an FD. See the total, the "Where it is" bar (tap a type to filter), your cover and goals. **Add money** / **Mark saved** raise "This month".
    - **Wishlist:** add "Earbuds ₹2,499"; it shows a 48 h countdown and whether it fits. **Drop it** adds to "not spent". (Buying unlocks after 48 h.)
    - **Settings → Reminders:** switch on Bills and Wishlist and allow notifications. Bill reminders arrive the day before at the hour you pick. (Phone only, not in the browser.)
+   - **Security → App lock:** turn it on (your phone asks for your fingerprint). Close the app, wait 30 seconds, reopen: it's locked. Unlock with your fingerprint.
+   - **Reminders → Morning summary:** pick 7 AM. Tomorrow at 7 you get "☀️ ₹… is safe to spend today".
    - **About Savamore:** logo, version, credit; **Message me on Instagram** opens @p.p.g07.
 
 ## Troubleshooting
