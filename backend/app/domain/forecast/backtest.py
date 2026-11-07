@@ -24,7 +24,7 @@ from app.domain.forecast.models import (
 from app.domain.forecast.montecarlo import interval_hit
 
 # Bump when models, configs or selection rules change, so cached runs are recomputed.
-BACKTEST_VERSION = "3b.1"
+BACKTEST_VERSION = "3b.2"
 
 PARSIMONY_MARGIN = 0.05  # the baseline wins if within 5% of the best model
 MIN_RELIABLE_ORIGINS = 5
@@ -89,37 +89,48 @@ def origins_for(n: int, cfg: BacktestConfig) -> list[int]:
     return sorted(picked)
 
 
-RollingFn = Callable[[np.ndarray, list[int], int, int], dict[int, np.ndarray]]
+# A rolling model returns its forecast at each origin it managed, and how many origins failed.
+RollingFn = Callable[[np.ndarray, list[int], int, int], tuple[dict[int, np.ndarray], int]]
 
 
-def _sarima_rolling(y: np.ndarray, origins: list[int], h: int, _wd: int) -> dict[int, np.ndarray]:
+def _sarima_rolling(
+    y: np.ndarray, origins: list[int], h: int, _wd: int
+) -> tuple[dict[int, np.ndarray], int]:
     """SARIMA in the backtest: search the order every few origins, refit that order in between.
 
     Every fit still uses only data before its own origin, so nothing leaks from the future; this
-    only avoids re-running the 16-order search at every origin (≈0.3 s each).
+    only avoids re-running the 16-order search at every origin (≈0.3 s each). A failed fit counts
+    against that origin only: it must never remove forecasts made at earlier origins, or later
+    data would decide what earlier forecasts exist (it did on Linux, where one late fit failed).
     """
     from statsmodels.tsa.statespace.sarimax import SARIMAX
 
     from app.domain.forecast.models import _quiet
 
     out: dict[int, np.ndarray] = {}
+    failures = 0
     order = None
     for i, o in enumerate(origins):
         train = y[:o]
-        if order is None or i % SARIMA_RESELECT_EVERY == 0:
-            order, res = sarima_fit_best(train)
-        else:
-            p, q, sp, sq = order
-            res = _quiet(
-                lambda train=train, p=p, q=q, sp=sp, sq=sq: SARIMAX(
-                    train, order=(p, 0, q), seasonal_order=(sp, 0, sq, 7), trend="c"
-                ).fit(disp=False, maxiter=50)
-            )
-        f = np.asarray(res.forecast(h), dtype=float)
-        if f.shape != (h,) or not np.all(np.isfinite(f)):
-            raise ModelFailure("sarima produced an invalid forecast")
+        try:
+            if order is None or i % SARIMA_RESELECT_EVERY == 0:
+                order = None  # if this search fails, search again at the next origin
+                order, res = sarima_fit_best(train)
+            else:
+                p, q, sp, sq = order
+                res = _quiet(
+                    lambda train=train, p=p, q=q, sp=sp, sq=sq: SARIMAX(
+                        train, order=(p, 0, q), seasonal_order=(sp, 0, sq, 7), trend="c"
+                    ).fit(disp=False, maxiter=50)
+                )
+            f = np.asarray(res.forecast(h), dtype=float)
+            if f.shape != (h,) or not np.all(np.isfinite(f)):
+                raise ModelFailure("sarima produced an invalid forecast")
+        except ModelFailure:
+            failures += 1
+            continue
         out[o] = np.clip(f, 0.0, None)
-    return out
+    return out, failures
 
 
 ROLLING: dict[str, RollingFn] = {"sarima": _sarima_rolling}
@@ -131,10 +142,7 @@ def _forecasts_for(
     """Forecasts at each origin and the number of origins where the model failed."""
     rolling = ROLLING.get(spec.name)
     if rolling is not None:
-        try:
-            return rolling(y, origins, h, first_weekday), 0
-        except ModelFailure:
-            return {}, len(origins)
+        return rolling(y, origins, h, first_weekday)
     out: dict[int, np.ndarray] = {}
     failures = 0
     for o in origins:

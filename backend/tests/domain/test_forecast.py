@@ -180,8 +180,37 @@ def test_leakage_guard_future_data_never_changes_past_forecasts():
     after = run_backtest(tampered, 0, tier=2)
     for o in base.origins:
         if o <= cut:
-            for name in MODELS:
+            # The same models have a forecast (a later failure mustn't remove an earlier one) ...
+            assert after.forecasts[o].keys() == base.forecasts[o].keys()
+            # ... and every one of them is unchanged.
+            for name in base.forecasts[o]:
                 np.testing.assert_allclose(after.forecasts[o][name], base.forecasts[o][name])
+
+
+def test_a_late_sarima_failure_keeps_its_earlier_forecasts(monkeypatch):
+    """Seen on Linux CI: one SARIMA fit failed at a late origin and wiped all its forecasts."""
+    from app.domain.forecast import models as forecast_models
+
+    y = weekly_series(90, seed=5)
+    base = run_backtest(y, 0, tier=2)
+    cut = base.origins[12]
+    real_quiet = forecast_models._quiet
+
+    def fails_after_cut(fit):
+        res = real_quiet(fit)
+        if getattr(res, "nobs", 0) > cut:
+            raise ModelFailure("simulated numerical failure")
+        return res
+
+    monkeypatch.setattr(forecast_models, "_quiet", fails_after_cut)
+    after = run_backtest(y, 0, tier=2)
+    for o in base.origins:
+        if o <= cut:
+            np.testing.assert_allclose(after.forecasts[o]["sarima"], base.forecasts[o]["sarima"])
+        else:
+            assert "sarima" not in after.forecasts[o]
+    sarima = next(s for s in after.scores if s.name == "sarima")
+    assert sarima.failures == sum(o > cut for o in base.origins) and sarima.cum_mae is None
 
 
 def test_a_failing_model_is_ranked_last_and_never_selected():
