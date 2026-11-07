@@ -98,6 +98,11 @@ function InsightCard({ insight, onWhy, onDismiss }: { insight: Insight; onWhy: (
         </PressableScale>
       </View>
       <Text className="mt-2 text-[15px] leading-5 text-ink">{insight.body}</Text>
+      {insight.body_source === 'ai' && (
+        <Text className="mt-1 text-xs text-faint" accessibilityLabel="Reworded by AI. Every number was checked against your data.">
+          ✨ Reworded by AI · numbers checked
+        </Text>
+      )}
       {insight.counterfactual && (
         <View className="mt-3 rounded-xl border-2 border-dashed border-outline bg-bg p-3">
           <Text className="text-xs font-bold text-muted">💡 What if</Text>

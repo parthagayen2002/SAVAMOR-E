@@ -9,6 +9,7 @@ import { ServerAddress } from '@/components/ServerAddress';
 import { Button, Card, Segmented, SectionTitle } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
+import { AiWordingCard } from '@/features/insights/AiWordingCard';
 import { LockSettingCard } from '@/features/lock/LockSettingCard';
 import { ReminderSettingsCard } from '@/features/reminders/ReminderControls';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
@@ -72,6 +73,9 @@ export default function SettingsScreen() {
 
       <SectionTitle>Reminders</SectionTitle>
       <ReminderSettingsCard />
+
+      <SectionTitle>Insights</SectionTitle>
+      <AiWordingCard />
 
       <SectionTitle>Demo data</SectionTitle>
       <Card className="gap-3">

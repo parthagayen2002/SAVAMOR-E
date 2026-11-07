@@ -644,7 +644,8 @@ export interface paths {
         /**
          * List Insights
          * @description Findings about this cycle, most urgent first. Each carries the exact facts it may mention
-         *     and the expenses behind it (`sources`, the "Why?").
+         *     and the expenses behind it (`sources`, the "Why?"). `wording=friendly` asks for AI rewording
+         *     (only if the server has it on); any wording that fails the fact check stays the template.
          */
         get: operations["list_insights_api_v1_insights_get"];
         put?: never;
@@ -1062,6 +1063,26 @@ export interface paths {
          *     service.
          */
         get: operations["morning_summary_api_v1_summary_morning_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Features
+         * @description Optional server features the app can offer (no login needed).
+         */
+        get: operations["features_api_v1_features_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2615,10 +2636,11 @@ export interface components {
             body: string;
             /**
              * Body Source
+             * @description ai: reworded by the AI and every number checked against `facts`
              * @default template
-             * @constant
+             * @enum {string}
              */
-            body_source: "template";
+            body_source: "template" | "ai";
             /**
              * Facts
              * @description The only numbers the title and body may mention, already formatted
@@ -5285,6 +5307,7 @@ export interface operations {
         parameters: {
             query?: {
                 include_dismissed?: boolean;
+                wording?: "template" | "friendly";
             };
             header?: never;
             path?: never;
@@ -6093,6 +6116,7 @@ export interface operations {
         parameters: {
             query?: {
                 day?: "today" | "tomorrow";
+                wording?: "template" | "friendly";
             };
             header?: never;
             path?: never;
@@ -6116,6 +6140,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    features_api_v1_features_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
                 };
             };
         };

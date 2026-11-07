@@ -125,7 +125,7 @@ export const api = {
     leaderboard: () => http.get<Leaderboard>('/forecast/leaderboard'),
   },
   insights: {
-    list: () => http.get<Insights>('/insights'),
+    list: (friendly = false) => http.get<Insights>('/insights', friendly ? { wording: 'friendly' } : {}),
     dismiss: (id: string) => http.post<void>(`/insights/${id}/dismiss`),
     restore: () => http.delete<{ restored: number }>('/insights/dismissals'),
   },
@@ -150,7 +150,9 @@ export const api = {
     remove: (id: string) => http.delete(`/wishlist/${id}`),
   },
   /** What the morning notification says for today or tomorrow (scheduled on the phone). */
-  morning: (day: 'today' | 'tomorrow') => http.get<MorningSummary>('/summary/morning', { day }),
+  morning: (day: 'today' | 'tomorrow', friendly = false) =>
+    http.get<MorningSummary>('/summary/morning', friendly ? { day, wording: 'friendly' } : { day }),
+  features: () => http.get<{ ai_rephrase: boolean }>('/features'),
   devices: {
     register: (body: DeviceIn) => http.post('/devices', body),
     unregister: (token: string) => http.delete(`/devices/${encodeURIComponent(token)}`),

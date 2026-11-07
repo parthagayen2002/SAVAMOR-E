@@ -7,6 +7,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
+import { useAiWording } from '@/lib/localFlag';
+
 import { ApiError } from './client';
 import { api, type ExpenseFilters } from './endpoints';
 import type {
@@ -128,8 +130,13 @@ export const useForecast = () =>
   useQuery({ queryKey: [...keys.analytics, 'forecast'], queryFn: api.forecast.current });
 export const useLeaderboard = () =>
   useQuery({ queryKey: [...keys.analytics, 'leaderboard'], queryFn: api.forecast.leaderboard });
-export const useInsights = () =>
-  useQuery({ queryKey: [...keys.analytics, 'insights'], queryFn: api.insights.list });
+export function useInsights() {
+  const [friendly] = useAiWording();
+  return useQuery({ queryKey: [...keys.analytics, 'insights', friendly], queryFn: () => api.insights.list(friendly) });
+}
+
+/** Optional server features (AI rewording). Rarely changes. */
+export const useFeatures = () => useQuery({ queryKey: ['features'], queryFn: api.features, staleTime: 10 * 60_000 });
 
 export function useDismissInsight() {
   const qc = useQueryClient();
@@ -239,8 +246,14 @@ export function useWishlistAction() {
 }
 
 /** Under 'dashboard', so any money change refreshes the scheduled morning summary. */
-export const useMorningSummary = (day: 'today' | 'tomorrow', enabled: boolean) =>
-  useQuery({ queryKey: [...keys.dashboard, 'morning', day], queryFn: () => api.morning(day), enabled });
+export function useMorningSummary(day: 'today' | 'tomorrow', enabled: boolean) {
+  const [friendly] = useAiWording();
+  return useQuery({
+    queryKey: [...keys.dashboard, 'morning', day, friendly],
+    queryFn: () => api.morning(day, friendly),
+    enabled,
+  });
+}
 
 /** Unpaid bill due dates for the reminder schedule (through `through`). */
 export const useReminderBills = (through: string, enabled: boolean) =>
