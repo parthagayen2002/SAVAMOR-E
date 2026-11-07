@@ -204,13 +204,18 @@ def test_a_late_sarima_failure_keeps_its_earlier_forecasts(monkeypatch):
 
     monkeypatch.setattr(forecast_models, "_quiet", fails_after_cut)
     after = run_backtest(y, 0, tier=2)
-    for o in base.origins:
-        if o <= cut:
-            np.testing.assert_allclose(after.forecasts[o]["sarima"], base.forecasts[o]["sarima"])
-        else:
-            assert "sarima" not in after.forecasts[o]
+    early = [o for o in base.origins if o <= cut]
+    # SARIMA's numerics differ by platform (on Linux CI it can fail at an early origin too), so
+    # compare origin by origin: what existed before the cut is exactly what still exists.
+    kept = [o for o in early if "sarima" in base.forecasts[o]]
+    assert kept, "SARIMA should have fitted at some early origins"
+    for o in early:
+        assert ("sarima" in after.forecasts[o]) == ("sarima" in base.forecasts[o])
+    for o in kept:
+        np.testing.assert_allclose(after.forecasts[o]["sarima"], base.forecasts[o]["sarima"])
+    assert all("sarima" not in after.forecasts[o] for o in base.origins if o > cut)
     sarima = next(s for s in after.scores if s.name == "sarima")
-    assert sarima.failures == sum(o > cut for o in base.origins) and sarima.cum_mae is None
+    assert sarima.failures == len(base.origins) - len(kept) and sarima.cum_mae is None
 
 
 def test_a_failing_model_is_ranked_last_and_never_selected():
