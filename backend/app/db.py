@@ -59,8 +59,12 @@ class TimestampMixin:
 
 
 def make_engine(url: str) -> Engine:
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    engine = create_engine(url, connect_args=connect_args)
+    if url.startswith("sqlite"):
+        engine = create_engine(url, connect_args={"check_same_thread": False})
+    else:
+        # Hosted Postgres (e.g. Neon) closes idle connections and the free server sleeps, so check
+        # each pooled connection before use and recycle them well within the idle limit.
+        engine = create_engine(url, pool_pre_ping=True, pool_recycle=300)
     if engine.dialect.name == "sqlite":
 
         @event.listens_for(engine, "connect")

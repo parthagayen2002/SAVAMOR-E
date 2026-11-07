@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_DEV_SECRET = "dev-insecure-secret-change-me-0123456789abcdef"
@@ -32,6 +33,16 @@ class Settings(BaseSettings):
     ai_rephrase: bool = False
     ai_model: str = "claude-opus-5-5"
     anthropic_api_key: str | None = None
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg(cls, url: str) -> str:
+        """Hosts such as Neon and Render hand out `postgres://` / `postgresql://` URLs; SQLAlchemy
+        needs the driver named, and psycopg 3 is the one installed."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix) :]
+        return url
 
     def cors_origin_regex(self) -> str | None:
         return None if self.environment == "prod" else DEV_WEB_ORIGIN_REGEX

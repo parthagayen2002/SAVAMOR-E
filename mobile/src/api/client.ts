@@ -12,7 +12,11 @@ import * as storage from '@/lib/storage';
 
 const DEFAULT_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000';
 const API_PREFIX = '/api/v1';
-const TIMEOUT_MS = 15_000;
+/**
+ * The free hosted server sleeps when idle and takes up to about a minute to wake, so a slow answer
+ * is waited for. An unreachable server or no internet still fails at once (fetch rejects).
+ */
+const TIMEOUT_MS = 60_000;
 
 export type FieldError = { loc: string[]; message: string; type: string };
 
@@ -121,7 +125,7 @@ async function send(method: string, url: string, body: unknown, token: string | 
       0,
       aborted ? 'timeout' : 'network',
       aborted
-        ? 'The server took too long to answer.'
+        ? 'The server took too long to answer. If it was asleep it should be awake now, so try again.'
         : `Can't reach the server at ${baseUrl}. Check Wi-Fi and the server address.`,
     );
   } finally {

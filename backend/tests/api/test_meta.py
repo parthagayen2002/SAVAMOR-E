@@ -1,8 +1,10 @@
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, select
 
+from app.config import Settings
 from app.db import Base
 from app.models import Category
 from app.models.category import SYSTEM_CATEGORIES, system_category_id
@@ -55,3 +57,19 @@ def test_downgrade_and_upgrade_again(databases):
     command.upgrade(cfg, "head")
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
+
+
+@pytest.mark.parametrize(
+    ("given", "used"),
+    [
+        (
+            "postgres://u:p@host/db?sslmode=require",
+            "postgresql+psycopg://u:p@host/db?sslmode=require",
+        ),
+        ("postgresql://u:p@host/db", "postgresql+psycopg://u:p@host/db"),
+        ("postgresql+psycopg://u@host/db", "postgresql+psycopg://u@host/db"),
+        ("sqlite:///./spendahead.db", "sqlite:///./spendahead.db"),
+    ],
+)
+def test_hosted_postgres_urls_get_the_psycopg_driver(given, used):
+    assert Settings(_env_file=None, database_url=given).database_url == used

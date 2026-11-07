@@ -1,0 +1,19 @@
+# Render Blueprint: the Savamore API as a free Docker web service in Singapore (closest to India).
+# The database is Neon (free Postgres); paste its connection string when Render asks.
+services:
+  - type: web
+    name: savamore-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SPENDAHEAD_ENVIRONMENT
+        value: prod
+      - key: SPENDAHEAD_JWT_SECRET
+        generateValue: true
+      - key: SPENDAHEAD_DATABASE_URL
+        sync: false
