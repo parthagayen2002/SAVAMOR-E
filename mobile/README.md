@@ -50,6 +50,38 @@ With the API and `npx expo start` running, open **http://localhost:8081** in Chr
 - On the web, your login is kept **in memory only** and never in browser storage. Reloading the page signs you out. Theme and server address are remembered.
 - Charts load Skia's WebAssembly file from `public/canvaskit.wasm`, which `npm install` copies there automatically.
 
+## Install on your iPhone (free Apple ID, lasts 7 days)
+
+A real installed app (own icon, Face ID, works anywhere) without the paid Apple Developer account.
+Apple lets a free account install for **7 days**; after that the app won't open until you reinstall
+(about 2 minutes, data is safe on the server). The app talks to the online API
+(`https://savamore-api.onrender.com`), so the Mac doesn't need to be on afterwards.
+
+**One-time setup**
+1. Install **Xcode** from the Mac App Store, open it once, accept the licence and let it install the
+   iOS components. Then point the tools at it:
+   `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
+2. Xcode → Settings → **Accounts** → **+** → Apple ID → sign in with your normal Apple ID. It appears
+   as "*Your Name* (Personal Team)".
+3. Connect the iPhone with a cable, unlock it and tap **Trust**. On the iPhone: Settings →
+   Privacy & Security → **Developer Mode** → on → restart (the option appears once Xcode has seen
+   the phone).
+
+**Build and install** (repeat every 7 days)
+```bash
+cd ~/Desktop/spendure/mobile
+SAVAMORE_FREE_APPLE_TEAM=1 EXPO_PUBLIC_API_URL=https://savamore-api.onrender.com \
+  npx expo run:ios --device --configuration Release
+```
+- Pick your iPhone from the list. If it asks for a signing team, choose your **Personal Team**.
+- `SAVAMORE_FREE_APPLE_TEAM=1` leaves out push notifications, which free accounts can't sign
+  (see `app.config.js`). Bill and wishlist reminders and the morning summary still work: the phone
+  schedules them itself.
+- The first build takes 10–15 minutes (it installs CocoaPods dependencies and compiles); later
+  builds are faster. The generated `ios/` folder is not committed and never edited by hand.
+- First launch only: iPhone Settings → General → **VPN & Device Management** → your Apple ID →
+  **Trust**.
+
 ## Checks (run before committing)
 
 ```bash
