@@ -17,8 +17,14 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
 
+# One maths thread: on a small slice of a big host, OpenBLAS would otherwise start a thread (and a
+# memory buffer) per host core, which made the first forecast crawl and run out of memory.
 ENV PATH="/app/.venv/bin:$PATH" \
-    SPENDAHEAD_ENVIRONMENT=prod
+    SPENDAHEAD_ENVIRONMENT=prod \
+    OPENBLAS_NUM_THREADS=1 \
+    OMP_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    MALLOC_ARENA_MAX=2
 
 # Non-root user.
 RUN useradd --create-home appuser && chown -R appuser /app
