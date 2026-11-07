@@ -33,9 +33,11 @@ wakes it in about 30–60 seconds, and the app waits up to 60 s for it. Everythi
 
 1. Sign up at **neon.tech** (you can use "Continue with GitHub").
 2. **Create project**: name `savamore`, Postgres **16**, region **AWS Asia Pacific (Singapore)**.
-3. On the dashboard: **Connect** → copy the **connection string**. It looks like
-   `postgresql://neondb_owner:…@ep-…-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`.
-   Keep it private: it contains the database password.
+3. On the dashboard: **Connect** → turn **Connection pooling off** (the API keeps its own small
+   pool, and a direct connection avoids prepared-statement surprises behind PgBouncer) → copy the
+   **connection string**. It looks like
+   `postgresql://neondb_owner:…@ep-….ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`
+   (no `-pooler` in the host). Keep it private: it contains the database password.
 
 ## 3. Create the API on Render
 
