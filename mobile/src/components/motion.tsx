@@ -9,7 +9,7 @@
  */
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -70,6 +70,8 @@ export function useTap({ scale = 0.95, sink = 0, spin = 0, haptic = false }: Tap
 
 type PressEvent = GestureResponderEvent;
 
+const FILL = { flexGrow: 1 } as const;
+
 /**
  * A Pressable with the shared tap feel. `className` styles the pressable itself; layout classes
  * (flex-1, margins, widths) are moved to an outer wrapper automatically.
@@ -95,9 +97,13 @@ export function PressableScale({
 }) {
   const tap = useTap({ scale: scaleTo, sink, spin, haptic });
   const { layout, look } = splitLayoutClasses(className);
+  // Fill the wrapper only when it is meant to stretch (flex-1 / grow, or a flex container style).
+  // An unconditional flexGrow let an auto-height wrapper grow on iOS: inside the animated Home
+  // card it took the card's previous height on every layout pass, so the card kept growing.
+  const fill = /(^|\s)(flex-1|grow)(\s|$)/.test(layout) || StyleSheet.flatten(containerStyle)?.flex != null;
   return (
     <View className={layout} style={containerStyle}>
-      <Animated.View style={[{ flexGrow: 1 }, tap.style]}>
+      <Animated.View style={[fill ? FILL : null, tap.style]}>
         <Pressable
           {...rest}
           className={look}
