@@ -637,3 +637,10 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 - **Why Instagram only:** it's where students already are, and it means no email address or contact form to store, so no extra personal data is collected.
 - **Q:** *Does the app send any data to Instagram?*
   **A:** No. It only opens a link. Nothing about your spending leaves the app.
+
+### 68. Tested on the real production database
+- **What:** all 495 backend tests pass on **PostgreSQL 16**, the database the app uses once it's online, as well as on SQLite, the small file database used while building it.
+- **How:** one setting (`SPENDAHEAD_TEST_POSTGRES_URL`) switches the whole test suite to Postgres. The migrations build one template database. Every test then gets its own fresh copy (`CREATE DATABASE … TEMPLATE`), so tests can't affect each other. The same tests also undo every migration and re-apply it, and check that the tables match the code exactly. GitHub Actions runs the suite on both databases on every push, plus the app's checks.
+- **Why both:** SQLite and Postgres differ in small ways: time zones, how columns are changed, strictness about types. A bug that only shows on Postgres would only appear after going live. Running the same tests on both catches it first.
+- **Q:** *Why not just use Postgres everywhere?*
+  **A:** SQLite needs no server, so anyone can clone the project and run it in a minute. The code only uses features both databases share, and the tests prove it on both.

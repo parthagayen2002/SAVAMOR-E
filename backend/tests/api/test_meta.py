@@ -50,8 +50,8 @@ def test_system_categories_seeded_with_stable_ids(app):
     }
 
 
-def test_downgrade_and_upgrade_again(tmp_path):
-    cfg = alembic_config(f"sqlite:///{tmp_path / 'roundtrip.db'}")
+def test_downgrade_and_upgrade_again(databases):
+    cfg = alembic_config(databases.new())
     command.upgrade(cfg, "head")
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")

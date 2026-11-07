@@ -77,6 +77,19 @@ uv run pytest --cov=app           # with a coverage report
 uv run ruff check . && uv run ruff format --check .
 ```
 
+**On PostgreSQL** (what production uses). Point the suite at any Postgres you can create databases on;
+each test gets its own database, copied from one migrated template, and all are dropped afterwards:
+
+```bash
+# No Docker needed: pgserver bundles PostgreSQL 16 and prints a connection URI
+uv run --with pgserver python -c "import pgserver; print(pgserver.get_server('/tmp/sa-pg', cleanup_mode=None).get_uri())"
+#   → postgresql://postgres:@/postgres?host=/…/python_PostgresServer/…
+SPENDAHEAD_TEST_POSTGRES_URL="postgresql+psycopg://postgres@/postgres?host=/…/python_PostgresServer/…" uv run pytest
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the suite on SQLite **and** PostgreSQL 16 on every push,
+plus the app's typecheck, lint and tests.
+
 ## Database migrations
 
 ```bash

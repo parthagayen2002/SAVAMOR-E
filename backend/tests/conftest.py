@@ -1,4 +1,6 @@
+import os
 import shutil
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -6,6 +8,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, make_url
+from sqlalchemy.pool import NullPool
 
 from app.clock import FrozenClock
 from app.config import Settings
@@ -27,24 +31,79 @@ OTHER = str(system_category_id("Other"))
 
 def alembic_config(url: str) -> Config:
     cfg = Config(str(BACKEND_DIR / "alembic.ini"))
-    cfg.set_main_option("sqlalchemy.url", url)
+    cfg.set_main_option("sqlalchemy.url", url.replace("%", "%%"))  # configparser escaping
     cfg.attributes["configure_logger"] = False
     return cfg
 
 
+# Set to run the whole suite on PostgreSQL instead of SQLite, e.g.
+#   SPENDAHEAD_TEST_POSTGRES_URL=postgresql+psycopg://postgres@localhost/postgres
+# (an admin connection: each test gets its own database, copied from a migrated template).
+POSTGRES_URL = os.environ.get("SPENDAHEAD_TEST_POSTGRES_URL")
+
+
+class Databases:
+    """Creates throwaway databases on the backend under test: SQLite files or Postgres DBs."""
+
+    def __init__(self, tmp_path_factory):
+        self.tmp = tmp_path_factory
+        self.admin = (
+            create_engine(POSTGRES_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+            if POSTGRES_URL
+            else None
+        )
+        self.created: list[str] = []
+
+    def _pg(self, sql: str) -> None:
+        with self.admin.connect() as conn:
+            conn.exec_driver_sql(sql)
+
+    def new(self, template: str | None = None) -> str:
+        """An empty database, or a copy of `template` (a URL from this class)."""
+        if self.admin is None:
+            path = self.tmp.mktemp("db") / "test.db"
+            if template:
+                shutil.copy(make_url(template).database, path)
+            return f"sqlite:///{path}"
+        name = f"sa_test_{uuid.uuid4().hex[:12]}"
+        source = f" TEMPLATE {make_url(template).database}" if template else ""
+        self._pg(f"CREATE DATABASE {name}{source}")
+        self.created.append(name)
+        return make_url(POSTGRES_URL).set(database=name).render_as_string(hide_password=False)
+
+    def drop(self, url: str) -> None:
+        if self.admin is not None:
+            name = make_url(url).database
+            self._pg(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+            self.created.remove(name)
+
+    def close(self) -> None:
+        if self.admin is not None:
+            for name in list(self.created):
+                self._pg(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+            self.admin.dispose()
+
+
 @pytest.fixture(scope="session")
-def template_db(tmp_path_factory) -> Path:
+def databases(tmp_path_factory):
+    dbs = Databases(tmp_path_factory)
+    yield dbs
+    dbs.close()
+
+
+@pytest.fixture(scope="session")
+def template_db(databases) -> str:
     """Built once per session by the real migration; each test gets a fresh copy."""
-    path = tmp_path_factory.mktemp("template") / "template.db"
-    command.upgrade(alembic_config(f"sqlite:///{path}"), "head")
-    return path
+    url = databases.new()
+    command.upgrade(alembic_config(url), "head")
+    return url
 
 
 @pytest.fixture
-def db_url(template_db, tmp_path) -> str:
-    path = tmp_path / "test.db"
-    shutil.copy(template_db, path)
-    return f"sqlite:///{path}"
+def db_url(databases, template_db):
+    url = databases.new(template=template_db)
+    yield url
+    databases.drop(url)
 
 
 @pytest.fixture
