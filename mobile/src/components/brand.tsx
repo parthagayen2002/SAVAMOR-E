@@ -1,12 +1,13 @@
 /**
- * Savamore brand pieces: the logo (a coin sprouting a leaf: money that grows), the wordmark,
- * the tagline block, the developer credit and the Instagram contact pill.
- * All strings come from src/constants/brand.ts.
+ * Savamore brand pieces: the "Rising S" logo (the S turns into an arrow going up, next to a
+ * yellow coin: your savings grow), the "sava|more|" wordmark, the tagline block, the developer
+ * credit and the Instagram contact pill. All strings come from src/constants/brand.ts.
+ * The app icon, splash and favicon PNGs in assets/images are drawn from the same shapes.
  */
 import { Camera } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 
 import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/Text';
@@ -16,42 +17,79 @@ import { openInstagram } from '@/lib/instagram';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Fixed brand colours: the logo looks the same in both themes, like an app icon. */
-const BRAND = { ink: '#1E1B2E', mint: '#4FE3B4', sun: '#FFD84D', leaf: '#FFFFFF', cream: '#FFF8EC' };
+const BRAND = { ink: '#1E1B2E', mint: '#4FE3B4', sun: '#FFD84D', cream: '#FFF8EC' };
 
-export function Logo({ size = 64, variant = 'mint' }: { size?: number; variant?: 'mint' | 'cream' }) {
-  const fill = variant === 'mint' ? BRAND.mint : BRAND.cream;
+/** The S, drawn as one thick stroke, and its arrowhead (viewBox 0 0 104 104). */
+const S_PATH = 'M30 64 C30 77 44 82 55 78 C67 74 69 61 58 55 L41 47 C30 42 30 30 39 25 C47 21 57 21 66 19';
+const S_HEAD = 'M60.5 9.5 L81 13.5 L67.5 29 Z';
+
+const VARIANTS = {
+  mint: { badge: BRAND.mint, s: BRAND.ink, coin: BRAND.sun },
+  cream: { badge: BRAND.cream, s: BRAND.ink, coin: BRAND.mint },
+  ink: { badge: BRAND.ink, s: BRAND.mint, coin: BRAND.sun },
+} as const;
+
+/** Same id in every logo: each copy defines the identical clip, so sharing it is harmless. */
+const CLIP_ID = 'savamoreBadgeClip';
+
+export type LogoVariant = keyof typeof VARIANTS;
+
+export function Logo({ size = 64, variant = 'mint' }: { size?: number; variant?: LogoVariant }) {
+  const c = VARIANTS[variant];
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={`${APP_NAME} logo`}>
       <Svg width={size} height={size} viewBox="0 0 104 104">
+        <Defs>
+          <ClipPath id={CLIP_ID}>
+            <Rect x={3} y={3} width={92} height={92} rx={28} />
+          </ClipPath>
+        </Defs>
         {/* hard sticker shadow, then the badge */}
         <Rect x={9} y={9} width={92} height={92} rx={28} fill={BRAND.ink} />
-        <Rect x={3} y={3} width={92} height={92} rx={28} fill={fill} stroke={BRAND.ink} strokeWidth={4} />
-        {/* sprout */}
-        <Path d="M49 34 V25" stroke={BRAND.ink} strokeWidth={4} strokeLinecap="round" />
-        <Path d="M49 27 C52 17 62 12 72 14 C70 24 61 30 49 27 Z" fill={BRAND.leaf} stroke={BRAND.ink} strokeWidth={3.5} strokeLinejoin="round" />
-        <Path d="M49 28 C45 20 37 17 29 19 C31 26 39 30 49 28 Z" fill={BRAND.leaf} stroke={BRAND.ink} strokeWidth={3.5} strokeLinejoin="round" />
-        {/* coin with a plus: save more */}
-        <Circle cx={49} cy={59} r={24} fill={BRAND.sun} stroke={BRAND.ink} strokeWidth={4} />
-        <Path d="M49 48 V70 M38 59 H60" stroke={BRAND.ink} strokeWidth={5.5} strokeLinecap="round" />
+        <Rect x={3} y={3} width={92} height={92} rx={28} fill={c.badge} />
+        {/* the coin peeking in from the corner */}
+        <G clipPath={`url(#${CLIP_ID})`}>
+          <Circle cx={84} cy={86} r={31} fill={c.coin} stroke={BRAND.ink} strokeWidth={4} />
+        </G>
+        {/* the rising S */}
+        <Path d={S_PATH} fill="none" stroke={c.s} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={S_HEAD} fill={c.s} stroke={c.s} strokeWidth={4} strokeLinejoin="round" />
+        <Rect x={3} y={3} width={92} height={92} rx={28} fill="none" stroke={BRAND.ink} strokeWidth={4} />
       </Svg>
     </View>
   );
 }
 
-/** "Sava" in ink + "more" in readable mint. */
+/** "sava" in ink, then "more" on a mint sticker with an outline and a hard shadow. */
 export function Wordmark({ size = 40 }: { size?: number }) {
-  const split = APP_NAME.toLowerCase().endsWith('more') ? APP_NAME.length - 4 : APP_NAME.length;
+  const { colors } = useTheme();
+  const name = APP_NAME.toLowerCase();
+  const split = name.endsWith('more') ? name.length - 4 : name.length;
+  const lineHeight = Math.round(size * 1.15);
+  const border = Math.max(2, Math.round(size * 0.07));
+  const shadow = Math.max(2, Math.round(size * 0.09));
   return (
-    <Text
-      accessibilityRole="header"
-      accessibilityLabel={APP_NAME}
-      className="font-bold text-ink"
-      style={{ fontSize: size, lineHeight: Math.round(size * 1.2) }}>
-      {APP_NAME.slice(0, split)}
-      <Text className="font-bold text-accent" style={{ fontSize: size, lineHeight: Math.round(size * 1.2) }}>
-        {APP_NAME.slice(split)}
+    <View accessible accessibilityRole="header" accessibilityLabel={APP_NAME} className="flex-row items-center">
+      <Text className="font-bold text-ink" style={{ fontSize: size, lineHeight }}>
+        {name.slice(0, split)}
       </Text>
-    </Text>
+      {split < name.length && (
+        <View
+          style={{
+            marginLeft: Math.round(size * 0.14),
+            paddingHorizontal: Math.round(size * 0.2),
+            borderRadius: Math.round(size * 0.3),
+            borderWidth: border,
+            borderColor: colors.outline,
+            backgroundColor: BRAND.mint,
+            boxShadow: `${shadow}px ${shadow}px 0px ${colors.outline}`,
+          }}>
+          <Text className="font-bold" style={{ fontSize: size, lineHeight, color: BRAND.ink }}>
+            {name.slice(split)}
+          </Text>
+        </View>
+      )}
+    </View>
   );
 }
 

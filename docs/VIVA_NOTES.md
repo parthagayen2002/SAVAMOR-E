@@ -626,7 +626,7 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 ### 55. The name and the tagline
 - **What:** the app is called **Savamore**, with the tagline **"Spend smart. Save more."** It appears under the logo on the login and register screens, the welcome screen and the loading screen.
 - **Meaning:** spending smartly *today* (knowing your safe-to-spend amount, testing a purchase in the Simulator, catching unusual spending) is what leaves *more* to save at the end of the month. The name says the same thing: "save more".
-- **The logo:** a coin with a plus sign and a sprout growing from it: money that grows when you spend with care.
+- **The logo ("Rising S", D28):** the S of Savamore turns into an arrow going up (your savings grow), with a yellow coin peeking in from the corner, the same yellow as the Safe to Spend card. The wordmark is "sava" with "more" on a mint sticker. The app icon, splash screen and favicon are drawn from the same shapes, so they match everywhere.
 - **How it's built:** every brand string (name, tagline, developer, Instagram handle and link) lives in one file, `mobile/src/constants/brand.ts`, so a change is one edit. Internal names such as the `SPENDAHEAD_*` settings were kept on purpose so existing setups keep working (D22).
 - **Q:** *Doesn't "Save more" promise a result?*
   **A:** No. It's an encouragement, not a guarantee. The app never promises savings or predictions; it shows ranges and chances and explains them.
