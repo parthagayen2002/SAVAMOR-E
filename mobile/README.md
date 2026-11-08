@@ -61,24 +61,29 @@ Apple lets a free account install for **7 days**; after that the app won't open 
 1. Install **Xcode** from the Mac App Store, open it once, accept the licence and let it install the
    iOS components. Then point the tools at it:
    `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
-2. Xcode → Settings → **Accounts** → **+** → Apple ID → sign in with your normal Apple ID. It appears
-   as "*Your Name* (Personal Team)".
-3. Connect the iPhone with a cable, unlock it and tap **Trust**. On the iPhone: Settings →
+2. Xcode → Settings → **Apple Accounts** → **+** → Apple ID → sign in with your normal Apple ID. It
+   appears as "*Your Name* (Personal Team)".
+3. CocoaPods (the macOS Ruby is too old for it): install Homebrew from https://brew.sh, then
+   `brew install cocoapods`.
+4. Connect the iPhone with a **data** cable straight into the Mac, unlock it and tap **Trust** (check it
+   shows in Finder's sidebar). On the iPhone: Settings →
    Privacy & Security → **Developer Mode** → on → restart (the option appears once Xcode has seen
    the phone).
 
 **Build and install** (repeat every 7 days)
 ```bash
 cd ~/Desktop/spendure/mobile
-SAVAMORE_FREE_APPLE_TEAM=1 EXPO_PUBLIC_API_URL=https://savamore-api.onrender.com \
-  npx expo run:ios --device --configuration Release
+npm run ios:install
 ```
-- Pick your iPhone from the list. If it asks for a signing team, choose your **Personal Team**.
-- `SAVAMORE_FREE_APPLE_TEAM=1` leaves out push notifications, which free accounts can't sign
-  (see `app.config.js`). Bill and wishlist reminders and the morning summary still work: the phone
-  schedules them itself.
-- The first build takes 10–15 minutes (it installs CocoaPods dependencies and compiles); later
-  builds are faster. The generated `ios/` folder is not committed and never edited by hand.
+`scripts/ios-free-install.sh` finds your Personal Team and the plugged-in iPhone, generates the iOS
+project, builds it in Release mode pointing at `https://savamore-api.onrender.com`, and installs it.
+- `SAVAMORE_FREE_APPLE_TEAM=1` (set by the script) leaves out push notifications, which free accounts
+  can't sign (see `app.config.js`). Bill and wishlist reminders and the morning summary still work:
+  the phone schedules them itself.
+- A build takes about 10–15 minutes. The generated `ios/` folder isn't committed and is never edited
+  by hand.
+- If the Mac asks for "codesign" to use a key in your keychain: enter your Mac password →
+  **Always Allow**.
 - First launch only: iPhone Settings → General → **VPN & Device Management** → your Apple ID →
   **Trust**.
 

@@ -55,6 +55,7 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
+    "ios:install": "zsh scripts/ios-free-install.sh",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",

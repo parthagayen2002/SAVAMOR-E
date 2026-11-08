@@ -44,3 +44,4 @@ example
 
 # Copied from canvaskit-wasm by `npm install` (postinstall: setup-skia-web), for charts on web
 public/canvaskit.wasm
+ios-install.package.json.bak
