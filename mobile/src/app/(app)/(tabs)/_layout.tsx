@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { router, Tabs } from 'expo-router';
-import { Calculator, ChartLine, House, Menu, Plus, ReceiptText, type LucideIcon } from 'lucide-react-native';
+import { router, Tabs, usePathname } from 'expo-router';
+import { Calculator, ChartLine, House, Luggage, Menu, Plus, ReceiptText, type LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,8 @@ const TAB_BAR_HEIGHT = 68;
 export default function TabsLayout() {
   const { colors, shadow } = useTheme();
   const insets = useSafeAreaInsets();
+  // Trip spending is added from the trip itself, so the quick add stays off the Trips tab.
+  const onTrips = usePathname() === '/trips';
 
   return (
     <View className="flex-1 bg-bg">
@@ -34,13 +36,15 @@ export default function TabsLayout() {
           },
         }}>
         <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ focused }) => <TabIcon Icon={House} focused={focused} /> }} />
-        <Tabs.Screen name="transactions" options={{ title: 'Transactions', tabBarIcon: ({ focused }) => <TabIcon Icon={ReceiptText} focused={focused} /> }} />
+        <Tabs.Screen name="transactions" options={{ title: 'Spends', tabBarIcon: ({ focused }) => <TabIcon Icon={ReceiptText} focused={focused} /> }} />
         <Tabs.Screen name="insights" options={{ title: 'Insights', tabBarIcon: ({ focused }) => <TabIcon Icon={ChartLine} focused={focused} /> }} />
         <Tabs.Screen name="simulator" options={{ title: 'Simulator', tabBarIcon: ({ focused }) => <TabIcon Icon={Calculator} focused={focused} /> }} />
+        <Tabs.Screen name="trips" options={{ title: 'Trips', tabBarIcon: ({ focused }) => <TabIcon Icon={Luggage} focused={focused} /> }} />
         <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: ({ focused }) => <TabIcon Icon={Menu} focused={focused} /> }} />
       </Tabs>
 
-      {/* Quick add: one tap from every tab, in thumb reach. */}
+      {/* Quick add: one tap from every tab but Trips, in thumb reach. */}
+      {!onTrips && (
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel="Add expense"
@@ -55,6 +59,7 @@ export default function TabsLayout() {
         style={shadow.card}>
         <Plus color={colors['on-accent']} size={32} strokeWidth={3} />
       </PressableScale>
+      )}
     </View>
   );
 }
