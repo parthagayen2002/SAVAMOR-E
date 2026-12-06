@@ -16,6 +16,8 @@ const AMBER = 2;
 const PINK = 3;
 const VIOLET = 4;
 const ORANGE = 5;
+/** The palette's names, for pictures made outside this file (trip kinds). */
+export const TINT = { MINT, BLUE, AMBER, PINK, VIOLET, ORANGE } as const;
 
 // Order matters: the first match wins, so specific names come before generic words.
 const RULES: Rule[] = [

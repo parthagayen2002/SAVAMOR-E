@@ -11,7 +11,7 @@ import type { InlineDatePickerProps } from './InlineDatePicker';
 const TEXT_BASE = 16;
 
 export function InlineDatePicker({ value, label, min, max, onPick }: InlineDatePickerProps) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   return (
     <View className="mb-4 min-h-[54px] flex-row items-center rounded-xl border-3 border-outline bg-surface px-4">
       <input
@@ -28,7 +28,7 @@ export function InlineDatePicker({ value, label, min, max, onPick }: InlineDateP
           outline: 'none',
           background: 'transparent',
           color: colors.ink,
-          colorScheme: 'light dark',
+          colorScheme: scheme, // the app's own theme, not the device's
           fontFamily: FONT.medium,
           fontSize: TEXT_BASE,
         }}

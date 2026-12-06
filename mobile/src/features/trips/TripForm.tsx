@@ -93,18 +93,20 @@ export function TripForm({ initial, onSaved }: { initial?: Trip; onSaved: (trip:
         maxLength={60}
       />
 
+      <Text className="mb-2 text-sm font-medium text-muted">Dates</Text>
       <View className="mb-4">
-        <View className="flex-row gap-3">
-          {(['start', 'end'] as const).map((which) => (
-            <View key={which} className="flex-1">
-              <Text className="mb-2 text-sm font-medium text-muted">{which === 'start' ? 'Starts' : 'Ends'}</Text>
-              <Chip
-                label={formatShortDate(which === 'start' ? fields.start : fields.end, year)}
-                selected={picking === which}
-                onPress={() => pickDate(which)}
-              />
-            </View>
-          ))}
+        {/* "From 2 Nov" / "To 6 Nov": each chip says which date it is, to the eye and to screen readers. */}
+        <View className="flex-row flex-wrap gap-2">
+          <Chip
+            label={`From ${formatShortDate(fields.start, year)}`}
+            selected={picking === 'start'}
+            onPress={() => pickDate('start')}
+          />
+          <Chip
+            label={`To ${formatShortDate(fields.end, year)}`}
+            selected={picking === 'end'}
+            onPress={() => pickDate('end')}
+          />
         </View>
         {errors.dates && <Text className="mt-1 text-sm font-semibold text-danger">{errors.dates}</Text>}
       </View>

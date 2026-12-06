@@ -12,13 +12,12 @@ import { Text } from '@/components/Text';
 import { Button, Card, Chip, Sticker, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
-import type { Visual } from '@/lib/visuals';
+import { TINT, type Visual } from '@/lib/visuals';
 
 import { confirmDestructive } from './confirm';
 import { kindChoice, kindVisual, sameKind, type KindChoice } from './present';
 
-/** The "＋ Your own" tile's picture (tint: the palette's amber). */
-const YOUR_OWN: Visual = { emoji: '＋', tint: 2, scene: 'Your own' };
+const YOUR_OWN: Visual = { emoji: '＋', tint: TINT.AMBER, scene: 'Your own' };
 /** One tap fills the emoji field; any emoji can still be typed. */
 const SUGGESTED_EMOJI = ['🏄', '🎢', '⛽', '🅿️', '🚤', '💊', '🎁', '🧳'];
 
@@ -104,7 +103,7 @@ export function KindPicker({
       remove.mutate(k.id, {
         onSuccess: () => {
           if (sameKind(selected, k)) onSelect({ kind: 'other', custom_kind_id: null });
-          toast({ message: `Deleted ${k.name}` });
+          toast({ message: `Deleted “${k.name}”` });
         },
         onError: (err) => toast({ message: errorMessage(err), tone: 'error' }),
       }),

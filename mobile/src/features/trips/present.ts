@@ -2,7 +2,7 @@
 import type { Trip, TripCreate, TripExpenseCreate, TripKind, TripSection } from '@/api/types';
 import { formatShortDate, fromISODate } from '@/lib/dates';
 import { formatINR, parseRupees } from '@/lib/money';
-import type { Visual } from '@/lib/visuals';
+import { TINT, type Visual } from '@/lib/visuals';
 
 export type TripStatus = 'now' | 'upcoming' | 'past';
 
@@ -111,17 +111,16 @@ export function sameKind(choice: KindChoice | null, k: TripKind): boolean {
   return k.custom ? choice.custom_kind_id === k.id : !choice.custom_kind_id && choice.kind === k.id;
 }
 
-// Tints index the theme's chart palette: 0 mint · 1 blue · 2 amber · 3 pink · 4 violet · 5 orange.
 const BUILT_IN_TINT: Record<string, number> = {
-  train: 1,
-  bus: 1,
-  flight: 1,
-  cab: 2,
-  hotel: 4,
-  food: 5,
-  tickets: 3,
-  shopping: 3,
-  other: 0,
+  train: TINT.BLUE,
+  bus: TINT.BLUE,
+  flight: TINT.BLUE,
+  cab: TINT.AMBER,
+  hotel: TINT.VIOLET,
+  food: TINT.ORANGE,
+  tickets: TINT.PINK,
+  shopping: TINT.PINK,
+  other: TINT.MINT,
 };
 
 /** Picture tile for a kind: built-in kinds have fixed colours; a custom kind gets a stable one

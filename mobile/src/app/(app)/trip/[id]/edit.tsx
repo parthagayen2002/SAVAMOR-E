@@ -32,7 +32,7 @@ export default function EditTripScreen() {
       remove.mutate(t.id, {
         onSuccess: () => {
           router.dismissTo('/trips');
-          toast({ message: `Deleted ${t.name}` });
+          toast({ message: `Deleted “${t.name}”` });
         },
         onError: (err) => toast({ message: errorMessage(err), tone: 'error' }),
       }),
@@ -48,7 +48,7 @@ export default function EditTripScreen() {
             router.back();
           }}
         />
-        <Button title="Delete trip" variant="danger" className="mt-3" loading={remove.isPending} onPress={askDelete} />
+        <Button title="Delete trip" variant="danger" className="mt-3" disabled={remove.isPending} onPress={askDelete} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
