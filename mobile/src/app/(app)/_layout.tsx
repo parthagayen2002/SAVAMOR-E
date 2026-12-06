@@ -35,6 +35,9 @@ export default function AppLayout() {
         <Stack.Screen name="money" options={{ ...header, title: 'EMIs & insurance' }} />
         <Stack.Screen name="savings" options={{ ...header, title: 'My savings' }} />
         <Stack.Screen name="wishlist" options={{ ...header, title: 'Wishlist' }} />
+        <Stack.Screen name="trip/new" options={{ presentation: 'modal', ...header, title: 'New trip' }} />
+        <Stack.Screen name="trip/[id]/index" options={{ ...header, title: 'Trip' }} />
+        <Stack.Screen name="trip/[id]/edit" options={{ ...header, title: 'Edit trip' }} />
         <Stack.Screen name="about" options={{ ...header, title: `About ${APP_NAME}` }} />
       </Stack>
     </AppLockGate>

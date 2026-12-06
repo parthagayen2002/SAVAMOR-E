@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { Luggage } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -15,8 +15,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 export default function TripsScreen() {
   const trips = useTrips();
   const { colors } = useTheme();
-  // TODO(Trips 6/7): drop the Href casts once the trip screens exist (typed routes).
-  const newTrip = () => router.push('/trip/new' as Href);
+  const newTrip = () => router.push('/trip/new');
   const groups = trips.data ? groupTrips(trips.data, toISODate(new Date())) : [];
 
   return (
@@ -45,7 +44,7 @@ export default function TripsScreen() {
             <SectionTitle>{group.title}</SectionTitle>
             <View className="gap-3">
               {group.trips.map((trip, i) => (
-                <TripCard key={trip.id} trip={trip} index={i} onPress={() => router.push(`/trip/${trip.id}` as Href)} />
+                <TripCard key={trip.id} trip={trip} index={i} onPress={() => router.push(`/trip/${trip.id}`)} />
               ))}
             </View>
           </View>

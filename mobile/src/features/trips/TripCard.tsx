@@ -7,14 +7,9 @@ import { Text } from '@/components/Text';
 import { Card, ProgressBar } from '@/components/ui/primitives';
 import { formatINR } from '@/lib/money';
 
-import { leftLabel, tripDates } from './present';
-
-/** At this share of the budget spent the bar turns amber; past the budget it turns red. */
-const NEAR_BUDGET = 0.8;
+import { barTone, leftLabel, tripDates } from './present';
 
 export function TripCard({ trip, onPress, index }: { trip: Trip; onPress: () => void; index: number }) {
-  const share = trip.spent_paise / trip.budget_paise;
-  const tone = trip.left_paise < 0 ? 'danger' : share >= NEAR_BUDGET ? 'warn' : 'accent';
   const dates = tripDates(trip.start_date, trip.end_date, new Date().getFullYear());
   const days = `${trip.days} ${trip.days === 1 ? 'day' : 'days'}`;
   const left = leftLabel(trip.left_paise);
@@ -34,7 +29,7 @@ export function TripCard({ trip, onPress, index }: { trip: Trip; onPress: () => 
               {[dates, days, trip.destination].filter(Boolean).join(' · ')}
             </Text>
           </View>
-          <ProgressBar value={share} tone={tone} />
+          <ProgressBar value={trip.spent_paise / trip.budget_paise} tone={barTone(trip)} />
           <View className="flex-row items-center justify-between">
             <Text className="text-sm text-muted">
               {formatINR(trip.spent_paise, { decimals: 0 })} of {formatINR(trip.budget_paise, { decimals: 0 })}

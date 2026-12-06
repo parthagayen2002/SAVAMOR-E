@@ -1,7 +1,7 @@
 /** Trip plan: what the Trips tab and a trip's page say (pure; tested in trips.test.ts). */
-import type { Trip } from '@/api/types';
+import type { Trip, TripCreate } from '@/api/types';
 import { formatShortDate, fromISODate } from '@/lib/dates';
-import { formatINR } from '@/lib/money';
+import { formatINR, parseRupees } from '@/lib/money';
 import type { Visual } from '@/lib/visuals';
 
 export type TripStatus = 'now' | 'upcoming' | 'past';
@@ -52,6 +52,45 @@ export function dailyLeftLine(trip: Trip, today: string): string | null {
   if (daysLeft === 1) return `${formatINR(trip.left_paise)} left for the last day`;
   const perDay = Math.floor(trip.left_paise / daysLeft / 100) * 100;
   return `About ${formatINR(perDay, { decimals: 0 })} a day for the ${daysLeft} days left`;
+}
+
+/** At this share of the budget spent the bar turns amber; past the budget it turns red. */
+const NEAR_BUDGET = 0.8;
+
+export function barTone(trip: Pick<Trip, 'spent_paise' | 'budget_paise' | 'left_paise'>): 'accent' | 'warn' | 'danger' {
+  if (trip.left_paise < 0) return 'danger';
+  return trip.spent_paise / trip.budget_paise >= NEAR_BUDGET ? 'warn' : 'accent';
+}
+
+/** "Delete Goa and its 4 expenses?": deleting a trip takes its expenses with it. */
+export function deleteTripQuestion(trip: Pick<Trip, 'name' | 'expense_count'>): string {
+  const n = trip.expense_count;
+  return n === 0 ? `Delete ${trip.name}?` : `Delete ${trip.name} and its ${n} ${n === 1 ? 'expense' : 'expenses'}?`;
+}
+
+export type TripFormFields = { name: string; destination: string; start: string; end: string; budget: string; note: string };
+export type TripFormErrors = { name?: string; budget?: string; dates?: string };
+
+/** The trip form's text as a request body, or what to fix (one message per field). */
+export function readTripForm(f: TripFormFields): { body: TripCreate | null; errors: TripFormErrors } {
+  const errors: TripFormErrors = {};
+  const name = f.name.trim();
+  const budget = parseRupees(f.budget);
+  if (!name) errors.name = 'Give the trip a name';
+  if (budget === null) errors.budget = "Enter the trip's budget";
+  if (f.end < f.start) errors.dates = "The trip can't end before it starts";
+  if (!name || budget === null || errors.dates) return { body: null, errors };
+  return {
+    body: {
+      name,
+      destination: f.destination.trim() || null,
+      start_date: f.start,
+      end_date: f.end,
+      budget_paise: budget,
+      note: f.note.trim() || null,
+    },
+    errors,
+  };
 }
 
 // Tints index the theme's chart palette: 0 mint · 1 blue · 2 amber · 3 pink · 4 violet · 5 orange.

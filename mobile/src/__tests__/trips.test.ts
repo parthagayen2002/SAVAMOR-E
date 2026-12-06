@@ -1,5 +1,15 @@
 import type { Trip } from '@/api/types';
-import { dailyLeftLine, groupTrips, kindVisual, leftLabel, tripDates, tripStatus } from '@/features/trips/present';
+import {
+  barTone,
+  dailyLeftLine,
+  deleteTripQuestion,
+  groupTrips,
+  kindVisual,
+  leftLabel,
+  readTripForm,
+  tripDates,
+  tripStatus,
+} from '@/features/trips/present';
 
 const trip = (over: Partial<Trip> = {}): Trip => ({
   id: 't',
@@ -67,4 +77,41 @@ test('kind pictures', () => {
   expect(custom.tint).toBeGreaterThanOrEqual(0);
   expect(custom.tint).toBeLessThanOrEqual(5);
   expect(kindVisual({ id, emoji: '🏄', name: 'Surfing' }).tint).toBe(custom.tint); // stable
+});
+
+test('bar colour: amber from 80% spent, red over budget', () => {
+  expect(barTone(trip({ spent_paise: 100_000, left_paise: 700_000 }))).toBe('accent');
+  expect(barTone(trip({ spent_paise: 640_000, left_paise: 160_000 }))).toBe('warn');
+  expect(barTone(trip({ spent_paise: 800_000, left_paise: 0 }))).toBe('warn');
+  expect(barTone(trip({ spent_paise: 860_000, left_paise: -60_000 }))).toBe('danger');
+});
+
+test('the delete question names how many expenses go with the trip', () => {
+  expect(deleteTripQuestion(trip())).toBe('Delete Goa and its 4 expenses?');
+  expect(deleteTripQuestion(trip({ expense_count: 1 }))).toBe('Delete Goa and its 1 expense?');
+  expect(deleteTripQuestion(trip({ expense_count: 0 }))).toBe('Delete Goa?');
+});
+
+test('reading the trip form', () => {
+  const form = { name: ' Goa ', destination: ' ', start: '2026-11-02', end: '2026-11-06', budget: '8,000', note: '' };
+  expect(readTripForm(form)).toEqual({
+    body: {
+      name: 'Goa',
+      destination: null,
+      start_date: '2026-11-02',
+      end_date: '2026-11-06',
+      budget_paise: 800_000,
+      note: null,
+    },
+    errors: {},
+  });
+  expect(readTripForm({ ...form, start: '2026-11-06', end: '2026-11-06' }).body?.start_date).toBe('2026-11-06');
+  expect(readTripForm({ ...form, name: '  ', budget: '0', start: '2026-11-07' })).toEqual({
+    body: null,
+    errors: {
+      name: 'Give the trip a name',
+      budget: "Enter the trip's budget",
+      dates: "The trip can't end before it starts",
+    },
+  });
 });
