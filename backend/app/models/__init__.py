@@ -12,6 +12,7 @@ from app.models.insight import InsightDismissal
 from app.models.recurring import RecurringExpense
 from app.models.savings import SavingsGoal
 from app.models.savings_plan import SavingsEntry, SavingsPlan
+from app.models.trip import Trip, TripExpense, TripKind
 from app.models.user import RefreshToken, User
 from app.models.wishlist import WishlistItem
 
@@ -36,6 +37,9 @@ __all__ = [
     "SavingsGoal",
     "SavingsPlan",
     "Tag",
+    "Trip",
+    "TripExpense",
+    "TripKind",
     "User",
     "WishlistItem",
     "expense_tags",
