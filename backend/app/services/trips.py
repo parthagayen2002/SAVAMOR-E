@@ -4,23 +4,29 @@ Separate from the monthly money on purpose: no other service reads these tables.
 """
 
 import uuid
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.domain.trips import BY_KEY, section_of, trip_days
-from app.errors import Invalid, NotFound
+from app.domain.cycle import local_date
+from app.domain.trips import BUILT_IN_KINDS, BY_KEY, section_of, trip_days
+from app.errors import Conflict, Invalid, NotFound
 from app.models import Trip, TripExpense, TripKind, User
 from app.schemas.trip import (
     KindTotal,
     TripCreate,
     TripDetailOut,
+    TripExpenseCreate,
     TripExpenseOut,
+    TripExpensePatch,
+    TripKindCreate,
+    TripKindOut,
     TripOut,
     TripPatch,
     TripSection,
 )
+from app.services.expenses import tz_of
 
 
 def get_own(db: Session, user: User, trip_id: uuid.UUID) -> Trip:
@@ -88,7 +94,7 @@ def create(db: Session, user: User, body: TripCreate) -> Trip:
     return trip
 
 
-def update(db: Session, user: User, trip_id: uuid.UUID, body: TripPatch) -> Trip:
+def update_trip(db: Session, user: User, trip_id: uuid.UUID, body: TripPatch) -> Trip:
     trip = get_own(db, user, trip_id)
     fields = body.model_dump(exclude_unset=True)
     for key in ("name", "start_date", "end_date", "budget_paise"):  # null: leave as is
@@ -169,3 +175,141 @@ def detail(db: Session, user: User, trip: Trip) -> TripDetailOut:
         by_kind=sorted(by_kind.values(), key=lambda k: (-k.total_paise, k.name)),
         sections=[sections[order] for order in sorted(sections)],
     )
+
+
+# ---------- trip expenses ----------
+
+
+def _check_day(day: date, user: User, now: datetime) -> None:
+    if day > local_date(now, tz_of(user)):
+        raise Invalid("Trip expenses can't be dated in the future", code="future_date")
+
+
+def _own_kind(db: Session, user: User, kind_id: uuid.UUID) -> TripKind:
+    kind = db.get(TripKind, kind_id)
+    if kind is None or kind.user_id != user.id:
+        raise Invalid("That kind doesn't exist", code="kind_unknown")
+    return kind
+
+
+def _get_expense(db: Session, user: User, trip_id: uuid.UUID, expense_id: uuid.UUID) -> TripExpense:
+    trip = get_own(db, user, trip_id)
+    expense = db.get(TripExpense, expense_id)
+    if expense is None or expense.trip_id != trip.id:
+        raise NotFound("Trip expense not found")
+    return expense
+
+
+def _expense_result(db: Session, user: User, expense: TripExpense) -> TripExpenseOut:
+    db.commit()
+    db.refresh(expense)
+    return expense_out(expense, custom_kinds(db, user))
+
+
+def add_expense(
+    db: Session, user: User, trip_id: uuid.UUID, body: TripExpenseCreate, now: datetime
+) -> TripExpenseOut:
+    trip = get_own(db, user, trip_id)
+    day = body.day or local_date(now, tz_of(user))
+    _check_day(day, user, now)
+    if body.custom_kind_id:
+        _own_kind(db, user, body.custom_kind_id)
+    expense = TripExpense(
+        trip_id=trip.id,
+        user_id=user.id,
+        amount_paise=body.amount_paise,
+        day=day,
+        kind="other" if body.custom_kind_id else body.kind,
+        custom_kind_id=body.custom_kind_id,
+        note=body.note,
+    )
+    db.add(expense)
+    return _expense_result(db, user, expense)
+
+
+def update_expense(
+    db: Session,
+    user: User,
+    trip_id: uuid.UUID,
+    expense_id: uuid.UUID,
+    body: TripExpensePatch,
+    now: datetime,
+) -> TripExpenseOut:
+    expense = _get_expense(db, user, trip_id, expense_id)
+    fields = body.model_dump(exclude_unset=True)
+    if fields.get("amount_paise") is not None:
+        expense.amount_paise = fields["amount_paise"]
+    if fields.get("day") is not None:
+        _check_day(fields["day"], user, now)
+        expense.day = fields["day"]
+    if "note" in fields:
+        expense.note = fields["note"]
+    if fields.get("custom_kind_id") is not None:
+        expense.custom_kind_id = _own_kind(db, user, fields["custom_kind_id"]).id
+        expense.kind = "other"
+    elif fields.get("kind") is not None:  # a built-in kind replaces any custom one
+        expense.kind, expense.custom_kind_id = fields["kind"], None
+    elif "custom_kind_id" in fields:
+        expense.custom_kind_id = None
+    return _expense_result(db, user, expense)
+
+
+def delete_expense(
+    db: Session, user: User, trip_id: uuid.UUID, expense_id: uuid.UUID, now: datetime
+) -> None:
+    expense = _get_expense(db, user, trip_id, expense_id)
+    if expense.deleted_at is None:
+        expense.deleted_at = now
+        db.commit()
+
+
+def restore_expense(
+    db: Session, user: User, trip_id: uuid.UUID, expense_id: uuid.UUID
+) -> TripExpenseOut:
+    """Undo a delete. Idempotent for expenses that aren't deleted."""
+    expense = _get_expense(db, user, trip_id, expense_id)
+    expense.deleted_at = None
+    return _expense_result(db, user, expense)
+
+
+# ---------- kinds ----------
+
+
+def _kind_out(kind: TripKind) -> TripKindOut:
+    return TripKindOut(id=str(kind.id), name=kind.name, emoji=kind.emoji, custom=True)
+
+
+def list_kinds(db: Session, user: User) -> list[TripKindOut]:
+    """The built-in kinds in their fixed order, then the user's own by name."""
+    built_in = [
+        TripKindOut(id=k.key, name=k.name, emoji=k.emoji, custom=False) for k in BUILT_IN_KINDS
+    ]
+    own = sorted(custom_kinds(db, user).values(), key=lambda k: k.name.lower())
+    return built_in + [_kind_out(k) for k in own]
+
+
+def add_kind(db: Session, user: User, body: TripKindCreate) -> TripKindOut:
+    taken = {k.name.lower() for k in BUILT_IN_KINDS} | {
+        k.name.lower() for k in custom_kinds(db, user).values()
+    }
+    if body.name.lower() in taken:
+        raise Conflict(f"There's already a kind called {body.name}", code="kind_exists")
+    kind = TripKind(user_id=user.id, name=body.name, emoji=body.emoji)
+    db.add(kind)
+    db.commit()
+    db.refresh(kind)
+    return _kind_out(kind)
+
+
+def delete_kind(db: Session, user: User, kind_id: uuid.UUID) -> None:
+    """Its expenses (deleted ones too, so Undo still works) move to Other first."""
+    kind = db.get(TripKind, kind_id)
+    if kind is None or kind.user_id != user.id:
+        raise NotFound("Kind not found")
+    db.execute(
+        update(TripExpense)
+        .where(TripExpense.custom_kind_id == kind.id)
+        .values(kind="other", custom_kind_id=None)
+    )
+    db.delete(kind)
+    db.commit()

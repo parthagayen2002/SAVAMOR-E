@@ -10,6 +10,12 @@ from pydantic import BaseModel, Field, StringConstraints
 from app.schemas.common import OptionalText, OutModel, Paise
 
 TripName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+KindName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+# One emoji, which can be several code points (a family emoji is 5).
+KindEmoji = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8)]
+BuiltInKey = Literal[
+    "train", "bus", "flight", "cab", "hotel", "food", "tickets", "shopping", "other"
+]
 
 
 class TripCreate(BaseModel):
@@ -77,3 +83,35 @@ class TripDetailOut(TripOut):
     sections: list[TripSection] = Field(
         description="Before the trip, then each day that has expenses, then After the trip"
     )
+
+
+class TripExpenseCreate(BaseModel):
+    amount_paise: Paise
+    day: date | None = Field(
+        default=None, description="The day it was paid. Default today; not in the future."
+    )
+    kind: BuiltInKey = "other"
+    custom_kind_id: uuid.UUID | None = Field(
+        default=None, description="One of the user's own kinds; wins over `kind`"
+    )
+    note: OptionalText(100) = None
+
+
+class TripExpensePatch(BaseModel):
+    amount_paise: Paise | None = None
+    day: date | None = None
+    kind: BuiltInKey | None = None
+    custom_kind_id: uuid.UUID | None = None
+    note: OptionalText(100) = None
+
+
+class TripKindCreate(BaseModel):
+    name: KindName
+    emoji: KindEmoji
+
+
+class TripKindOut(OutModel):
+    id: str = Field(description="A built-in kind's key, or a custom kind's id")
+    name: str
+    emoji: str
+    custom: bool

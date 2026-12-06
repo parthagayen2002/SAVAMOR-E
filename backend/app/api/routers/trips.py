@@ -2,8 +2,18 @@ import uuid
 
 from fastapi import APIRouter, Response, status
 
-from app.api.deps import DB, CurrentUser
-from app.schemas.trip import TripCreate, TripDetailOut, TripOut, TripPatch
+from app.api.deps import DB, CurrentUser, Now
+from app.schemas.trip import (
+    TripCreate,
+    TripDetailOut,
+    TripExpenseCreate,
+    TripExpenseOut,
+    TripExpensePatch,
+    TripKindCreate,
+    TripKindOut,
+    TripOut,
+    TripPatch,
+)
 from app.services import trips as service
 
 router = APIRouter(tags=["trips"])
@@ -30,11 +40,64 @@ def get_trip(trip_id: uuid.UUID, user: CurrentUser, db: DB):
 
 @router.patch("/trips/{trip_id}", response_model=TripOut)
 def edit_trip(trip_id: uuid.UUID, body: TripPatch, user: CurrentUser, db: DB):
-    return service.trip_out(db, service.update(db, user, trip_id, body))
+    return service.trip_out(db, service.update_trip(db, user, trip_id, body))
 
 
 @router.delete("/trips/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_trip(trip_id: uuid.UUID, user: CurrentUser, db: DB):
     """Deletes the trip and all its expenses."""
     service.delete(db, user, trip_id)
+    return Response(status_code=204)
+
+
+@router.post(
+    "/trips/{trip_id}/expenses",
+    response_model=TripExpenseOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_expense(trip_id: uuid.UUID, body: TripExpenseCreate, user: CurrentUser, db: DB, now: Now):
+    """422 `future_date` for a day after today; 422 `kind_unknown` for a kind that isn't yours."""
+    return service.add_expense(db, user, trip_id, body, now)
+
+
+@router.patch("/trips/{trip_id}/expenses/{expense_id}", response_model=TripExpenseOut)
+def edit_expense(
+    trip_id: uuid.UUID,
+    expense_id: uuid.UUID,
+    body: TripExpensePatch,
+    user: CurrentUser,
+    db: DB,
+    now: Now,
+):
+    return service.update_expense(db, user, trip_id, expense_id, body, now)
+
+
+@router.delete("/trips/{trip_id}/expenses/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_expense(trip_id: uuid.UUID, expense_id: uuid.UUID, user: CurrentUser, db: DB, now: Now):
+    """Soft delete; `POST …/restore` undoes it."""
+    service.delete_expense(db, user, trip_id, expense_id, now)
+    return Response(status_code=204)
+
+
+@router.post("/trips/{trip_id}/expenses/{expense_id}/restore", response_model=TripExpenseOut)
+def restore_expense(trip_id: uuid.UUID, expense_id: uuid.UUID, user: CurrentUser, db: DB):
+    return service.restore_expense(db, user, trip_id, expense_id)
+
+
+@router.get("/trip-kinds", response_model=list[TripKindOut])
+def list_kinds(user: CurrentUser, db: DB):
+    """The nine built-in kinds, then the user's own."""
+    return service.list_kinds(db, user)
+
+
+@router.post("/trip-kinds", response_model=TripKindOut, status_code=status.HTTP_201_CREATED)
+def add_kind(body: TripKindCreate, user: CurrentUser, db: DB):
+    """409 `kind_exists` when the name is taken (case ignored), built-in names included."""
+    return service.add_kind(db, user, body)
+
+
+@router.delete("/trip-kinds/{kind_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_kind(kind_id: uuid.UUID, user: CurrentUser, db: DB):
+    """Its expenses move to Other."""
+    service.delete_kind(db, user, kind_id)
     return Response(status_code=204)
