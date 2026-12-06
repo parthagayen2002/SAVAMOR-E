@@ -19,6 +19,11 @@ import type {
   Occurrence,
   RecurringCreate,
   SimulateIn,
+  TripCreate,
+  TripExpenseCreate,
+  TripExpensePatch,
+  TripKindCreate,
+  TripPatch,
   WishlistCreate,
 } from './types';
 
@@ -38,6 +43,9 @@ export const keys = {
   commitments: ['bills', 'commitments'] as const,
   savings: ['savings'] as const,
   reminderBills: ['bills', 'reminders'] as const,
+  trips: ['trips'] as const,
+  trip: (id: string) => ['trips', id] as const,
+  tripKinds: ['trip-kinds'] as const,
 };
 
 export function makeQueryClient() {
@@ -298,4 +306,73 @@ export function useRemoveBill() {
 export function useInvalidateAll() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries();
+}
+
+// ---------- trip plan ----------
+// Trip money is separate from the month: these never refresh the money queries.
+
+export const useTrips = () => useQuery({ queryKey: keys.trips, queryFn: api.trips.list });
+export const useTrip = (id: string) => useQuery({ queryKey: keys.trip(id), queryFn: () => api.trips.get(id) });
+export const useTripKinds = () => useQuery({ queryKey: keys.tripKinds, queryFn: api.trips.kinds });
+
+/** Create (no id) or edit a trip. */
+export function useSaveTrip() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: TripCreate | TripPatch }) =>
+      id ? api.trips.update(id, body) : api.trips.create(body as TripCreate),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.trips }),
+  });
+}
+
+export function useDeleteTrip() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.trips.remove(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.trips }),
+  });
+}
+
+/** Add (no id) or edit a trip expense. */
+export function useSaveTripExpense() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tripId, id, body }: { tripId: string; id?: string; body: TripExpenseCreate | TripExpensePatch }) =>
+      id ? api.trips.updateExpense(tripId, id, body) : api.trips.addExpense(tripId, body as TripExpenseCreate),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.trips }),
+  });
+}
+
+export function useDeleteTripExpense() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tripId, id }: { tripId: string; id: string }) => api.trips.removeExpense(tripId, id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.trips }),
+  });
+}
+
+export function useRestoreTripExpense() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tripId, id }: { tripId: string; id: string }) => api.trips.restoreExpense(tripId, id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.trips }),
+  });
+}
+
+export function useAddTripKind() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TripKindCreate) => api.trips.addKind(body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.tripKinds }),
+  });
+}
+
+/** Its expenses move to Other, so trips refresh too. */
+export function useDeleteTripKind() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.trips.removeKind(id),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: keys.tripKinds }), qc.invalidateQueries({ queryKey: keys.trips })]),
+  });
 }

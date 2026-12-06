@@ -38,6 +38,15 @@ import type {
   MorningSummary,
   HourHeatmap,
   SpendCalendar,
+  Trip,
+  TripCreate,
+  TripDetail,
+  TripExpense,
+  TripExpenseCreate,
+  TripExpensePatch,
+  TripKind,
+  TripKindCreate,
+  TripPatch,
   SavingsEntry,
   SavingsEntryIn,
   SavingsOverview,
@@ -148,6 +157,22 @@ export const api = {
     drop: (id: string) => http.post<WishlistItem>(`/wishlist/${id}/drop`),
     wait: (id: string) => http.post<WishlistItem>(`/wishlist/${id}/wait`),
     remove: (id: string) => http.delete(`/wishlist/${id}`),
+  },
+  /** Trip plan: trips with their own budget. Separate from the monthly money. */
+  trips: {
+    list: () => http.get<Trip[]>('/trips'),
+    get: (id: string) => http.get<TripDetail>(`/trips/${id}`),
+    create: (body: TripCreate) => http.post<Trip>('/trips', body),
+    update: (id: string, body: TripPatch) => http.patch<Trip>(`/trips/${id}`, body),
+    remove: (id: string) => http.delete(`/trips/${id}`),
+    addExpense: (tripId: string, body: TripExpenseCreate) => http.post<TripExpense>(`/trips/${tripId}/expenses`, body),
+    updateExpense: (tripId: string, id: string, body: TripExpensePatch) =>
+      http.patch<TripExpense>(`/trips/${tripId}/expenses/${id}`, body),
+    removeExpense: (tripId: string, id: string) => http.delete(`/trips/${tripId}/expenses/${id}`),
+    restoreExpense: (tripId: string, id: string) => http.post<TripExpense>(`/trips/${tripId}/expenses/${id}/restore`),
+    kinds: () => http.get<TripKind[]>('/trip-kinds'),
+    addKind: (body: TripKindCreate) => http.post<TripKind>('/trip-kinds', body),
+    removeKind: (id: string) => http.delete(`/trip-kinds/${id}`),
   },
   /** What the morning notification says for today or tomorrow (scheduled on the phone). */
   morning: (day: 'today' | 'tomorrow', friendly = false) =>

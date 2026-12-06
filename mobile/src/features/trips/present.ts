@@ -1,0 +1,81 @@
+/** Trip plan: what the Trips tab and a trip's page say (pure; tested in trips.test.ts). */
+import type { Trip } from '@/api/types';
+import { formatShortDate, fromISODate } from '@/lib/dates';
+import { formatINR } from '@/lib/money';
+import type { Visual } from '@/lib/visuals';
+
+export type TripStatus = 'now' | 'upcoming' | 'past';
+
+/** On now (today is inside the trip), coming up, or past. Dates are YYYY-MM-DD. */
+export function tripStatus(trip: { start_date: string; end_date: string }, today: string): TripStatus {
+  if (today < trip.start_date) return 'upcoming';
+  if (today > trip.end_date) return 'past';
+  return 'now';
+}
+
+const TITLES = { now: 'On now', upcoming: 'Coming up', past: 'Past' } as const;
+export type TripGroup = { title: (typeof TITLES)[TripStatus]; trips: Trip[] };
+
+/** The Trips tab's groups. Current and coming trips soonest first; past trips latest first. */
+export function groupTrips(trips: Trip[], today: string): TripGroup[] {
+  const by: Record<TripStatus, Trip[]> = { now: [], upcoming: [], past: [] };
+  for (const t of trips) by[tripStatus(t, today)].push(t);
+  by.now.sort((a, b) => a.start_date.localeCompare(b.start_date));
+  by.upcoming.sort((a, b) => a.start_date.localeCompare(b.start_date));
+  by.past.sort((a, b) => b.end_date.localeCompare(a.end_date));
+  return (['now', 'upcoming', 'past'] as const)
+    .filter((k) => by[k].length > 0)
+    .map((k) => ({ title: TITLES[k], trips: by[k] }));
+}
+
+/** "2–6 Nov", "30 Oct – 2 Nov", "30 Dec 2026 – 2 Jan 2027" (years only when needed). */
+export function tripDates(start: string, end: string, currentYear: number): string {
+  if (start === end) return formatShortDate(start, currentYear);
+  const [s, e] = [fromISODate(start), fromISODate(end)];
+  if (s.getFullYear() !== e.getFullYear()) {
+    return `${formatShortDate(start)} ${s.getFullYear()} – ${formatShortDate(end)} ${e.getFullYear()}`;
+  }
+  if (s.getMonth() === e.getMonth()) return `${s.getDate()}–${formatShortDate(end, currentYear)}`;
+  return `${formatShortDate(start, currentYear)} – ${formatShortDate(end, currentYear)}`;
+}
+
+/** "₹2,600 left", or "₹600 over" when the trip is over budget. */
+export function leftLabel(leftPaise: number): string {
+  return leftPaise < 0 ? `${formatINR(-leftPaise)} over` : `${formatINR(leftPaise)} left`;
+}
+
+/** While the trip is on and money is left: what that is per remaining day (today included),
+ * in whole rupees, rounded down so following it never overspends. */
+export function dailyLeftLine(trip: Trip, today: string): string | null {
+  if (tripStatus(trip, today) !== 'now' || trip.left_paise <= 0) return null;
+  const daysLeft = Math.round((fromISODate(trip.end_date).getTime() - fromISODate(today).getTime()) / 86_400_000) + 1;
+  if (daysLeft === 1) return `${formatINR(trip.left_paise)} left for the last day`;
+  const perDay = Math.floor(trip.left_paise / daysLeft / 100) * 100;
+  return `About ${formatINR(perDay, { decimals: 0 })} a day for the ${daysLeft} days left`;
+}
+
+// Tints index the theme's chart palette: 0 mint · 1 blue · 2 amber · 3 pink · 4 violet · 5 orange.
+const BUILT_IN_TINT: Record<string, number> = {
+  train: 1,
+  bus: 1,
+  flight: 1,
+  cab: 2,
+  hotel: 4,
+  food: 5,
+  tickets: 3,
+  shopping: 3,
+  other: 0,
+};
+
+/** Picture tile for a kind: built-in kinds have fixed colours; a custom kind gets a stable one
+ * from its id. Pass `kind_id` (totals, expenses) or `id` (the kinds list). */
+export function kindVisual(k: { kind_id?: string | null; id?: string | null; emoji: string; name: string }): Visual {
+  const key = k.kind_id ?? k.id ?? '';
+  let tint = BUILT_IN_TINT[key];
+  if (tint === undefined) {
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) % 6;
+    tint = hash;
+  }
+  return { emoji: k.emoji, tint, scene: k.name };
+}

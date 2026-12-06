@@ -950,6 +950,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Trips
+         * @description Every trip with what's spent and left, newest start first. Trip money is separate:
+         *     it never counts toward the monthly budget.
+         */
+        get: operations["list_trips_api_v1_trips_get"];
+        put?: never;
+        /**
+         * Create Trip
+         * @description 422 `end_before_start` when the end date is before the start date.
+         */
+        post: operations["create_trip_api_v1_trips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trip
+         * @description The trip with totals by kind and its expenses grouped by day.
+         */
+        get: operations["get_trip_api_v1_trips__trip_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Trip
+         * @description Deletes the trip and all its expenses.
+         */
+        delete: operations["delete_trip_api_v1_trips__trip_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Trip */
+        patch: operations["edit_trip_api_v1_trips__trip_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/trips/{trip_id}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Expense
+         * @description 422 `future_date` for a day after today; 422 `kind_unknown` for a kind that isn't yours.
+         */
+        post: operations["add_expense_api_v1_trips__trip_id__expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{trip_id}/expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Expense
+         * @description Soft delete; `POST …/restore` undoes it.
+         */
+        delete: operations["delete_expense_api_v1_trips__trip_id__expenses__expense_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Expense */
+        patch: operations["edit_expense_api_v1_trips__trip_id__expenses__expense_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/trips/{trip_id}/expenses/{expense_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Expense */
+        post: operations["restore_expense_api_v1_trips__trip_id__expenses__expense_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trip-kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Kinds
+         * @description The nine built-in kinds, then the user's own.
+         */
+        get: operations["list_kinds_api_v1_trip_kinds_get"];
+        put?: never;
+        /**
+         * Add Kind
+         * @description 409 `kind_exists` when the name is taken (case ignored), built-in names included.
+         */
+        post: operations["add_kind_api_v1_trip_kinds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trip-kinds/{kind_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Kind
+         * @description Its expenses move to Other.
+         */
+        delete: operations["delete_kind_api_v1_trip_kinds__kind_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/commitments": {
         parameters: {
             query?: never;
@@ -2748,6 +2900,20 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** KindTotal */
+        KindTotal: {
+            /**
+             * Kind Id
+             * @description A built-in kind's key, or a custom kind's id
+             */
+            kind_id: string;
+            /** Name */
+            name: string;
+            /** Emoji */
+            emoji: string;
+            /** Total Paise */
+            total_paise: number;
+        };
         /** LeaderboardOut */
         LeaderboardOut: {
             meta: components["schemas"]["ForecastMeta"];
@@ -3733,6 +3899,252 @@ export interface components {
             total_paise: number;
             /** Average Per Bucket Paise */
             average_per_bucket_paise: number;
+        };
+        /** TripCreate */
+        TripCreate: {
+            /** Name */
+            name: string;
+            /** Destination */
+            destination?: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Budget Paise
+             * @description Amount in paise (₹1 = 100)
+             */
+            budget_paise: number;
+            /** Note */
+            note?: string | null;
+        };
+        /** TripDetailOut */
+        TripDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Destination */
+            destination: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Budget Paise */
+            budget_paise: number;
+            /** Note */
+            note: string | null;
+            /**
+             * Days
+             * @description Days in the trip, counting both ends
+             */
+            days: number;
+            /** Spent Paise */
+            spent_paise: number;
+            /**
+             * Left Paise
+             * @description Budget minus spent; negative when over budget
+             */
+            left_paise: number;
+            /** Expense Count */
+            expense_count: number;
+            /**
+             * By Kind
+             * @description Largest first
+             */
+            by_kind: components["schemas"]["KindTotal"][];
+            /**
+             * Sections
+             * @description Before the trip, then each day that has expenses, then After the trip
+             */
+            sections: components["schemas"]["TripSection"][];
+        };
+        /** TripExpenseCreate */
+        TripExpenseCreate: {
+            /**
+             * Amount Paise
+             * @description Amount in paise (₹1 = 100)
+             */
+            amount_paise: number;
+            /**
+             * Day
+             * @description The day it was paid. Default today; not in the future.
+             */
+            day?: string | null;
+            /**
+             * Kind
+             * @default other
+             * @enum {string}
+             */
+            kind?: "train" | "bus" | "flight" | "cab" | "hotel" | "food" | "tickets" | "shopping" | "other";
+            /**
+             * Custom Kind Id
+             * @description One of the user's own kinds; wins over `kind`
+             */
+            custom_kind_id?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** TripExpenseOut */
+        TripExpenseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Paise */
+            amount_paise: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Kind
+             * @description A built-in kind's key; 'other' when a custom kind is set
+             */
+            kind: string;
+            /** Custom Kind Id */
+            custom_kind_id: string | null;
+            /** Kind Name */
+            kind_name: string;
+            /** Kind Emoji */
+            kind_emoji: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TripExpensePatch */
+        TripExpensePatch: {
+            /** Amount Paise */
+            amount_paise?: number | null;
+            /** Day */
+            day?: string | null;
+            /** Kind */
+            kind?: ("train" | "bus" | "flight" | "cab" | "hotel" | "food" | "tickets" | "shopping" | "other") | null;
+            /** Custom Kind Id */
+            custom_kind_id?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** TripKindCreate */
+        TripKindCreate: {
+            /** Name */
+            name: string;
+            /** Emoji */
+            emoji: string;
+        };
+        /** TripKindOut */
+        TripKindOut: {
+            /**
+             * Id
+             * @description A built-in kind's key, or a custom kind's id
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Emoji */
+            emoji: string;
+            /** Custom */
+            custom: boolean;
+        };
+        /** TripOut */
+        TripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Destination */
+            destination: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Budget Paise */
+            budget_paise: number;
+            /** Note */
+            note: string | null;
+            /**
+             * Days
+             * @description Days in the trip, counting both ends
+             */
+            days: number;
+            /** Spent Paise */
+            spent_paise: number;
+            /**
+             * Left Paise
+             * @description Budget minus spent; negative when over budget
+             */
+            left_paise: number;
+            /** Expense Count */
+            expense_count: number;
+        };
+        /** TripPatch */
+        TripPatch: {
+            /** Name */
+            name?: string | null;
+            /** Destination */
+            destination?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Budget Paise */
+            budget_paise?: number | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** TripSection */
+        TripSection: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "before" | "day" | "after";
+            /** Day Number */
+            day_number: number | null;
+            /**
+             * Date
+             * @description Only for a day of the trip
+             */
+            date: string | null;
+            /** Label */
+            label: string;
+            /** Total Paise */
+            total_paise: number;
+            /**
+             * Expenses
+             * @description Newest added first
+             */
+            expenses: components["schemas"]["TripExpenseOut"][];
         };
         /** UpcomingOut */
         UpcomingOut: {
@@ -5877,6 +6289,369 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WishlistItemOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_trips_api_v1_trips_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOut"][];
+                };
+            };
+        };
+    };
+    create_trip_api_v1_trips_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trip_api_v1_trips__trip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_trip_api_v1_trips__trip_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_trip_api_v1_trips__trip_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_expense_api_v1_trips__trip_id__expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripExpenseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_expense_api_v1_trips__trip_id__expenses__expense_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_expense_api_v1_trips__trip_id__expenses__expense_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripExpensePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripExpenseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_expense_api_v1_trips__trip_id__expenses__expense_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripExpenseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_kinds_api_v1_trip_kinds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripKindOut"][];
+                };
+            };
+        };
+    };
+    add_kind_api_v1_trip_kinds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripKindCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripKindOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_kind_api_v1_trip_kinds__kind_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
