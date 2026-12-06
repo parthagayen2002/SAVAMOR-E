@@ -17,7 +17,7 @@ import { formatINR, paiseToInput, parseRupees } from '@/lib/money';
 
 import { InlineDatePicker } from './InlineDatePicker';
 import { KindPicker } from './KindPicker';
-import type { BuiltInKind, KindChoice } from './present';
+import { tripExpenseBody, type BuiltInKind, type KindChoice } from './present';
 
 type Errors = { amount?: string; kind?: string; day?: string };
 
@@ -36,7 +36,6 @@ export function TripExpenseEditor({ tripId, initial }: { tripId: string; initial
     initial ? { kind: initial.kind as BuiltInKind, custom_kind_id: initial.custom_kind_id } : null,
   );
   const [day, setDay] = useState(initial?.day ?? today);
-  const [dayChanged, setDayChanged] = useState(false);
   const [note, setNote] = useState(initial?.note ?? '');
   const [showPicker, setShowPicker] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -44,7 +43,6 @@ export function TripExpenseEditor({ tripId, initial }: { tripId: string; initial
 
   const chooseDay = (d: string) => {
     setDay(d);
-    setDayChanged(true);
     setErrors((e) => ({ ...e, day: undefined }));
   };
 
@@ -75,14 +73,7 @@ export function TripExpenseEditor({ tripId, initial }: { tripId: string; initial
     }
     setErrors({});
     setFailure(null);
-    const body = {
-      amount_paise: paise,
-      kind: choice.kind,
-      custom_kind_id: choice.custom_kind_id,
-      note: note.trim() || null,
-      // Only send a day when the user picked one; otherwise the server uses today.
-      ...((initial ? dayChanged : day !== today) ? { day } : {}),
-    };
+    const body = tripExpenseBody({ paise, choice, note, day });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     save.mutate(
       { tripId, id: initial?.id, body },

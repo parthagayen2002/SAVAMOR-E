@@ -325,11 +325,16 @@ export function useSaveTrip() {
   });
 }
 
+/** After a trip is deleted, refresh the list only. The trip page and the edit screen still
+ *  watch the trip while they close: refetching it would 404 and flash "Trip not found". */
+export const afterTripDeleted = (qc: QueryClient) =>
+  qc.invalidateQueries({ queryKey: keys.trips, exact: true });
+
 export function useDeleteTrip() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.trips.remove(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.trips }),
+    onSuccess: () => afterTripDeleted(qc),
   });
 }
 

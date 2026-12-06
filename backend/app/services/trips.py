@@ -4,7 +4,7 @@ Separate from the monthly money on purpose: no other service reads these tables.
 """
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -180,8 +180,14 @@ def detail(db: Session, user: User, trip: Trip) -> TripDetailOut:
 # ---------- trip expenses ----------
 
 
-def _check_day(day: date, user: User, now: datetime) -> None:
-    if day > local_date(now, tz_of(user)):
+# A trip abroad puts the phone in another time zone than the profile's, so the phone's
+# today can be ahead of the profile's. Refuse only a day that is in the future
+# everywhere on Earth: the latest local time anywhere is UTC+14.
+LATEST_UTC_OFFSET = timedelta(hours=14)
+
+
+def _check_day(day: date, now: datetime) -> None:
+    if day > (now.astimezone(UTC) + LATEST_UTC_OFFSET).date():
         raise Invalid("Trip expenses can't be dated in the future", code="future_date")
 
 
@@ -211,7 +217,7 @@ def add_expense(
 ) -> TripExpenseOut:
     trip = get_own(db, user, trip_id)
     day = body.day or local_date(now, tz_of(user))
-    _check_day(day, user, now)
+    _check_day(day, now)
     if body.custom_kind_id:
         _own_kind(db, user, body.custom_kind_id)
     expense = TripExpense(
@@ -240,7 +246,7 @@ def update_expense(
     if fields.get("amount_paise") is not None:
         expense.amount_paise = fields["amount_paise"]
     if fields.get("day") is not None:
-        _check_day(fields["day"], user, now)
+        _check_day(fields["day"], now)
         expense.day = fields["day"]
     if "note" in fields:
         expense.note = fields["note"]

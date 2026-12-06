@@ -1,5 +1,5 @@
 /** Trip plan: what the Trips tab and a trip's page say (pure; tested in trips.test.ts). */
-import type { Trip, TripCreate, TripExpenseCreate, TripKind, TripSection } from '@/api/types';
+import type { Trip, TripCreate, TripExpense, TripExpenseCreate, TripKind, TripSection } from '@/api/types';
 import { formatShortDate, fromISODate } from '@/lib/dates';
 import { formatINR, parseRupees } from '@/lib/money';
 import { TINT, type Visual } from '@/lib/visuals';
@@ -94,6 +94,17 @@ export function readTripForm(f: TripFormFields): { body: TripCreate | null; erro
 }
 
 /** A list key for a day section: the API's `key` is only before / day / after. */
+/** The expense the editor shows: the fresh copy when the trip has it, else the one already
+ *  loaded. Deleting refreshes the trip before the editor has closed, and the screen sliding
+ *  away must not say "This expense is gone". */
+export function expenseToEdit(
+  sections: Pick<TripSection, 'expenses'>[] | undefined,
+  id: string,
+  kept: TripExpense | undefined,
+): TripExpense | undefined {
+  return sections?.flatMap((s) => s.expenses).find((e) => e.id === id) ?? kept;
+}
+
 export function sectionKey(s: Pick<TripSection, 'key' | 'day_number'>): string {
   return s.day_number == null ? s.key : `${s.key}-${s.day_number}`;
 }
@@ -101,6 +112,18 @@ export function sectionKey(s: Pick<TripSection, 'key' | 'day_number'>): string {
 export type BuiltInKind = NonNullable<TripExpenseCreate['kind']>;
 /** What an expense's kind is sent as: a built-in key, or your own kind's id (with kind Other). */
 export type KindChoice = { kind: BuiltInKind; custom_kind_id: string | null };
+
+/** What the editor sends. The day always goes with it: abroad, the phone's today can differ
+ *  from the profile's time zone, and the day the user tapped is the one they meant. */
+export function tripExpenseBody(f: { paise: number; choice: KindChoice; note: string; day: string }): TripExpenseCreate {
+  return {
+    amount_paise: f.paise,
+    kind: f.choice.kind,
+    custom_kind_id: f.choice.custom_kind_id,
+    note: f.note.trim() || null,
+    day: f.day,
+  };
+}
 
 export function kindChoice(k: TripKind): KindChoice {
   return k.custom ? { kind: 'other', custom_kind_id: k.id } : { kind: k.id as BuiltInKind, custom_kind_id: null };

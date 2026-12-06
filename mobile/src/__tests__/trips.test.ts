@@ -1,8 +1,9 @@
-import type { Trip } from '@/api/types';
+import type { Trip, TripExpense } from '@/api/types';
 import {
   barTone,
   dailyLeftLine,
   deleteTripQuestion,
+  expenseToEdit,
   groupTrips,
   kindChoice,
   kindVisual,
@@ -11,6 +12,7 @@ import {
   sectionKey,
   readTripForm,
   tripDates,
+  tripExpenseBody,
   tripStatus,
 } from '@/features/trips/present';
 
@@ -138,4 +140,31 @@ test('each section has its own key (the API key is only before / day / after)', 
     { key: 'after' as const, day_number: null },
   ].map(sectionKey);
   expect(new Set(keys).size).toBe(4);
+});
+
+test('a trip expense always carries the day picked on the phone', () => {
+  // Abroad, the phone's today can differ from the profile's, so the server is never left to guess.
+  const surf = { kind: 'other' as const, custom_kind_id: 'k1' };
+  expect(tripExpenseBody({ paise: 90_000, choice: surf, note: '  Lesson ', day: '2026-11-04' })).toEqual({
+    amount_paise: 90_000,
+    kind: 'other',
+    custom_kind_id: 'k1',
+    note: 'Lesson',
+    day: '2026-11-04',
+  });
+  expect(
+    tripExpenseBody({ paise: 100, choice: { kind: 'food', custom_kind_id: null }, note: ' ', day: '2026-11-05' }),
+  ).toMatchObject({ note: null, day: '2026-11-05' });
+});
+
+test('an expense deleted from its editor stays on screen while the editor closes', () => {
+  // The delete refreshes the trip before the editor has slid away; "This expense is gone"
+  // must not flash on the way out.
+  const food = { id: 'e1', amount_paise: 25_000 } as TripExpense;
+  const edited = { ...food, amount_paise: 30_000 };
+  expect(expenseToEdit([{ expenses: [food] }], 'e1', undefined)).toBe(food);
+  expect(expenseToEdit([{ expenses: [] }], 'e1', food)).toBe(food);
+  expect(expenseToEdit([{ expenses: [edited] }], 'e1', food)).toBe(edited);
+  expect(expenseToEdit([{ expenses: [] }], 'e1', undefined)).toBeUndefined();
+  expect(expenseToEdit(undefined, 'e1', undefined)).toBeUndefined();
 });

@@ -2,7 +2,7 @@
 Frozen at Wed 4 Nov 2026 12:00 IST."""
 
 from tests.api.test_wishlist import later  # clock.advance + relogin
-from tests.conftest import error_code
+from tests.conftest import FOOD, error_code
 
 GOA = {
     "name": "Goa",
@@ -115,6 +115,16 @@ def test_today_is_the_users_local_day(alice, clock):
     assert spend(alice, trip, 100)["day"] == "2026-11-05"
 
 
+def test_today_somewhere_on_earth_is_accepted(alice, clock):
+    """Abroad, the phone's today can be ahead of the profile's: 17:00 UTC on 4 Nov is
+    already 5 Nov in Auckland (UTC+13). The latest today anywhere is UTC+14."""
+    trip = new_trip(alice)
+    later(alice, clock, hours=10, minutes=30)  # 17:00 UTC = 22:30 IST, still 4 Nov
+    assert spend(alice, trip, 100, "2026-11-05")["day"] == "2026-11-05"
+    r = alice.post(f"/trips/{trip['id']}/expenses", json={"amount_paise": 100, "day": "2026-11-06"})
+    assert r.status_code == 422 and error_code(r) == "future_date"
+
+
 def test_over_budget_left_is_negative(alice):
     trip = new_trip(alice, budget_paise=10_000)
     spend(alice, trip, 16_000, kind="food")
@@ -203,19 +213,35 @@ def test_unknown_kind(alice, bob):
 
 
 def test_trip_money_stays_separate(alice):
+    """Every screen that shows the month reads the same before and after trip spending."""
+    alice.ok("PUT", "/budget-plans", json={"budget_paise": 3_000_000})
+    alice.ok("POST", "/expenses", 201, json={"amount_paise": 18_000, "category_id": FOOD})
     paths = [
         "/dashboard",
+        "/expenses",
+        "/cycles/current",
+        "/budget-plans/current",
+        "/summary/morning",
         "/analytics/totals",
         "/analytics/categories",
         "/analytics/calendar",
+        "/analytics/heatmap",
+        "/analytics/compare",
         "/forecast/current",
         "/insights",
     ]
-    before = {p: alice.ok("GET", p) for p in paths}
+
+    def month():
+        reads = {p: alice.ok("GET", p) for p in paths}
+        reads["simulate"] = alice.ok("POST", "/simulate/purchase", json={"price_paise": 250_000})
+        reads["export"] = alice.get("/expenses/export.csv").text
+        return reads
+
+    before = month()
     trip = new_trip(alice)
     spend(alice, trip, 120_000, "2026-10-20", kind="train")
     spend(alice, trip, 30_000, kind="food")
-    assert {p: alice.ok("GET", p) for p in paths} == before
+    assert month() == before
 
 
 def test_demo_wipe_keeps_trips(alice):
