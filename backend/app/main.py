@@ -15,6 +15,7 @@ from app.api.routers import (
     notify,
     recurring,
     simulator,
+    trips,
     wishlist,
 )
 from app.clock import Clock, SystemClock
@@ -68,6 +69,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         imports,
         simulator,
         wishlist,
+        trips,
         commitments,
         notify,
         demo,
