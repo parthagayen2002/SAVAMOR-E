@@ -1,5 +1,5 @@
 /** Trip plan: what the Trips tab and a trip's page say (pure; tested in trips.test.ts). */
-import type { Trip, TripCreate } from '@/api/types';
+import type { Trip, TripCreate, TripExpenseCreate, TripKind, TripSection } from '@/api/types';
 import { formatShortDate, fromISODate } from '@/lib/dates';
 import { formatINR, parseRupees } from '@/lib/money';
 import type { Visual } from '@/lib/visuals';
@@ -91,6 +91,24 @@ export function readTripForm(f: TripFormFields): { body: TripCreate | null; erro
     },
     errors,
   };
+}
+
+/** A list key for a day section: the API's `key` is only before / day / after. */
+export function sectionKey(s: Pick<TripSection, 'key' | 'day_number'>): string {
+  return s.day_number == null ? s.key : `${s.key}-${s.day_number}`;
+}
+
+export type BuiltInKind = NonNullable<TripExpenseCreate['kind']>;
+/** What an expense's kind is sent as: a built-in key, or your own kind's id (with kind Other). */
+export type KindChoice = { kind: BuiltInKind; custom_kind_id: string | null };
+
+export function kindChoice(k: TripKind): KindChoice {
+  return k.custom ? { kind: 'other', custom_kind_id: k.id } : { kind: k.id as BuiltInKind, custom_kind_id: null };
+}
+
+export function sameKind(choice: KindChoice | null, k: TripKind): boolean {
+  if (!choice) return false;
+  return k.custom ? choice.custom_kind_id === k.id : !choice.custom_kind_id && choice.kind === k.id;
 }
 
 // Tints index the theme's chart palette: 0 mint · 1 blue · 2 amber · 3 pink · 4 violet · 5 orange.

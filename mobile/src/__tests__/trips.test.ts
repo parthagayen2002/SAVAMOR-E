@@ -4,8 +4,11 @@ import {
   dailyLeftLine,
   deleteTripQuestion,
   groupTrips,
+  kindChoice,
   kindVisual,
   leftLabel,
+  sameKind,
+  sectionKey,
   readTripForm,
   tripDates,
   tripStatus,
@@ -114,4 +117,25 @@ test('reading the trip form', () => {
       dates: "The trip can't end before it starts",
     },
   });
+});
+
+test('picking a kind: built-in kinds by key, your own by id (sent as Other)', () => {
+  const train = { id: 'train', name: 'Train', emoji: '🚆', custom: false };
+  const surf = { id: '5b1f3c3e-0000-4000-8000-000000000001', name: 'Surfing', emoji: '🏄', custom: true };
+  expect(kindChoice(train)).toEqual({ kind: 'train', custom_kind_id: null });
+  expect(kindChoice(surf)).toEqual({ kind: 'other', custom_kind_id: surf.id });
+  expect(sameKind(kindChoice(surf), surf)).toBe(true);
+  expect(sameKind(kindChoice(surf), { ...train, id: 'other', name: 'Other' })).toBe(false);
+  expect(sameKind({ kind: 'other', custom_kind_id: null }, { ...train, id: 'other', name: 'Other' })).toBe(true);
+  expect(sameKind(null, train)).toBe(false);
+});
+
+test('each section has its own key (the API key is only before / day / after)', () => {
+  const keys = [
+    { key: 'before' as const, day_number: null },
+    { key: 'day' as const, day_number: 2 },
+    { key: 'day' as const, day_number: 3 },
+    { key: 'after' as const, day_number: null },
+  ].map(sectionKey);
+  expect(new Set(keys).size).toBe(4);
 });

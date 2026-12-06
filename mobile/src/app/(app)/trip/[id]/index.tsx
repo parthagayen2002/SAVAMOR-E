@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Pencil, ReceiptText } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
@@ -10,7 +10,7 @@ import { Text } from '@/components/Text';
 import { Button, Card, ProgressBar, SectionTitle } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, Skeleton, errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
-import { barTone, dailyLeftLine, kindVisual, leftLabel, tripDates } from '@/features/trips/present';
+import { barTone, dailyLeftLine, kindVisual, leftLabel, sectionKey, tripDates } from '@/features/trips/present';
 import { TripExpenseRow } from '@/features/trips/TripExpenseRow';
 import { toISODate } from '@/lib/dates';
 import { formatINR } from '@/lib/money';
@@ -68,9 +68,8 @@ export default function TripScreen() {
   const today = toISODate(new Date());
   const daily = dailyLeftLine(t, today);
   const days = `${t.days} ${t.days === 1 ? 'day' : 'days'}`;
-  // TODO(Trips 7/7): drop the Href casts once the trip expense screen exists (typed routes).
-  const addExpense = () => router.push(`/trip/${id}/expense` as Href);
-  const openExpense = (e: TripExpense) => router.push(`/trip/${id}/expense?expenseId=${e.id}` as Href);
+  const addExpense = () => router.push(`/trip/${id}/expense`);
+  const openExpense = (e: TripExpense) => router.push({ pathname: '/trip/[id]/expense', params: { id, expenseId: e.id } });
   const onDelete = (e: TripExpense) =>
     remove.mutate(
       { tripId: id, id: e.id },
@@ -142,7 +141,7 @@ export default function TripScreen() {
           <EmptyState icon={<ReceiptText color={colors.accent} size={26} />} title="No expenses yet" body="Add the first one." />
         ) : (
           t.sections.map((s) => (
-            <View key={s.key}>
+            <View key={sectionKey(s)}>
               <SectionTitle
                 action={<Text className="text-xs font-semibold text-muted">{formatINR(s.total_paise, { decimals: 0 })}</Text>}>
                 {s.label}
