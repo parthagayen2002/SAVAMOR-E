@@ -1,10 +1,18 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
+import Animated, {
+  ZoomIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { useHourHeatmap, useSpendCalendar } from '@/api/queries';
 import type { HourHeatmap, SpendCalendar } from '@/api/types';
-import { PressableScale, Reveal } from '@/components/motion';
+import { Pop, PressableScale, Reveal } from '@/components/motion';
 import { Text } from '@/components/Text';
 import { Card, Chip, SectionTitle, Segmented } from '@/components/ui/primitives';
 import { ErrorState, Skeleton } from '@/components/ui/states';
@@ -12,6 +20,8 @@ import { formatINR } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import {
+  FACES,
+  type FaceKeyEntry,
   WEEKDAYS_LETTER,
   calendarWeeks,
   cellAt,
@@ -20,6 +30,9 @@ import {
   cycleTitle,
   dayLabel,
   dayNumber,
+  faceLevel,
+  faceKey,
+  faceWords,
   hourShort,
   legendRanges,
   levelOf,
@@ -62,6 +75,66 @@ function Legend({ ranges }: { ranges: string[] }) {
       </View>
       {ranges.length > 1 && <Text className="mt-1 text-xs leading-4 text-faint">{ranges.slice(1).join(' · ')}</Text>}
     </View>
+  );
+}
+
+/**
+ * The Days key: the faces from least to most, then what each one means in rupees. Screen readers
+ * hear the meanings in words, not the emoji names.
+ */
+function FaceLegend({ entries, dailyBudget }: { entries: FaceKeyEntry[]; dailyBudget: number | null | undefined }) {
+  const budgetLine = dailyBudget != null ? `Daily budget after bills: ${rupees(dailyBudget)}` : null;
+  const spoken = entries.map((e) => (e.words ? `${e.words}: ${e.range}` : e.range)).join(', ');
+  // The faces a day can get: only 😎 and 😱 when bills leave no daily budget.
+  const faces = entries.length > 1 ? entries.map((e) => FACES[e.level]) : FACES;
+  return (
+    <View className="mt-3" accessible accessibilityLabel={`Face key: ${spoken}.${budgetLine ? ` ${budgetLine}.` : ''}`}>
+      <View className="flex-row items-center gap-1">
+        <Text className="mr-1 text-xs text-muted">Less</Text>
+        {faces.map((f) => (
+          <Text key={f} allowFontScaling={false} style={{ fontSize: 16, lineHeight: 20 }}>
+            {f}
+          </Text>
+        ))}
+        <Text className="ml-1 text-xs text-muted">More</Text>
+      </View>
+      {entries.length > 1 && (
+        <Text className="mt-1 text-xs leading-4 text-faint">
+          {entries
+            .slice(1)
+            .map((e) => `${FACES[e.level]} ${e.range}`)
+            .join(' · ')}
+        </Text>
+      )}
+      {budgetLine && <Text className="mt-1 text-xs leading-4 text-faint">{budgetLine}</Text>}
+    </View>
+  );
+}
+
+/**
+ * A day's face: pops in one after another (capped like Reveal's stagger), today's floats, a tapped
+ * one wiggles (all still with Reduce motion). The pop-in and the float sit on separate views so
+ * the entering animation never fights the float's transform.
+ */
+function Face({ emoji, order, float, picked, tap }: { emoji: string; order: number; float: boolean; picked: boolean; tap: number }) {
+  const y = useSharedValue(0);
+  useEffect(() => {
+    y.set(float ? withRepeat(withSequence(withTiming(-3, { duration: 900 }), withTiming(0, { duration: 900 })), -1) : 0);
+  }, [float, y]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return (
+    <Animated.View
+      entering={ZoomIn.springify().damping(12).delay(Math.min(order, 31) * 18)}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants">
+      <Animated.View style={style}>
+        <Pop trigger={tap} only={picked} wiggle>
+          <Text allowFontScaling={false} style={{ fontSize: 16, lineHeight: 20 }}>
+            {emoji}
+          </Text>
+        </Pop>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -112,8 +185,10 @@ function DaysView() {
 }
 
 function Calendar({ data }: { data: SpendCalendar }) {
-  const { heat, heatText, colors } = useTheme();
+  const { colors } = useTheme();
   const [picked, setPicked] = useState<string | null>(null);
+  // Counts taps, so tapping today (already shown before any tap) still wiggles its face.
+  const [tap, setTap] = useState(0);
   const cuts = thresholds(data.days.filter((d) => !d.future).map((d) => d.total_paise));
   const weeks = calendarWeeks(data.days);
   const selected = data.days.find((d) => d.date === (picked ?? data.today)) ?? data.days.find((d) => !d.future);
@@ -133,34 +208,39 @@ function Calendar({ data }: { data: SpendCalendar }) {
             <View key={wi} className="flex-row gap-1.5">
               {week.map((day, di) => {
                 if (!day) return <View key={di} className="aspect-square flex-1" />;
-                const level = day.future ? 0 : levelOf(day.total_paise, cuts);
+                const level = day.future ? 0 : faceLevel(day.total_paise, data.daily_budget_paise, cuts);
+                const words = level > 0 ? faceWords(level, data.daily_budget_paise) : null;
                 const isToday = day.date === data.today;
                 const isPicked = selected?.date === day.date;
                 return (
                   <Pressable
                     key={di}
-                    onPress={() => setPicked(day.date)}
+                    onPress={() => {
+                      setPicked(day.date);
+                      setTap((t) => t + 1);
+                    }}
                     accessibilityRole="button"
-                    accessibilityLabel={dayLabel(day)}
+                    accessibilityLabel={words ? `${dayLabel(day)}, ${words}` : dayLabel(day)}
                     accessibilityState={{ selected: isPicked }}
                     className={`aspect-square flex-1 items-center justify-center rounded-lg ${day.future ? 'border-2 border-dashed border-line' : 'border-outline'}`}
                     style={{
-                      backgroundColor: day.future ? 'transparent' : heat[level],
                       borderWidth: day.future ? 2 : isPicked ? 3.5 : isToday ? 3 : 2,
                       borderColor: day.future ? colors.line : colors.outline,
                     }}>
                     <Text
-                      className={`text-xs ${isToday ? 'font-bold' : 'font-semibold'}`}
-                      style={{ color: day.future ? colors.faint : heatText[level] }}>
+                      className={`text-[10px] leading-3 ${day.future ? 'font-semibold text-faint' : isToday ? 'font-bold text-muted' : 'font-semibold text-muted'}`}>
                       {dayNumber(day.date)}
                     </Text>
+                    {!day.future && (
+                      <Face emoji={FACES[level]} order={wi * 7 + di} float={isToday} picked={isPicked} tap={tap} />
+                    )}
                   </Pressable>
                 );
               })}
             </View>
           ))}
         </View>
-        <Legend ranges={legendRanges(cuts, data.max_day_paise)} />
+        <FaceLegend entries={faceKey(data.daily_budget_paise, cuts, data.max_day_paise)} dailyBudget={data.daily_budget_paise} />
         {selected && (
           <Text className="mt-3 text-[15px] font-semibold text-ink" accessibilityLiveRegion="polite">
             {dayLabel(selected)}

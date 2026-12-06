@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 from app.cli import main as cli_main
 from app.config import Settings
 from app.models import Expense, Tag
+from app.services.demo import scale_limits
 from tests.conftest import FOOD, error_code
 
 
@@ -104,10 +105,30 @@ def test_wipe_removes_only_synthetic_rows(app, alice):
     assert alice.ok("DELETE", "/demo/data")["expenses"] == 0  # idempotent
 
 
+def test_seed_uses_the_budget_the_user_chose(alice, bob):
+    seed(bob)
+    own = bob.ok("GET", "/budget-plans/current")["category_limits"]
+    own = {c["category_id"]: c["limit_paise"] for c in own}
+
+    seed(alice, budget_paise=2_250_000)  # half of the profile's own ₹45,000
+    plan = alice.ok("GET", "/budget-plans/current")
+    assert plan["is_synthetic"] and plan["budget_paise"] == 2_250_000
+    limits = {c["category_id"]: c["limit_paise"] for c in plan["category_limits"]}
+    assert limits == {k: round(v / 2 / 100) * 100 for k, v in own.items()}
+    assert alice.ok("GET", "/cycles/current")["budget_paise"] == 2_250_000
+
+
+def test_scaled_limits_stay_whole_rupees_and_positive():
+    assert scale_limits({"Food": 800_000}, 4_500_000, 3_000_000) == {"Food": 533_300}
+    assert scale_limits({"Food": 500_000}, 4_500_000, 100) == {"Food": 100}
+
+
 def test_seed_validation(alice):
     assert alice.post("/demo/seed", json={"profile": "student", "months": 2}).status_code == 422
     assert alice.post("/demo/seed", json={"profile": "student", "months": 7}).status_code == 422
     assert alice.post("/demo/seed", json={"profile": "ceo"}).status_code == 422
+    r = alice.post("/demo/seed", json={"profile": "student", "budget_paise": 0})
+    assert r.status_code == 422
 
 
 def test_cli_seed_and_wipe(db_url, capsys):

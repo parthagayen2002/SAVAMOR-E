@@ -1413,6 +1413,11 @@ export interface components {
             /** Biggest Paise */
             biggest_paise: number;
             /**
+             * Daily Budget Paise
+             * @description Day-to-day budget per day of this cycle: (its budget − its bills) ÷ its days, never below 0. None when the cycle has no budget.
+             */
+            daily_budget_paise: number | null;
+            /**
              * Note
              * @default Day-to-day spending only: bills are left out.
              */
@@ -3566,6 +3571,11 @@ export interface components {
              * @default 42
              */
             seed?: number;
+            /**
+             * Budget Paise
+             * @description Monthly spending budget the user chose. Replaces the profile's own; its category limits are resized to fit. Omit to keep the profile's budget.
+             */
+            budget_paise?: number | null;
         };
         /** SeedOut */
         SeedOut: {

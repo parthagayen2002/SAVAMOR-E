@@ -1,5 +1,5 @@
 import type { Expense } from '@/api/types';
-import { addDays, formatDayHeader, formatTime, fromISODate, ordinal, toISODate } from '@/lib/dates';
+import { addDays, cycleDays, formatDayHeader, formatTime, fromISODate, ordinal, amountForPeriod, switchBudgetPeriod, toISODate } from '@/lib/dates';
 import { groupByDay } from '@/lib/groupByDay';
 
 it('round-trips ISO dates without UTC shifts', () => {
@@ -37,4 +37,25 @@ it('groups newest-first expenses into day sections with totals', () => {
     ['2026-11-02', 7, ['c']],
   ]);
   expect(groupByDay([])).toEqual([]);
+});
+
+it('counts the days of the current cycle the way the server does', () => {
+  expect(cycleDays(1, new Date(2026, 11, 6))).toBe(31); // 1–31 Dec
+  expect(cycleDays(15, new Date(2026, 11, 6))).toBe(30); // 15 Nov – 14 Dec
+  expect(cycleDays(31, new Date(2027, 1, 10))).toBe(28); // 31 Jan – 27 Feb (28 Feb is the next start)
+  expect(cycleDays(30, new Date(2028, 1, 29))).toBe(30); // leap year: 29 Feb – 29 Mar
+});
+
+it('restates a budget when the Per month / Per day switch flips', () => {
+  expect(switchBudgetPeriod(1_500_000, 'day', 31)).toBe(48_400); // ₹15,000 a month → ₹484 a day
+  expect(switchBudgetPeriod(48_400, 'month', 31)).toBe(1_500_400); // ₹484 a day → ₹15,004 a month
+  expect(switchBudgetPeriod(1_000, 'day', 30)).toBe(100); // never below ₹1 a day
+});
+
+it('gives back what was typed when the switch flips back, so a look at Per day changes nothing', () => {
+  const typed = { period: 'month' as const, amount: '15000' };
+  expect(amountForPeriod(typed, 'day', 31)).toBe('484');
+  expect(amountForPeriod(typed, 'month', 31)).toBe('15000'); // not 15004
+  expect(amountForPeriod({ period: 'day', amount: '500' }, 'month', 31)).toBe('15500');
+  expect(amountForPeriod({ period: 'month', amount: '' }, 'day', 31)).toBe('');
 });

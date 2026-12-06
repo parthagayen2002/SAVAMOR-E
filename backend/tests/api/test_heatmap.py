@@ -35,6 +35,7 @@ def test_empty(alice):
     assert (h["window_start"], h["window_end"]) == ("2026-09-10", "2026-11-04")  # 8 weeks
     c = alice.ok("GET", "/analytics/calendar")
     assert len(c["days"]) == 30 and c["no_spend_days"] == 4 and c["biggest_day"] is None
+    assert c["daily_budget_paise"] is None  # no budget yet
 
 
 def test_hours_use_local_time_and_skip_bills_and_untimed(alice):
@@ -93,6 +94,21 @@ def test_calendar_days_of_the_cycle(alice):
     assert (c["total_paise"], c["max_day_paise"]) == (65_000, 50_000)
     assert (c["no_spend_days"], c["spend_days"]) == (2, 2)
     assert (c["biggest_day"], c["biggest_paise"]) == ("2026-11-03", 50_000)
+
+
+def test_calendar_daily_budget_sets_bills_aside(alice):
+    alice.ok("PUT", "/budget-plans", json={"budget_paise": 3_000_000})
+    alice.ok(
+        "POST",
+        "/recurring-expenses",
+        201,
+        json={"name": "WiFi", "amount_paise": 600_000, "category_id": BILLS, "due_day": 5},
+    )
+    c = alice.ok("GET", "/analytics/calendar")
+    assert c["daily_budget_paise"] == (3_000_000 - 600_000) // 30  # ₹800 a day
+    # October started before this budget took effect, so it has none.
+    previous = alice.ok("GET", "/analytics/calendar", params={"cycle_offset": -1})
+    assert previous["daily_budget_paise"] is None
 
 
 def test_calendar_previous_cycle(alice):

@@ -6,6 +6,9 @@ import {
   cellMap,
   cycleTitle,
   dayLabel,
+  faceLevel,
+  faceKey,
+  faceWords,
   hourShort,
   legendRanges,
   levelOf,
@@ -79,4 +82,22 @@ test('day labels and the cycle title', () => {
   expect(dayLabel(day('2026-11-01'))).toBe('Sun 1 Nov: no spending 🎉');
   expect(dayLabel(day('2026-11-20', { future: true }))).toBe('Fri 20 Nov: still to come');
   expect(cycleTitle('2026-10-25', '2026-11-24')).toBe('25 Oct – 24 Nov 2026');
+});
+
+it('picks a face by how a day compares with the daily budget', () => {
+  const daily = 80_000; // ₹800
+  expect([0, 40_000, 40_001, 80_000, 120_000, 120_001].map((t) => faceLevel(t, daily, []))).toEqual([0, 1, 2, 2, 3, 4]);
+  expect(faceLevel(100, 0, [])).toBe(4); // bills ate the whole budget: any spending is over
+  expect(faceLevel(5_000, null, [1_000, 2_000, 3_000])).toBe(4); // no budget: quarter levels
+  expect(faceKey(daily, [], 0).map((e) => e.range)).toEqual(['₹0', 'up to ₹400', '₹400–₹800', '₹800–₹1,200', 'over ₹1,200']);
+  expect(faceKey(daily, [], 0)[3].words).toBe('a bit over your daily budget');
+  // Bills ate the budget: the key shows only the faces a day can get, and agrees with faceLevel.
+  expect(faceKey(0, [], 0)).toEqual([
+    { level: 0, range: '₹0', words: 'nothing spent' },
+    { level: 4, range: 'any spending', words: 'way over your daily budget' },
+  ]);
+  expect(faceKey(null, [1_000, 2_000, 3_000], 9_000).map((e) => e.range)).toEqual(legendRanges([1_000, 2_000, 3_000], 9_000));
+  expect(faceKey(null, [], 0)).toEqual([{ level: 0, range: '₹0', words: null }]);
+  expect(faceWords(3, daily)).toBe('a bit over your daily budget');
+  expect(faceWords(3, null)).toBeNull();
 });

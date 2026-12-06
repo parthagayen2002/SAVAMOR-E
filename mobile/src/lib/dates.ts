@@ -1,3 +1,5 @@
+import { paiseToInput, parseRupees } from './money';
+
 /**
  * Date helpers. The server sends `local_date` (YYYY-MM-DD in the user's timezone) for grouping,
  * so the app never has to re-derive days from UTC instants.
@@ -17,6 +19,38 @@ export function toISODate(d: Date): string {
 export function fromISODate(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d);
+}
+
+/** Days in the cycle that contains `today`, the way the server counts them: from the start day
+ * (pulled back to the month's last day in short months) to the day before the next start. */
+export function cycleDays(startDay: number, today = new Date()): number {
+  const clamped = (y: number, m: number) => new Date(y, m, Math.min(startDay, new Date(y, m + 1, 0).getDate()));
+  const y = today.getFullYear();
+  const m = today.getMonth();
+  let start = clamped(y, m);
+  if (new Date(y, m, today.getDate()) < start) start = clamped(y, m - 1);
+  const next = clamped(start.getFullYear(), start.getMonth() + 1);
+  return Math.round((next.getTime() - start.getTime()) / 86_400_000);
+}
+
+/** A budget typed for one period, restated for the other when the Per month / Per day switch
+ * flips: a cycle's budget becomes its whole-rupee share per day (at least ₹1); a day's becomes
+ * that × the cycle's days. */
+export function switchBudgetPeriod(paise: number, to: 'month' | 'day', days: number): number {
+  return to === 'day' ? Math.max(100, Math.round(paise / days / 100) * 100) : paise * days;
+}
+
+/** What the budget field shows once the switch flips to `to`. It always starts from what the
+ * person last typed: switching back to that period gives it back exactly, so looking at Per day
+ * and back never changes the budget (₹15,000 → ₹484 a day → ₹15,000, not ₹15,004). */
+export function amountForPeriod(
+  typedFor: { period: 'month' | 'day'; amount: string },
+  to: 'month' | 'day',
+  days: number,
+): string {
+  if (typedFor.period === to) return typedFor.amount;
+  const paise = parseRupees(typedFor.amount);
+  return paise ? paiseToInput(switchBudgetPeriod(paise, to, days)) : typedFor.amount;
 }
 
 export function addDays(iso: string, days: number): string {

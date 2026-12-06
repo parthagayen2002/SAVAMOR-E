@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import DB, CurrentUser, Now
 from app.domain.synthetic.profiles import PROFILES
-from app.schemas.common import OutModel
+from app.schemas.common import OutModel, Paise
 from app.services import demo
 
 router = APIRouter(prefix="/demo", tags=["demo"])
@@ -22,6 +22,11 @@ class SeedIn(BaseModel):
     profile: Literal["student", "young_professional"]
     months: int = Field(default=4, ge=3, le=6, description="Full cycles of history before today")
     seed: int = Field(default=42, ge=0, le=2**31 - 1, description="Same seed → same data")
+    budget_paise: Paise | None = Field(
+        default=None,
+        description="Monthly spending budget the user chose. Replaces the profile's own; "
+        "its category limits are resized to fit. Omit to keep the profile's budget.",
+    )
 
 
 class SeedOut(OutModel):
@@ -55,7 +60,10 @@ def list_profiles():
 def seed_demo(body: SeedIn, user: CurrentUser, db: DB, now: Now):
     """Fill this account with synthetic data (only if it has no real data). Replaces any
     earlier demo data. Every generated row has `is_synthetic: true`."""
-    return SeedOut(**asdict(demo.seed(db, user, body.profile, body.months, body.seed, now)))
+    result = demo.seed(
+        db, user, body.profile, body.months, body.seed, now, budget_paise=body.budget_paise
+    )
+    return SeedOut(**asdict(result))
 
 
 @router.delete("/data", response_model=WipeOut)

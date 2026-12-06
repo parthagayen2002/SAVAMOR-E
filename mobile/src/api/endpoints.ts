@@ -173,7 +173,9 @@ export const api = {
   simulate: (body: SimulateIn) => http.post<Simulation>('/simulate/purchase', body),
   demo: {
     profiles: () => http.get<DemoProfile[]>('/demo/profiles'),
-    seed: (profile: string, months = 4) => http.post<SeedResult>('/demo/seed', { profile, months }),
+    /** `budgetPaise` replaces the profile's own monthly budget; its category limits are resized to fit. */
+    seed: (profile: string, months = 4, budgetPaise?: number) =>
+      http.post<SeedResult>('/demo/seed', { profile, months, budget_paise: budgetPaise }),
     wipe: () => http.delete<Record<string, number>>('/demo/data'),
   },
 };

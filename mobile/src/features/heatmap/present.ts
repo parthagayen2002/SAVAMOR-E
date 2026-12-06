@@ -34,6 +34,55 @@ export function legendRanges(cuts: number[], max: number): string[] {
   return ['₹0', `up to ${r(a)}`, `${r(a)}–${r(b)}`, `${r(b)}–${r(c)}`, `${r(c)}–${r(max)}`];
 }
 
+/** A face per level, 0 = nothing spent … 4 = way over. */
+export const FACES = ['😎', '😄', '🙂', '😬', '😱'] as const;
+const FACE_WORDS = [
+  'nothing spent',
+  'well under your daily budget',
+  'within your daily budget',
+  'a bit over your daily budget',
+  'way over your daily budget',
+];
+
+/**
+ * Which face a day gets. Against the cycle's daily budget when it has one: up to half of it,
+ * up to all of it, up to 1½ times it, more. Without a budget, by the quarter levels above.
+ */
+export function faceLevel(total: number, dailyBudget: number | null | undefined, cuts: number[]): number {
+  if (total <= 0) return 0;
+  if (dailyBudget == null) return levelOf(total, cuts);
+  if (dailyBudget <= 0) return 4;
+  const r = total / dailyBudget;
+  return r <= 0.5 ? 1 : r <= 1 ? 2 : r <= 1.5 ? 3 : 4;
+}
+
+/** One entry of the Days key: a face, the rupees it stands for, and its words for screen readers. */
+export type FaceKeyEntry = { level: number; range: string; words: string | null };
+
+/**
+ * The Days key, e.g. ₹0 · up to ₹400 · ₹400–₹800 · ₹800–₹1,200 · over ₹1,200 for an ₹800 day.
+ * When bills leave no daily budget (0), any spending is way over, so only two faces can show.
+ * Without a budget, the quarter ranges of the Hours key.
+ */
+export function faceKey(dailyBudget: number | null | undefined, cuts: number[], max: number): FaceKeyEntry[] {
+  if (dailyBudget == null) return legendRanges(cuts, max).map((range, level) => ({ level, range, words: null }));
+  if (dailyBudget <= 0) {
+    return [
+      { level: 0, range: '₹0', words: FACE_WORDS[0] },
+      { level: 4, range: 'any spending', words: FACE_WORDS[4] },
+    ];
+  }
+  const r = (p: number) => formatINR(p, { decimals: 0 });
+  const [half, full, more] = [dailyBudget / 2, dailyBudget, dailyBudget * 1.5];
+  const ranges = ['₹0', `up to ${r(half)}`, `${r(half)}–${r(full)}`, `${r(full)}–${r(more)}`, `over ${r(more)}`];
+  return ranges.map((range, level) => ({ level, range, words: FACE_WORDS[level] }));
+}
+
+/** Words for a face, for screen readers; only when it is measured against a budget. */
+export function faceWords(level: number, dailyBudget: number | null | undefined): string | null {
+  return dailyBudget == null ? null : FACE_WORDS[level];
+}
+
 export function hourShort(hour: number): string {
   const h = hour % 12 || 12;
   return `${h}${hour < 12 ? 'a' : 'p'}`;

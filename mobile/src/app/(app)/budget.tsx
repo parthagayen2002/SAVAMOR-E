@@ -1,19 +1,28 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 
 import { api } from '@/api/endpoints';
-import { useBudget, useCategories, useInvalidateAll } from '@/api/queries';
+import { useBudget, useCategories, useInvalidateAll, useMe } from '@/api/queries';
 import type { BudgetPlan, Category } from '@/api/types';
+import { useAuth } from '@/auth/AuthProvider';
 import { Art } from '@/components/Art';
-import { Button, Card, DemoBadge, SectionTitle, TextField } from '@/components/ui/primitives';
+import { Button, Card, DemoBadge, SectionTitle, Segmented, TextField, type TextInputRef } from '@/components/ui/primitives';
 import { ErrorState, Skeleton, errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
+import { amountForPeriod, cycleDays } from '@/lib/dates';
 import { formatINR, paiseToInput, parseRupees } from '@/lib/money';
 import { categoryVisual } from '@/lib/visuals';
 import { FONT } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/components/Text';
+
+type Period = 'month' | 'day';
+const PERIODS: { value: Period; label: string }[] = [
+  { value: 'month', label: 'Per month' },
+  { value: 'day', label: 'Per day' },
+];
+const HINT = 'Applies from the start of the current cycle. Past cycles keep their budget.';
 
 /** Loads the current plan, then mounts the form already filled in (no setState-in-effect). */
 export default function BudgetScreen() {
@@ -46,8 +55,14 @@ function BudgetForm({ plan, categories }: { plan: BudgetPlan | null; categories:
   const invalidateAll = useInvalidateAll();
   const toast = useToast();
   const { colors } = useTheme();
+  const { user } = useAuth();
+  const me = useMe();
+  const amountRef = useRef<TextInputRef>(null);
 
+  const [period, setPeriod] = useState<Period>('month');
   const [amount, setAmount] = useState(plan ? paiseToInput(plan.budget_paise) : '');
+  // What was last typed (or loaded), and for which period: the switch restates from this.
+  const [typedFor, setTypedFor] = useState<{ period: Period; amount: string }>({ period: 'month', amount });
   const [limits, setLimits] = useState<Record<string, string>>(() =>
     Object.fromEntries(plan?.category_limits.map((l) => [l.category_id, paiseToInput(l.limit_paise)]) ?? []),
   );
@@ -56,10 +71,31 @@ function BudgetForm({ plan, categories }: { plan: BudgetPlan | null; categories:
 
   const limitEntries = Object.entries(limits).filter(([, v]) => v.trim() !== '');
   const limitsTotal = limitEntries.reduce((sum, [, v]) => sum + (parseRupees(v) ?? 0), 0);
-  const budgetPaise = parseRupees(amount);
+  // The server keeps one budget per cycle: a per-day amount is saved as that amount × the days in
+  // the current cycle.
+  const days = cycleDays(me.data?.cycle_start_day ?? user?.cycle_start_day ?? 1);
+  const typed = parseRupees(amount);
+  const budgetPaise = typed ? (period === 'day' ? typed * days : typed) : null;
+
+  /** Flipping the switch restates the amount for the new period, so ₹15,000 a month never reads as
+   * ₹15,000 a day, and flipping back gives the typed amount back exactly. */
+  const switchPeriod = (next: Period) => {
+    if (next === period) return;
+    setAmount(amountForPeriod(typedFor, next, days));
+    setPeriod(next);
+  };
+
+  /** Empties the form so a new budget can be typed in; nothing changes until Save. */
+  const reset = () => {
+    setAmount('');
+    setTypedFor({ period, amount: '' });
+    setLimits({});
+    setError(null);
+    amountRef.current?.focus();
+  };
 
   const save = async () => {
-    if (budgetPaise === null) return setError('Enter your monthly spending budget');
+    if (budgetPaise === null) return setError('Enter your spending budget');
     const parsed = limitEntries.map(([category_id, v]) => ({ category_id, limit_paise: parseRupees(v) }));
     if (parsed.some((l) => l.limit_paise === null)) return setError('One of the category limits isn’t a valid amount');
     setSaving(true);
@@ -87,14 +123,27 @@ function BudgetForm({ plan, categories }: { plan: BudgetPlan | null; categories:
             <DemoBadge />
           </View>
         )}
+        <View className="mb-4">
+          <Segmented<Period> value={period} onChange={switchPeriod} options={PERIODS} />
+        </View>
         <TextField
-          label="Monthly spending budget"
+          ref={amountRef}
+          label={period === 'day' ? 'Spending budget per day' : 'Spending budget per month'}
           big
           prefix="₹"
           value={amount}
-          onChangeText={setAmount}
+          onChangeText={(v) => {
+            setAmount(v);
+            setTypedFor({ period, amount: v });
+            setError(null);
+          }}
+          placeholder={period === 'day' ? '1,000' : '30,000'}
           keyboardType="decimal-pad"
-          hint="Applies from the start of the current cycle. Past cycles keep their budget."
+          hint={
+            period === 'day' && budgetPaise !== null
+              ? `That's ${formatINR(budgetPaise, { decimals: 0 })} over ${days} days. ${HINT}`
+              : HINT
+          }
         />
 
         <SectionTitle>Category limits (optional)</SectionTitle>
@@ -131,7 +180,10 @@ function BudgetForm({ plan, categories }: { plan: BudgetPlan | null; categories:
             {error}
           </Text>
         )}
-        <Button title="Save budget" className="mt-6" loading={saving} onPress={save} />
+        <View className="mt-6 flex-row gap-2">
+          <Button title="Reset" variant="secondary" className="flex-1" disabled={saving} onPress={reset} />
+          <Button title="Save budget" className="flex-1" loading={saving} onPress={save} />
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -20,6 +20,7 @@ from app.schemas.heatmap import (
     PartOfDay,
 )
 from app.services import categories as category_service
+from app.services import finance, recurring
 from app.services.expenses import tz_of
 
 DAY_TO_DAY = (ExpenseKind.VARIABLE, ExpenseKind.ONE_OFF)
@@ -106,6 +107,16 @@ def calendar(db: Session, user: User, now: datetime, cycle_offset: int) -> Calen
         cycle.start,
         min(today, cycle.end),
     )
+    # What each day may spend once the cycle's bills are set aside (the calendar shows
+    # day-to-day spending only, so bills are taken out of the budget first).
+    plan = finance.plan_for_cycle(db, user, cycle)
+    daily_budget = None
+    if plan is not None:
+        bills = recurring.occurrences_with_status(db, user, cycle.start, cycle.end, today)
+        committed = sum(
+            (b.paid_amount_paise or 0) if b.status == "paid" else b.amount_paise for b in bills
+        )
+        daily_budget = max(0, plan.budget_paise - committed) // len(all_days)
     return CalendarOut(
         cycle_start=cycle.start,
         cycle_end=cycle.end,
@@ -125,4 +136,5 @@ def calendar(db: Session, user: User, now: datetime, cycle_offset: int) -> Calen
         spend_days=summary.spend_days,
         biggest_day=summary.biggest_day,
         biggest_paise=summary.biggest_paise,
+        daily_budget_paise=daily_budget,
     )

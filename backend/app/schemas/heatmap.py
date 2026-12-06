@@ -60,4 +60,9 @@ class CalendarOut(OutModel):
     spend_days: int
     biggest_day: date | None
     biggest_paise: int
+    daily_budget_paise: int | None = Field(
+        default=None,
+        description="Day-to-day budget per day of this cycle: (its budget − its bills) ÷ its "
+        "days, never below 0. None when the cycle has no budget.",
+    )
     note: str = DAY_TO_DAY_NOTE

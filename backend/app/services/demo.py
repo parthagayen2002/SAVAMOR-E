@@ -104,7 +104,26 @@ def wipe(db: Session, user: User, *, commit: bool = True) -> WipeResult:
     return WipeResult(**counts)
 
 
-def seed(db: Session, user: User, profile: str, months: int, seed_value: int, now: datetime):
+def scale_limits(limits: dict[str, int], old_budget: int, new_budget: int) -> dict[str, int]:
+    """Resize a profile's category limits to the budget the user chose, keeping each one's
+    share of the budget. Whole rupees, and never below ₹1 (a limit must be positive)."""
+    return {
+        name: max(100, round(limit * new_budget / old_budget / 100) * 100)
+        for name, limit in limits.items()
+    }
+
+
+def seed(
+    db: Session,
+    user: User,
+    profile: str,
+    months: int,
+    seed_value: int,
+    now: datetime,
+    budget_paise: int | None = None,
+):
+    """`budget_paise`, when given, replaces the profile's own monthly budget, and the
+    profile's category limits are resized to fit it."""
     if _has_real_data(db, user):
         raise Conflict(
             "Demo data can only be loaded into an account without real data. "
@@ -129,14 +148,17 @@ def seed(db: Session, user: User, profile: str, months: int, seed_value: int, no
             is_synthetic=True,
         )
     )
+    limits = data.category_limits_paise
+    if budget_paise is not None:
+        limits = scale_limits(limits, data.budget_paise, budget_paise)
     plan = BudgetPlan(
         user_id=user.id,
         effective_from=data.start,
-        budget_paise=data.budget_paise,
+        budget_paise=data.budget_paise if budget_paise is None else budget_paise,
         is_synthetic=True,
         category_limits=[
             CategoryBudget(category_id=system_category_id(name), limit_paise=limit)
-            for name, limit in data.category_limits_paise.items()
+            for name, limit in limits.items()
         ],
     )
     db.add(plan)
