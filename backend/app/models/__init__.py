@@ -13,10 +13,11 @@ from app.models.recurring import RecurringExpense
 from app.models.savings import SavingsGoal
 from app.models.savings_plan import SavingsEntry, SavingsPlan
 from app.models.trip import Trip, TripExpense, TripKind
-from app.models.user import RefreshToken, User
+from app.models.user import AuthFailure, RefreshToken, User
 from app.models.wishlist import WishlistItem
 
 __all__ = [
+    "AuthFailure",
     "BacktestRun",
     "BudgetPlan",
     "Category",

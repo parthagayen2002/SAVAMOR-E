@@ -48,6 +48,19 @@ class Invalid(ApiError):
     code = "invalid"
 
 
+class TooManyRequests(ApiError):
+    """The wrong-try lock. `retry_after` is in seconds; the message rounds it up to minutes."""
+
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    code = "too_many_attempts"
+
+    def __init__(self, retry_after: int):
+        minutes = max(1, -(-retry_after // 60))
+        unit = "minute" if minutes == 1 else "minutes"
+        super().__init__(f"Too many tries. Try again in {minutes} {unit}")
+        self.retry_after = retry_after
+
+
 def _envelope(code: str, message: str, **extra: Any) -> dict:
     return {"error": {"code": code, "message": message, **extra}}
 
@@ -56,7 +69,11 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api_error(_: Request, exc: ApiError):
         extra = {"data": exc.data} if exc.data else {}
-        headers = {"WWW-Authenticate": "Bearer"} if isinstance(exc, Unauthorized) else None
+        headers = None
+        if isinstance(exc, Unauthorized):
+            headers = {"WWW-Authenticate": "Bearer"}
+        elif isinstance(exc, TooManyRequests):
+            headers = {"Retry-After": str(exc.retry_after)}
         return JSONResponse(
             _envelope(exc.code, exc.message, **extra), status_code=exc.status_code, headers=headers
         )

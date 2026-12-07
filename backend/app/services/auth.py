@@ -23,6 +23,7 @@ from app.security import (
     new_refresh_token,
     verify_password,
 )
+from app.services import throttle
 
 
 @lru_cache(maxsize=4)
@@ -69,12 +70,19 @@ def register(db: Session, data: RegisterIn, settings: Settings, now: datetime):
 
 
 def login(db: Session, data: LoginIn, settings: Settings, now: datetime):
-    user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
+    email = throttle.normal_email(data.email)
+    throttle.check(db, email, "login", now)
+    user = db.scalar(select(User).where(User.email == email))
     if user is None:
         verify_password(data.password, _dummy_hash(settings.bcrypt_rounds))  # equalise timing
+        ok = False
+    else:
+        ok = verify_password(data.password, user.password_hash)
+    if not ok:
+        throttle.record_failure(db, email, "login", now)
+        db.commit()
         raise Unauthorized("Incorrect email or password", code="invalid_credentials")
-    if not verify_password(data.password, user.password_hash):
-        raise Unauthorized("Incorrect email or password", code="invalid_credentials")
+    throttle.clear(db, email, "login")
     tokens, _ = issue_tokens(db, user, settings, now)
     db.commit()
     return user, tokens
