@@ -13,9 +13,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.errors import Conflict, Unauthorized
+from app.errors import Conflict, Invalid, Unauthorized
 from app.models import RefreshToken, User
-from app.schemas.auth import LoginIn, RecoverIn, RegisterIn, TokenPair
+from app.schemas.auth import ChangePasswordIn, LoginIn, RecoverIn, RegisterIn, TokenPair
 from app.security import (
     create_access_token,
     hash_password,
@@ -169,8 +169,41 @@ def revoke_all(db: Session, user_id, now: datetime) -> None:
     )
 
 
-def delete_account(db: Session, user: User, password: str) -> None:
+def check_password(db: Session, user: User, password: str, now: datetime) -> None:
+    """The password check of a signed-in action. It shares the login lock, so a stolen,
+    unlocked phone can't guess the password here forever."""
+    throttle.check(db, user.email, "login", now)
     if not verify_password(password, user.password_hash):
+        throttle.record_failure(db, user.email, "login", now)
+        db.commit()
         raise Unauthorized("Incorrect password", code="invalid_credentials")
+    throttle.clear(db, user.email, "login")
+
+
+def change_password(
+    db: Session, user: User, data: ChangePasswordIn, settings: Settings, now: datetime
+) -> TokenPair:
+    """Signs every other device out; this one gets a fresh pair."""
+    check_password(db, user, data.current_password, now)
+    if verify_password(data.new_password, user.password_hash):
+        raise Invalid("Choose a different password.", code="same_password")
+    user.password_hash = hash_password(data.new_password, settings.bcrypt_rounds)
+    revoke_all(db, user.id, now)
+    tokens, _ = issue_tokens(db, user, settings, now)
+    db.commit()
+    return tokens
+
+
+def replace_recovery_key(
+    db: Session, user: User, password: str, settings: Settings, now: datetime
+) -> str:
+    check_password(db, user, password, now)
+    key = _set_new_key(user, settings)
+    db.commit()
+    return key
+
+
+def delete_account(db: Session, user: User, password: str, now: datetime) -> None:
+    check_password(db, user, password, now)
     db.delete(user)
     db.commit()

@@ -4,9 +4,12 @@ from app.api.deps import DB, AppSettings, CurrentUser, Now
 from app.schemas.auth import (
     AuthOut,
     AuthWithKeyOut,
+    ChangePasswordIn,
     DeleteAccountIn,
     LoginIn,
+    PasswordConfirmIn,
     RecoverIn,
+    RecoveryKeyOut,
     RefreshIn,
     RegisterIn,
     TokenPair,
@@ -67,8 +70,25 @@ def update_me(body: UserPatch, user: CurrentUser, db: DB):
 
 
 @router.post("/me/delete", status_code=status.HTTP_204_NO_CONTENT, tags=["me"])
-def delete_me(body: DeleteAccountIn, user: CurrentUser, db: DB):
+def delete_me(body: DeleteAccountIn, user: CurrentUser, db: DB, now: Now):
     """Permanently deletes the account and all its data (Play Store account-deletion rule).
     POST rather than DELETE because it carries a password confirmation body."""
-    auth_service.delete_account(db, user, body.password)
+    auth_service.delete_account(db, user, body.password, now)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/me/password", response_model=TokenPair, tags=["me"])
+def change_password(
+    body: ChangePasswordIn, user: CurrentUser, db: DB, settings: AppSettings, now: Now
+):
+    """Signs every other device out; the returned pair keeps this one signed in."""
+    return auth_service.change_password(db, user, body, settings, now)
+
+
+@router.post("/me/recovery-key", response_model=RecoveryKeyOut, tags=["me"])
+def new_recovery_key(
+    body: PasswordConfirmIn, user: CurrentUser, db: DB, settings: AppSettings, now: Now
+):
+    """A new recovery key; the old one stops working."""
+    key = auth_service.replace_recovery_key(db, user, body.password, settings, now)
+    return RecoveryKeyOut(recovery_key=key)

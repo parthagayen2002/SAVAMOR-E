@@ -77,3 +77,18 @@ class UserPatch(BaseModel):
 
 class DeleteAccountIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+    _password = field_validator("new_password")(_check_password)
+
+
+class PasswordConfirmIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class RecoveryKeyOut(OutModel):
+    recovery_key: str
