@@ -106,10 +106,14 @@ export default function SettingsScreen() {
         )}
       </Card>
 
-      <SectionTitle>Connection</SectionTitle>
-      <Card>
-        <ServerAddress />
-      </Card>
+      {__DEV__ && (
+        <>
+          <SectionTitle>Connection</SectionTitle>
+          <Card>
+            <ServerAddress />
+          </Card>
+        </>
+      )}
 
       <SectionTitle>Account</SectionTitle>
       <Card className="gap-3">

@@ -73,7 +73,7 @@ export default function RegisterScreen() {
           )}
           <Button title="Create account" loading={busy} onPress={submit} />
           <Button title="I already have an account" variant="ghost" className="mt-2" onPress={() => (router.canGoBack() ? router.back() : router.replace('/login'))} />
-          <ServerAddress />
+          {__DEV__ && <ServerAddress />}
           <DeveloperCredit withInstagram />
         </ScrollView>
       </KeyboardAvoidingView>

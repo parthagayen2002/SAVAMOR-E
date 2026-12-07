@@ -70,7 +70,7 @@ export default function LoginScreen() {
           <Link href="/register" asChild>
             <Button title="Create an account" variant="ghost" className="mt-2" />
           </Link>
-          <ServerAddress />
+          {__DEV__ && <ServerAddress />}
         </ScrollView>
         {/* Pinned, so it's visible without scrolling. */}
         <CompactCredit />

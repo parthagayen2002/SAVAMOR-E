@@ -3,6 +3,7 @@
  * Usability rules still apply: touch targets ≥ 48 dp, text contrast ≥ 4.5:1 (tested in
  * tokens.test.ts), and pressed states you can see (buttons sink into their shadow).
  */
+import { Eye, EyeOff } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -152,8 +153,20 @@ type FieldProps = TextInputProps & {
 };
 
 /** React 19: `ref` is a normal prop, no forwardRef needed. */
-export function TextField({ ref, label, error, prefix, hint, big = false, style, ...props }: FieldProps) {
+export function TextField({
+  ref,
+  label,
+  error,
+  prefix,
+  hint,
+  big = false,
+  style,
+  secureTextEntry,
+  ...props
+}: FieldProps) {
   const { colors } = useTheme();
+  // A password field gets a 👁 button; it starts hidden.
+  const [hidden, setHidden] = useState(true);
   return (
     <View className="mb-4">
       {label && <Text className="mb-1.5 text-sm font-semibold text-muted">{label}</Text>}
@@ -174,7 +187,19 @@ export function TextField({ ref, label, error, prefix, hint, big = false, style,
           style={[{ fontFamily: big ? FONT.bold : FONT.medium, fontWeight: 'normal' }, style]}
           accessibilityLabel={label}
           {...props}
+          secureTextEntry={secureTextEntry ? hidden : undefined}
         />
+        {secureTextEntry && (
+          <PressableScale
+            scaleTo={0.8}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+            onPress={() => setHidden((h) => !h)}
+            className="h-11 w-11 items-center justify-center">
+            {hidden ? <Eye size={20} color={colors.muted} /> : <EyeOff size={20} color={colors.muted} />}
+          </PressableScale>
+        )}
       </View>
       {error ? (
         <Text className="mt-1 text-sm font-semibold text-danger">{error}</Text>
