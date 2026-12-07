@@ -15,6 +15,8 @@ import * as storage from '@/lib/storage';
 import { runBeforeSignOut } from './signOutHooks';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
+/** Why a recovery key is waiting to be shown: a first key, or one that replaced an older key. */
+type KeyReason = 'new' | 'replaced';
 
 type AuthContextValue = {
   status: Status;
@@ -22,8 +24,19 @@ type AuthContextValue = {
   /** True right after registration, until onboarding has been shown once. */
   isNewUser: boolean;
   markOnboarded: () => void;
+  /** A recovery key waiting to be shown once. Kept only in memory, never stored. */
+  recoveryKey: string | null;
+  recoveryKeyReason: KeyReason | null;
+  showRecoveryKey: (key: string) => void;
+  clearRecoveryKey: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name?: string) => Promise<void>;
+  /** Forgot password: signs in with a new password and leaves a new key waiting. */
+  recover: (email: string, key: string, newPassword: string) => Promise<void>;
+  /** The server signs out other devices; this one keeps the new tokens. */
+  changePassword: (current: string, next: string) => Promise<void>;
+  /** On success the session ends here without calling the server again: the account is gone. */
+  deleteAccount: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -34,9 +47,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [user, setUser] = useState<User | null>(null);
   const [isNewUser, setIsNewUser] = useState(false);
+  const [pendingKey, setPendingKey] = useState<{ key: string; reason: KeyReason } | null>(null);
 
   const resetToSignedOut = useCallback(() => {
     setUser(null);
+    setPendingKey(null);
     setStatus('signedOut');
     queryClient.clear();
   }, [queryClient]);
@@ -75,9 +90,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const res = await api.auth.register(email.trim(), password, name?.trim());
     await saveTokens(res);
     setUser(res.user);
+    setPendingKey({ key: res.recovery_key, reason: 'new' });
     setIsNewUser(true);
     setStatus('signedIn');
   }, []);
+
+  const recover = useCallback(async (email: string, key: string, newPassword: string) => {
+    const res = await api.auth.recover(email.trim(), key, newPassword);
+    await saveTokens(res);
+    setUser(res.user);
+    setPendingKey({ key: res.recovery_key, reason: 'replaced' });
+    setIsNewUser(false);
+    setStatus('signedIn');
+  }, []);
+
+  const changePassword = useCallback(async (current: string, next: string) => {
+    await saveTokens(await api.me.changePassword(current, next));
+  }, []);
+
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await api.me.delete(password);
+      // No logout call and no sign-out hooks: the server already deleted the account, its
+      // sessions and this phone's push registration.
+      await clearTokens();
+      resetToSignedOut();
+    },
+    [resetToSignedOut],
+  );
 
   const signOut = useCallback(async () => {
     await runBeforeSignOut(); // e.g. unregister this phone from push while still signed in
@@ -93,11 +133,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       isNewUser,
       markOnboarded: () => setIsNewUser(false),
+      recoveryKey: pendingKey?.key ?? null,
+      recoveryKeyReason: pendingKey?.reason ?? null,
+      showRecoveryKey: (key: string) => setPendingKey({ key, reason: 'replaced' }),
+      clearRecoveryKey: () => setPendingKey(null),
       signIn,
       signUp,
+      recover,
+      changePassword,
+      deleteAccount,
       signOut,
     }),
-    [status, user, isNewUser, signIn, signUp, signOut],
+    [status, user, isNewUser, pendingKey, signIn, signUp, recover, changePassword, deleteAccount, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

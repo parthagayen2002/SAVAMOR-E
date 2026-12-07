@@ -1,6 +1,7 @@
 import { http, request } from './client';
 import type {
   AuthResponse,
+  AuthWithKey,
   ConfirmResult,
   Draft,
   ImportBatch,
@@ -57,6 +58,8 @@ import type {
   Wishlist,
   WishlistCreate,
   WishlistItem,
+  RecoveryKey,
+  TokenPair,
   User,
 } from './types';
 
@@ -73,10 +76,12 @@ export const api = {
     login: (email: string, password: string) =>
       request<AuthResponse>('POST', '/auth/login', { body: { email, password }, auth: false }),
     register: (email: string, password: string, display_name?: string) =>
-      request<AuthResponse>('POST', '/auth/register', {
+      request<AuthWithKey>('POST', '/auth/register', {
         body: { email, password, display_name: display_name || null, timezone: 'Asia/Kolkata' },
         auth: false,
       }),
+    recover: (email: string, recovery_key: string, new_password: string) =>
+      request<AuthWithKey>('POST', '/auth/recover', { body: { email, recovery_key, new_password }, auth: false }),
     logout: (refresh_token: string) =>
       request<void>('POST', '/auth/logout', { body: { refresh_token }, auth: false }),
   },
@@ -84,6 +89,10 @@ export const api = {
     get: () => http.get<User>('/me'),
     update: (patch: Partial<Pick<User, 'display_name' | 'timezone' | 'cycle_start_day'>>) =>
       http.patch<User>('/me', patch),
+    changePassword: (current_password: string, new_password: string) =>
+      http.post<TokenPair>('/me/password', { current_password, new_password }),
+    newRecoveryKey: (password: string) => http.post<RecoveryKey>('/me/recovery-key', { password }),
+    delete: (password: string) => http.post<void>('/me/delete', { password }),
   },
   dashboard: () => http.get<Home>('/dashboard'),
   categories: () => http.get<Category[]>('/categories'),

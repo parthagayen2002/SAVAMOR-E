@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recover
+         * @description Forgot password, with the recovery key saved at sign-up.
+         */
+        post: operations["recover_api_v1_auth_recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -105,6 +125,46 @@ export interface paths {
          *     POST rather than DELETE because it carries a password confirmation body.
          */
         post: operations["delete_me_api_v1_me_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Password
+         * @description Signs every other device out; the returned pair keeps this one signed in.
+         */
+        post: operations["change_password_api_v1_me_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/recovery-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Recovery Key
+         * @description A new recovery key; the old one stops working.
+         */
+        post: operations["new_recovery_key_api_v1_me_recovery_key_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1377,6 +1437,29 @@ export interface components {
             expires_in: number;
             user: components["schemas"]["UserOut"];
         };
+        /**
+         * AuthWithKeyOut
+         * @description Sign-up and recovery: the recovery key is in this response once and never again.
+         */
+        AuthWithKeyOut: {
+            /** Access Token */
+            access_token: string;
+            /** Refresh Token */
+            refresh_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             */
+            token_type: string;
+            /**
+             * Expires In
+             * @description Access token lifetime in seconds
+             */
+            expires_in: number;
+            user: components["schemas"]["UserOut"];
+            /** Recovery Key */
+            recovery_key: string;
+        };
         /** BacktestInfo */
         BacktestInfo: {
             /** Horizon Days */
@@ -1705,6 +1788,13 @@ export interface components {
             total_paise: number;
             /** Categories */
             categories: components["schemas"]["CategorySpend"][];
+        };
+        /** ChangePasswordIn */
+        ChangePasswordIn: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
         };
         /** CommitmentTotals */
         CommitmentTotals: {
@@ -3124,6 +3214,11 @@ export interface components {
             /** Share */
             share: number;
         };
+        /** PasswordConfirmIn */
+        PasswordConfirmIn: {
+            /** Password */
+            password: string;
+        };
         /** ProbabilityImpact */
         ProbabilityImpact: {
             /** Overrun Probability Before */
@@ -3154,6 +3249,23 @@ export interface components {
             label: string;
             /** Description */
             description: string;
+        };
+        /** RecoverIn */
+        RecoverIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Recovery Key */
+            recovery_key: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** RecoveryKeyOut */
+        RecoveryKeyOut: {
+            /** Recovery Key */
+            recovery_key: string;
         };
         /** RecurringCreate */
         RecurringCreate: {
@@ -4180,6 +4292,8 @@ export interface components {
             timezone: string;
             /** Cycle Start Day */
             cycle_start_day: number;
+            /** Has Recovery Key */
+            has_recovery_key: boolean;
             /**
              * Created At
              * Format: date-time
@@ -4374,7 +4488,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthOut"];
+                    "application/json": components["schemas"]["AuthWithKeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recover_api_v1_auth_recover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthWithKeyOut"];
                 };
             };
             /** @description Validation Error */
@@ -4557,6 +4704,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_password_api_v1_me_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPair"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_recovery_key_api_v1_me_recovery_key_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryKeyOut"];
+                };
             };
             /** @description Validation Error */
             422: {

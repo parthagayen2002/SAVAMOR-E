@@ -9,11 +9,7 @@ import { ServerAddress } from '@/components/ServerAddress';
 import { Button, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
 import { Text } from '@/components/Text';
-
-/** bcrypt on the server only uses the first 72 bytes, so the API rejects longer passwords. */
-function byteLength(s: string) {
-  return new TextEncoder().encode(s).length;
-}
+import { newPasswordError } from '@/features/account/rules';
 
 export default function RegisterScreen() {
   const { signUp } = useAuth();
@@ -23,12 +19,7 @@ export default function RegisterScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const passwordError =
-    password.length > 0 && password.length < 8
-      ? 'At least 8 characters'
-      : byteLength(password) > 72
-        ? 'Too long (max 72 bytes)'
-        : null;
+  const passwordError = newPasswordError(password);
 
   const submit = async () => {
     if (!email.trim() || password.length < 8 || passwordError) {

@@ -5,6 +5,9 @@ type S = components['schemas'];
 
 export type User = S['UserOut'];
 export type AuthResponse = S['AuthOut'];
+/** Sign-up and recovery: carries the recovery key, shown once. */
+export type AuthWithKey = S['AuthWithKeyOut'];
+export type RecoveryKey = S['RecoveryKeyOut'];
 export type TokenPair = S['TokenPair'];
 export type Category = S['CategoryOut'];
 export type Expense = S['ExpenseOut'];
