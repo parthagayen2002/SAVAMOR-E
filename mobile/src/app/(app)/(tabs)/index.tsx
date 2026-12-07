@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Sparkles } from 'lucide-react-native';
-import { useEffect } from 'react';
+import { useCallback } from 'react';
 import { View } from 'react-native';
 
 import { useDashboard } from '@/api/queries';
@@ -11,6 +11,7 @@ import { Reveal } from '@/components/motion';
 import { TransactionRow } from '@/components/TransactionRow';
 import { Button, Card, DemoBadge, SectionTitle } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
+import { homeRedirect } from '@/features/account/rules';
 import { BillsCard } from '@/features/home/BillsCard';
 import { BudgetBar } from '@/features/home/BudgetBar';
 import { MySavingsCard } from '@/features/home/MySavingsCard';
@@ -24,16 +25,22 @@ import { Text } from '@/components/Text';
 import { APP_NAME } from '@/constants/brand';
 
 export default function HomeScreen() {
-  const { user, isNewUser, markOnboarded } = useAuth();
+  const { user, isNewUser, markOnboarded, recoveryKey } = useAuth();
   const { data, error, isPending, refetch, isRefetching } = useDashboard();
 
-  // Right after registration, walk the user through setup once.
-  useEffect(() => {
-    if (isNewUser) {
-      markOnboarded();
-      router.push('/onboarding');
-    }
-  }, [isNewUser, markOnboarded]);
+  // A new recovery key is shown first, and again each time Home comes back while it still waits
+  // (e.g. Android back on the key page). Then, right after sign-up, setup is walked through once.
+  useFocusEffect(
+    useCallback(() => {
+      const to = homeRedirect({ recoveryKey, isNewUser });
+      if (to === '/recovery-key') {
+        router.push('/recovery-key');
+      } else if (to === '/onboarding') {
+        markOnboarded();
+        router.push('/onboarding');
+      }
+    }, [recoveryKey, isNewUser, markOnboarded]),
+  );
 
   const name = user?.display_name?.split(' ')[0];
   return (

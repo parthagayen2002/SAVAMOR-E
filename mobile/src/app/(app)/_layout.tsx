@@ -24,6 +24,7 @@ export default function AppLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="recovery-key" options={{ gestureEnabled: false }} />
         <Stack.Screen name="expense/new" options={{ presentation: 'modal', ...header, title: 'Add expense' }} />
         <Stack.Screen name="expense/[id]" options={{ ...header, title: 'Edit expense' }} />
         <Stack.Screen name="budget" options={{ ...header, title: 'Budget & limits' }} />
