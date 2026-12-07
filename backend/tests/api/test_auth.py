@@ -1,3 +1,5 @@
+import re
+
 from sqlalchemy import func, select
 
 from app.models import Expense, RefreshToken, User
@@ -17,6 +19,9 @@ def test_register_returns_tokens_and_normalised_user(client):
     assert body["user"]["currency"] == "INR"
     assert body["user"]["cycle_start_day"] == 1
     assert "password_hash" not in body["user"]
+    assert re.match(r"^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$", body["recovery_key"])
+    assert body["user"]["has_recovery_key"] is True
+    assert "recovery_key_hash" not in body["user"]
 
 
 def test_duplicate_email_is_case_insensitive(client, alice):

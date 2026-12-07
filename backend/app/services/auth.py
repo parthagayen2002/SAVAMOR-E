@@ -15,12 +15,14 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.errors import Conflict, Unauthorized
 from app.models import RefreshToken, User
-from app.schemas.auth import LoginIn, RegisterIn, TokenPair
+from app.schemas.auth import LoginIn, RecoverIn, RegisterIn, TokenPair
 from app.security import (
     create_access_token,
     hash_password,
     hash_refresh_token,
+    new_recovery_key,
     new_refresh_token,
+    normalize_recovery_key,
     verify_password,
 )
 from app.services import throttle
@@ -48,6 +50,13 @@ def issue_tokens(
     return pair, record
 
 
+def _set_new_key(user: User, settings: Settings) -> str:
+    """Replaces the user's recovery key; the old one stops working. Returns the key to show."""
+    key = new_recovery_key()
+    user.recovery_key_hash = hash_password(normalize_recovery_key(key), settings.bcrypt_rounds)
+    return key
+
+
 def register(db: Session, data: RegisterIn, settings: Settings, now: datetime):
     email = data.email.strip().lower()
     if db.scalar(select(User.id).where(User.email == email)) is not None:
@@ -58,6 +67,7 @@ def register(db: Session, data: RegisterIn, settings: Settings, now: datetime):
         display_name=data.display_name,
         timezone=data.timezone,
     )
+    key = _set_new_key(user, settings)
     db.add(user)
     try:
         db.flush()
@@ -66,7 +76,34 @@ def register(db: Session, data: RegisterIn, settings: Settings, now: datetime):
         raise Conflict("An account with this email already exists", code="email_taken") from exc
     tokens, _ = issue_tokens(db, user, settings, now)
     db.commit()
-    return user, tokens
+    return user, tokens, key
+
+
+def recover(db: Session, data: RecoverIn, settings: Settings, now: datetime):
+    """Forgot password: email + recovery key + new password. Signs every other device out and
+    replaces the key. A wrong key, an unknown email and an account without a key all get the
+    same answer in about the same time."""
+    email = throttle.normal_email(data.email)
+    throttle.check(db, email, "recover", now)
+    user = db.scalar(select(User).where(User.email == email))
+    key = normalize_recovery_key(data.recovery_key)
+    if user is None or user.recovery_key_hash is None:
+        verify_password(key, _dummy_hash(settings.bcrypt_rounds))  # equalise timing
+        ok = False
+    else:
+        ok = verify_password(key, user.recovery_key_hash)
+    if not ok:
+        throttle.record_failure(db, email, "recover", now)
+        db.commit()
+        raise Unauthorized("Incorrect email or recovery key", code="invalid_recovery")
+    user.password_hash = hash_password(data.new_password, settings.bcrypt_rounds)
+    new_key = _set_new_key(user, settings)
+    revoke_all(db, user.id, now)
+    throttle.clear(db, email, "recover")
+    throttle.clear(db, email, "login")
+    tokens, _ = issue_tokens(db, user, settings, now)
+    db.commit()
+    return user, tokens, new_key
 
 
 def login(db: Session, data: LoginIn, settings: Settings, now: datetime):

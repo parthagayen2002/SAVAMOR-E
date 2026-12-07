@@ -38,6 +38,7 @@ class UserOut(OutModel):
     currency: str
     timezone: str
     cycle_start_day: int
+    has_recovery_key: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -52,6 +53,20 @@ class TokenPair(OutModel):
 
 class AuthOut(TokenPair):
     user: UserOut
+
+
+class AuthWithKeyOut(AuthOut):
+    """Sign-up and recovery: the recovery key is in this response once and never again."""
+
+    recovery_key: str
+
+
+class RecoverIn(BaseModel):
+    email: EmailStr
+    recovery_key: str = Field(min_length=1, max_length=64)
+    new_password: str = Field(min_length=8, max_length=128)
+
+    _password = field_validator("new_password")(_check_password)
 
 
 class UserPatch(BaseModel):

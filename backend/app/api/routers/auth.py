@@ -3,8 +3,10 @@ from fastapi import APIRouter, Response, status
 from app.api.deps import DB, AppSettings, CurrentUser, Now
 from app.schemas.auth import (
     AuthOut,
+    AuthWithKeyOut,
     DeleteAccountIn,
     LoginIn,
+    RecoverIn,
     RefreshIn,
     RegisterIn,
     TokenPair,
@@ -17,10 +19,21 @@ from app.services.common import patch_values
 router = APIRouter(tags=["auth"])
 
 
-@router.post("/auth/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
+@router.post("/auth/register", response_model=AuthWithKeyOut, status_code=status.HTTP_201_CREATED)
 def register(body: RegisterIn, db: DB, settings: AppSettings, now: Now):
-    user, tokens = auth_service.register(db, body, settings, now)
-    return AuthOut(**tokens.model_dump(), user=UserOut.model_validate(user))
+    user, tokens, key = auth_service.register(db, body, settings, now)
+    return AuthWithKeyOut(
+        **tokens.model_dump(), user=UserOut.model_validate(user), recovery_key=key
+    )
+
+
+@router.post("/auth/recover", response_model=AuthWithKeyOut)
+def recover(body: RecoverIn, db: DB, settings: AppSettings, now: Now):
+    """Forgot password, with the recovery key saved at sign-up."""
+    user, tokens, key = auth_service.recover(db, body, settings, now)
+    return AuthWithKeyOut(
+        **tokens.model_dump(), user=UserOut.model_validate(user), recovery_key=key
+    )
 
 
 @router.post("/auth/login", response_model=AuthOut)

@@ -118,10 +118,11 @@ def main(argv: list[str] | None = None, settings: Settings | None = None) -> int
                     if not args.password:
                         print(f"No account {email}; pass --password to create it.", file=sys.stderr)
                         return 2
-                    user, _ = auth_service.register(
+                    user, _, key = auth_service.register(
                         db, RegisterIn(email=email, password=args.password), settings, now
                     )
                     print(f"Created account {email}")
+                    print(f"Recovery key: {key} (save it; it isn't shown again)")
                 result = demo.seed(db, user, args.profile, args.months, args.seed, now)
                 print("Seeded synthetic data:", asdict(result))
             else:

@@ -66,3 +66,19 @@ def new_refresh_token() -> str:
 
 def hash_refresh_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+# Crockford base-32: no I, L, O or U, so a key read aloud or copied by hand is hard to get wrong.
+RECOVERY_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+_LOOKALIKES = str.maketrans({"O": "0", "I": "1", "L": "1"})
+
+
+def new_recovery_key() -> str:
+    """12 random characters (60 bits), shown as XXXX-XXXX-XXXX. Only its bcrypt hash is stored."""
+    chars = "".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(12))
+    return f"{chars[:4]}-{chars[4:8]}-{chars[8:]}"
+
+
+def normalize_recovery_key(raw: str) -> str:
+    """As people type it: any case, spaces or dashes, O for 0, I or L for 1."""
+    return "".join(raw.upper().split()).replace("-", "").translate(_LOOKALIKES)

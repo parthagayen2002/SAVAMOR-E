@@ -1,3 +1,5 @@
+import re
+
 from sqlalchemy import func, select
 
 from app.cli import main as cli_main
@@ -147,7 +149,11 @@ def test_cli_seed_and_wipe(db_url, capsys):
         "5",
     ]
     assert cli_main(args, settings) == 0
-    assert "Created account demo@example.com" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Created account demo@example.com" in out
+    assert re.search(
+        r"Recovery key: [0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}", out
+    )
     assert cli_main(args, settings) == 0  # existing account → re-seed
     assert cli_main(["seed-demo", "--email", "nobody@example.com"], settings) == 2
     assert cli_main(["wipe-demo", "--email", "demo@example.com"], settings) == 0
