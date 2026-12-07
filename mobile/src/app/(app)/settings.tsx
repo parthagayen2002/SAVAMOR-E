@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { ChevronRight, KeyRound, ShieldCheck } from 'lucide-react-native';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 
 import { api } from '@/api/endpoints';
@@ -19,12 +19,20 @@ import { Text } from '@/components/Text';
 
 export default function SettingsScreen() {
   const { preference, setPreference, colors } = useTheme();
-  const { signOut, user } = useAuth();
+  const { signOut, user, recoveryKey } = useAuth();
   const me = useMe();
   const dashboard = useDashboard();
   const invalidateAll = useInvalidateAll();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
+
+  // A new key still waits (back was pressed on its page): show it again, as Home does, so
+  // "I've saved it" stays the only way past it.
+  useFocusEffect(
+    useCallback(() => {
+      if (recoveryKey) router.push('/recovery-key');
+    }, [recoveryKey]),
+  );
 
   const cycleDay = me.data?.cycle_start_day ?? user?.cycle_start_day ?? 1;
   const keySubtitle = me.data ? (me.data.has_recovery_key ? 'Set up' : 'Not set up') : undefined;
