@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -60,6 +60,12 @@ export default function LoginScreen() {
             textContentType="password"
             returnKeyType="go"
             onSubmitEditing={submit}
+          />
+          <Button
+            title="Forgot password?"
+            variant="ghost"
+            className="-mt-2 mb-2 self-end"
+            onPress={() => router.push('/forgot-password')}
           />
           {error && (
             <Text accessibilityRole="alert" className="mb-3 text-[15px] text-danger">
