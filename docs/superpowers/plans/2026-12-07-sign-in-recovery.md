@@ -424,7 +424,7 @@ are the same three:
 Mobile jest tests cover logic only (the project has no component tests). The screens are proven by
 `npm run check`, then the browser run in Task 12 and the UI check.
 
-### Task 5: Shared field 👁 and the server box only in development
+### Task 5: Shared field 👁 and the server box only in development — done
 
 **Files:**
 - Modify: `mobile/src/components/ui/primitives.tsx` (`TextField`)
@@ -460,7 +460,7 @@ as other positions.
 Not in this task: nothing. Then steps 1–3 above, `npm run check`, and commit "Sign-in 5/12: 👁 on
 password fields; server box only in development".
 
-### Task 6: Save-your-key page and sending users to it
+### Task 6: Save-your-key page and sending users to it — done
 
 **Files:**
 - Create: `mobile/src/app/(app)/recovery-key.tsx`
@@ -511,7 +511,7 @@ password fields; server box only in development".
 Not in this task: nothing. Then steps 1–3, `npm run check`, and commit "Sign-in 6/12: save-your-key
 page after sign-up".
 
-### Task 7: Forgot password (signed out) and the link on login
+### Task 7: Forgot password (signed out) and the link on login — done
 
 **Files:**
 - Create: `mobile/src/app/forgot-password.tsx`
@@ -566,7 +566,7 @@ inside the `!signedIn` guard). Read on 2026-12-07 from `src/app/register.tsx`, w
 Not in this task: nothing. Then steps 1–3, `npm run check`, and commit "Sign-in 7/12: forgot
 password with the recovery key".
 
-### Task 8: Change password screen
+### Task 8: Change password screen — done
 
 **Files:**
 - Create: `mobile/src/app/(app)/account/password.tsx`
@@ -607,7 +607,7 @@ password with the recovery key".
 Not in this task: nothing. Then steps 1–3, `npm run check`, and commit "Sign-in 8/12: change
 password screen".
 
-### Task 9: New recovery key screen (from Settings)
+### Task 9: New recovery key screen (from Settings) — done
 
 **Files:**
 - Create: `mobile/src/app/(app)/account/recovery-key.tsx`
@@ -639,7 +639,7 @@ search as Task 8.
 Not in this task: nothing. Then steps 1–3, `npm run check`, and commit "Sign-in 9/12: new recovery
 key from Settings".
 
-### Task 10: Delete my account screen
+### Task 10: Delete my account screen — done
 
 **Files:**
 - Create: `mobile/src/app/(app)/account/delete.tsx`
@@ -679,7 +679,7 @@ search as Task 8.
 Not in this task: nothing. Then steps 1–3, `npm run check`, and commit "Sign-in 10/12: delete
 account screen".
 
-### Task 11: Settings rows
+### Task 11: Settings rows — done
 
 **Files:**
 - Modify: `mobile/src/app/(app)/settings.tsx`

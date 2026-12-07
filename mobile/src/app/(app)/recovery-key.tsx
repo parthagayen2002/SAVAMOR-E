@@ -28,8 +28,10 @@ export default function RecoveryKeyScreen() {
   const key = shown.key;
 
   const copy = async () => {
-    await Clipboard.setStringAsync(key);
-    toast({ message: 'Copied', tone: 'success' });
+    // On the web the copy can fail (no clipboard access); then say so, and the key stays on screen.
+    const copied = await Clipboard.setStringAsync(key).catch(() => false);
+    if (copied) toast({ message: 'Copied', tone: 'success' });
+    else toast({ message: "Couldn't copy. Write the key down instead.", tone: 'error' });
   };
 
   const done = () => {

@@ -655,3 +655,29 @@ If time is short, do 1, 2, 7, 8 and 9 only.
 - **Q:** *How do you know it works online and not just on your laptop?*
   **A:** An end-to-end check runs against the live server: sign up, add demo data, then Home, forecast, leaderboard, insights, heatmap and morning summary, then delete the account. Every step returned success. CI also runs all 500 tests on SQLite and PostgreSQL on every push.
 
+## Sign-in — recovery key, lock and account screens (D30)
+
+### 70. Forgot password without email: the recovery key
+- **What:** at sign-up the app shows a **recovery key** once, for example `K7QF-2MXD-9PLA`. "Forgot password?" on the login screen asks for your email, that key and a new password, and signs you in. You then get a fresh key, and the old one stops working. Settings → Recovery key makes a new one at any time (it asks for your password); accounts made before this feature get theirs there.
+- **How:** the key is 12 random characters (60 bits) from an alphabet with no look-alike letters (no I, L, O or U). The server keeps only a bcrypt hash of it, like a password, so a copy of the database doesn't reveal it. Typing is forgiving: lower case, spaces, missing dashes, O for 0 and l for 1 all work. The phone keeps the key only in memory, never on disk, until you tap "I've saved it".
+- **Why not an email code:** the free Render server blocks outgoing email (ports 25, 465 and 587), and the user chose not to have email codes. A recovery key needs no email service at all. It's the same idea as the backup codes GitHub and Google give you.
+- **Q:** *What if I lose the key and forget the password?*
+  **A:** The app can't let you back in, and the reset screen says so plainly: you can create a new account. That's the trade-off for not keeping any other way to reach you.
+
+### 71. The wrong-try lock, and why it doesn't reveal who has an account
+- **What:** after 5 wrong passwords for one email within 15 minutes, signing in with that email pauses: "Too many tries. Try again in 15 minutes". Recovery keys have a separate count, so a locked sign-in can still be recovered.
+- **How:** each wrong try is stored as (email, kind, time) in `auth_failures`. The email is lower-cased and trimmed first, so " Alice@Example.COM " and "alice@example.com" share one count. The 6th try gets a 429 answer that says how long to wait. Tries refused during the lock aren't counted, so hammering can't stretch the lock. A correct password clears the count, and a recovery clears both counts.
+- **Why unknown emails are counted too:** if only real accounts got locked, anyone could find out who uses the app by trying an email 6 times. Counting every email the same way makes the answers identical either way. Recovery works the same: a wrong key, an unknown email and an account without a key all get the same message, and the server runs a dummy hash check so even the time taken matches.
+- **Q:** *Can someone lock me out on purpose?*
+  **A:** For up to 15 minutes at a time, and only for password sign-in: your recovery key still works and clears the lock. Counting per email rather than per IP address means an attacker with many addresses still gets only 5 guesses per 15 minutes.
+
+### 72. Change password, 👁 and delete my account
+- **What:** Settings → **Change password**, **Recovery key** (says "Set up" or "Not set up") and **Delete my account**. Every password field has a 👁 button to check what you typed.
+- **How:**
+  - Changing the password signs out every other phone, but this one gets fresh tokens and stays signed in.
+  - Deleting needs your password and asks "Delete your account?" first. The server deletes the account and everything in it in one go. The phone then just forgets its session, without calling the server again.
+  - These password checks count towards the same wrong-try lock, so someone holding your unlocked phone can't use them to guess your password.
+- **Why:** a real account system needs a way to change a leaked password and a way to leave. Deleting everything, not hiding it, respects your data.
+- **Q:** *Why doesn't the app tell the server "sign out" after deleting?*
+  **A:** There's nothing left to sign out of: the account, its sessions and this phone's push registration were deleted with it. Extra calls could only fail.
+
