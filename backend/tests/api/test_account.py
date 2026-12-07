@@ -32,6 +32,17 @@ def test_change_password_keeps_this_device_and_signs_out_the_others(client, alic
     assert login(client, OLD).status_code == 401
 
 
+def test_change_password_this_device_stays_signed_in_when_another_device_refreshes(client, alice):
+    other = login(client, OLD).json()["refresh_token"]
+    r = alice.post("/me/password", json={"current_password": OLD, "new_password": "new pass 123"})
+    mine = r.json()["refresh_token"]
+
+    api = Api(client)
+    stale = api.post("/auth/refresh", json={"refresh_token": other})
+    assert stale.status_code == 401 and error_code(stale) == "refresh_revoked"
+    assert api.post("/auth/refresh", json={"refresh_token": mine}).status_code == 200
+
+
 def test_change_password_wrong_current(client, alice):
     for _ in range(5):
         r = alice.post("/me/password", json={"current_password": "nope", "new_password": "x" * 8})

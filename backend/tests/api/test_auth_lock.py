@@ -1,9 +1,11 @@
 """Wrong-password lock: 5 failures for one email within 15 minutes lock it for 15 minutes.
 Frozen at Wed 4 Nov 2026 12:00 IST."""
 
+import pytest
 from sqlalchemy import func, select
 
 from app.models import AuthFailure
+from app.services import auth as auth_service
 from tests.conftest import Api, error_code
 
 RIGHT = "correct horse 1"
@@ -83,3 +85,49 @@ def test_old_failures_are_deleted_as_new_ones_arrive(app, client, clock):
     fail(client, "b@example.com", 1)
     with app.state.session_factory() as db:
         assert db.scalar(select(func.count()).select_from(AuthFailure)) == 1
+
+
+def tries_seen_during_the_check(app, monkeypatch):
+    """Spies on the password check: how many tries the database already holds while it runs,
+    as a parallel request would see them."""
+    seen = []
+    real = auth_service.verify_password
+
+    def spy(plain, hashed):
+        with app.state.session_factory() as db:
+            seen.append(db.scalar(select(func.count()).select_from(AuthFailure)))
+        return real(plain, hashed)
+
+    monkeypatch.setattr(auth_service, "verify_password", spy)
+    return seen
+
+
+@pytest.mark.parametrize(
+    "path, body",
+    [
+        ("/auth/login", {"email": "alice@example.com", "password": "wrong password"}),
+        (
+            "/auth/recover",
+            {
+                "email": "alice@example.com",
+                "recovery_key": "0000-0000-0000",
+                "new_password": "new pass 123",
+            },
+        ),
+        ("/me/delete", {"password": "wrong password"}),
+    ],
+)
+def test_a_try_counts_before_the_password_is_checked(app, monkeypatch, alice, path, body):
+    # So parallel tries see each other: 30 at once must not all pass the check of the lock.
+    seen = tries_seen_during_the_check(app, monkeypatch)
+    assert alice.post(path, json=body).status_code == 401
+    assert seen == [1]
+
+
+def test_right_password_with_the_same_new_password_still_clears_the_count(client, alice):
+    for _ in range(4):
+        assert alice.post("/me/delete", json={"password": "wrong password"}).status_code == 401
+    same = alice.post("/me/password", json={"current_password": RIGHT, "new_password": RIGHT})
+    assert same.status_code == 422
+    assert alice.post("/me/delete", json={"password": "wrong password"}).status_code == 401
+    assert alice.post("/me/recovery-key", json={"password": RIGHT}).status_code == 200

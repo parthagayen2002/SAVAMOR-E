@@ -4,6 +4,9 @@ reveals which emails have accounts) and per kind: a wrong password can't block r
 5 failures of one kind within 15 minutes lock that email for that kind until the oldest of the
 latest 5 is 15 minutes old. Refused attempts are not counted. Kept in the database so it holds
 across server workers and restarts.
+
+A try is counted as a failure before its password is checked, and committed, so tries sent in
+parallel see each other; a right password then clears the count.
 """
 
 import math
@@ -44,6 +47,13 @@ def check(db: Session, email: str, kind: Kind, now: datetime) -> None:
 def record_failure(db: Session, email: str, kind: Kind, now: datetime) -> None:
     db.execute(delete(AuthFailure).where(AuthFailure.at <= now - WINDOW))
     db.add(AuthFailure(email=normal_email(email), kind=kind, at=now))
+
+
+def start_try(db: Session, email: str, kind: Kind, now: datetime) -> None:
+    """Refuses a locked email; otherwise counts this try before its password is checked."""
+    check(db, email, kind, now)
+    record_failure(db, email, kind, now)
+    db.commit()
 
 
 def clear(db: Session, email: str, kind: Kind) -> None:

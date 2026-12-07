@@ -57,6 +57,16 @@ def test_recover_signs_out_other_devices(client):
     assert r.status_code == 401
 
 
+def test_after_recovery_an_old_token_cant_sign_out_the_new_session(client):
+    body = sign_up(client)
+    mine = recover(client, "alice@example.com", body["recovery_key"]).json()["refresh_token"]
+    api = Api(client)
+    for _ in range(2):  # e.g. the old phone, or whoever holds its token, trying again
+        stale = api.post("/auth/refresh", json={"refresh_token": body["refresh_token"]})
+        assert stale.status_code == 401 and error_code(stale) == "refresh_revoked"
+    assert api.post("/auth/refresh", json={"refresh_token": mine}).status_code == 200
+
+
 def test_key_is_accepted_as_people_type_it(client):
     key = sign_up(client)["recovery_key"]
     typed = key.lower().replace("-", " ").replace("0", "o").replace("1", "l")

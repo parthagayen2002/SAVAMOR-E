@@ -2,6 +2,7 @@
 
 Refresh tokens are opaque, stored as SHA-256 hashes, single-use and rotated on every refresh.
 Presenting an already-rotated token is treated as theft: every session of that user is revoked.
+A token that was signed out rather than rotated is just refused.
 (The mobile client must therefore refresh single-flight — one refresh in flight at a time.)
 """
 
@@ -84,7 +85,7 @@ def recover(db: Session, data: RecoverIn, settings: Settings, now: datetime):
     replaces the key. A wrong key, an unknown email and an account without a key all get the
     same answer in about the same time."""
     email = throttle.normal_email(data.email)
-    throttle.check(db, email, "recover", now)
+    throttle.start_try(db, email, "recover", now)
     user = db.scalar(select(User).where(User.email == email))
     key = normalize_recovery_key(data.recovery_key)
     if user is None or user.recovery_key_hash is None:
@@ -93,8 +94,6 @@ def recover(db: Session, data: RecoverIn, settings: Settings, now: datetime):
     else:
         ok = verify_password(key, user.recovery_key_hash)
     if not ok:
-        throttle.record_failure(db, email, "recover", now)
-        db.commit()
         raise Unauthorized("Incorrect email or recovery key", code="invalid_recovery")
     user.password_hash = hash_password(data.new_password, settings.bcrypt_rounds)
     new_key = _set_new_key(user, settings)
@@ -108,7 +107,7 @@ def recover(db: Session, data: RecoverIn, settings: Settings, now: datetime):
 
 def login(db: Session, data: LoginIn, settings: Settings, now: datetime):
     email = throttle.normal_email(data.email)
-    throttle.check(db, email, "login", now)
+    throttle.start_try(db, email, "login", now)
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
         verify_password(data.password, _dummy_hash(settings.bcrypt_rounds))  # equalise timing
@@ -116,8 +115,6 @@ def login(db: Session, data: LoginIn, settings: Settings, now: datetime):
     else:
         ok = verify_password(data.password, user.password_hash)
     if not ok:
-        throttle.record_failure(db, email, "login", now)
-        db.commit()
         raise Unauthorized("Incorrect email or password", code="invalid_credentials")
     throttle.clear(db, email, "login")
     tokens, _ = issue_tokens(db, user, settings, now)
@@ -131,13 +128,17 @@ def refresh(db: Session, raw_token: str, settings: Settings, now: datetime) -> T
     )
     if record is None:
         raise Unauthorized("Invalid refresh token", code="refresh_invalid")
-    if record.revoked_at is not None:
+    if record.revoked_at is not None and record.replaced_by_id is not None:
         revoke_all(db, record.user_id, now)
         db.commit()
         raise Unauthorized(
             "Refresh token was already used; all sessions have been signed out",
             code="refresh_reused",
         )
+    if record.revoked_at is not None:
+        # Signed out (logout, a password change, a recovery), not rotated: no sign of theft, so
+        # the sessions issued since, such as the device that changed the password, stay.
+        raise Unauthorized("Refresh token was signed out", code="refresh_revoked")
     if record.expires_at <= now:
         raise Unauthorized("Refresh token expired", code="refresh_expired")
     user = db.get(User, record.user_id)
@@ -172,12 +173,11 @@ def revoke_all(db: Session, user_id, now: datetime) -> None:
 def check_password(db: Session, user: User, password: str, now: datetime) -> None:
     """The password check of a signed-in action. It shares the login lock, so a stolen,
     unlocked phone can't guess the password here forever."""
-    throttle.check(db, user.email, "login", now)
+    throttle.start_try(db, user.email, "login", now)
     if not verify_password(password, user.password_hash):
-        throttle.record_failure(db, user.email, "login", now)
-        db.commit()
         raise Unauthorized("Incorrect password", code="invalid_credentials")
     throttle.clear(db, user.email, "login")
+    db.commit()  # kept even when the action then refuses, e.g. the same password again
 
 
 def change_password(
