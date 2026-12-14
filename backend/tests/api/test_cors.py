@@ -72,3 +72,47 @@ def test_production_allows_only_configured_origins(db_url):
 def test_phone_requests_without_origin_are_unaffected(client):
     r = client.get("/health")
     assert r.status_code == 200 and "access-control-allow-origin" not in r.headers
+
+
+WEB_APP = "https://parthagayen2002.github.io"
+
+
+def test_production_allows_the_home_screen_web_app_without_any_setting(db_url):
+    with prod_client(db_url) as c:
+        ok = preflight(c, WEB_APP)
+        assert ok.status_code == 200
+        assert ok.headers["access-control-allow-origin"] == WEB_APP
+        assert "access-control-allow-origin" not in preflight(c, "https://evil.example").headers
+
+
+def test_the_web_app_stays_allowed_next_to_configured_origins(db_url):
+    with prod_client(db_url, cors_origins=["https://spendahead.example"]) as c:
+        assert preflight(c, WEB_APP).headers["access-control-allow-origin"] == WEB_APP
+        other = preflight(c, "https://spendahead.example")
+        assert other.headers["access-control-allow-origin"] == "https://spendahead.example"
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        '["https://spendahead.example"]',
+        '["https://spendahead.example/"]',
+        "https://spendahead.example",
+        "https://spendahead.example/",
+        "https://spendahead.example/SAVAMOR-E",
+        "[https://spendahead.example]",
+        ' "https://spendahead.example" ',
+        "https://other.example, https://SpendAhead.example/",
+    ],
+)
+def test_cors_origins_setting_is_read_however_it_was_typed(monkeypatch, typed):
+    """A Render value typed a little wrong must neither stop the server starting nor miss."""
+    monkeypatch.setenv("SPENDAHEAD_CORS_ORIGINS", typed)
+    settings = Settings(_env_file=None)
+    assert "https://spendahead.example" in settings.allowed_origins()
+    assert WEB_APP in settings.allowed_origins()
+
+
+def test_an_empty_cors_origins_setting_is_fine(monkeypatch):
+    monkeypatch.setenv("SPENDAHEAD_CORS_ORIGINS", "")
+    assert Settings(_env_file=None).allowed_origins() == [WEB_APP]

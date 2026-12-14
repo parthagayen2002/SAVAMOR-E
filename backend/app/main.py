@@ -46,11 +46,11 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     )
 
     install_error_handlers(app)
-    # Browser access only (Expo web in dev, explicit origins in prod). Auth is a bearer header,
-    # not cookies, so credentials stay off.
+    # Browser access only (Expo web in dev; the web app and explicit origins in prod). Auth is a
+    # bearer header, not cookies, so credentials stay off.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=settings.allowed_origins(),
         allow_origin_regex=settings.cors_origin_regex(),
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],

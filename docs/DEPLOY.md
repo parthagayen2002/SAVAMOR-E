@@ -62,11 +62,10 @@ wakes it in about 30–60 seconds, and the app waits up to 60 s for it. Everythi
 The same app, built for the browser, so an iPhone can use it without the Apple fee: open the site
 in Safari → Share → **Add to Home Screen** (Android: Chrome → ⋮ → **Install app**).
 
-One-time setup:
-
-1. GitHub → the repo → **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Render → `savamore-api` → **Environment** → add
-   `SPENDAHEAD_CORS_ORIGINS` = `["https://parthagayen2002.github.io"]`, so the API answers the site.
+One-time setup: GitHub → the repo → **Settings → Pages → Build and deployment → Source: GitHub
+Actions**. Nothing to set on Render: the API always allows `https://parthagayen2002.github.io`
+(`WEB_APP_ORIGIN` in `backend/app/config.py`). `SPENDAHEAD_CORS_ORIGINS` is only for other sites; it
+takes a JSON list or comma-separated addresses, and a path or trailing slash is dropped.
 
 After that, every push to `main` runs `.github/workflows/pages.yml`: the app tests, then
 `mobile/scripts/build-web-pages.sh` (the live API address is built in), then publishes `mobile/dist`.
