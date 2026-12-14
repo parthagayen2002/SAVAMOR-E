@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { ChevronRight, KeyRound, ShieldCheck } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { api } from '@/api/endpoints';
 import { useDashboard, useInvalidateAll, useMe } from '@/api/queries';
@@ -13,6 +13,7 @@ import { errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
 import { AiWordingCard } from '@/features/insights/AiWordingCard';
 import { LockSettingCard } from '@/features/lock/LockSettingCard';
+import { confirmDestructive } from '@/features/trips/confirm';
 import { ReminderSettingsCard } from '@/features/reminders/ReminderControls';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
 import { Text } from '@/components/Text';
@@ -58,10 +59,12 @@ export default function SettingsScreen() {
   };
 
   const confirmWipe = () =>
-    Alert.alert('Remove demo data?', 'All synthetic expenses, bills, goals and budgets are deleted. Your real data stays.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => run('wipe', api.demo.wipe, 'Demo data removed') },
-    ]);
+    confirmDestructive(
+      'Remove demo data?',
+      'All synthetic expenses, bills, goals and budgets are deleted. Your real data stays.',
+      'Remove',
+      () => run('wipe', api.demo.wipe, 'Demo data removed'),
+    );
 
   return (
     <ScrollView className="flex-1 bg-bg" contentContainerClassName="p-4 pb-16">
