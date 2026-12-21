@@ -1,7 +1,9 @@
 """Typed shorthand → draft expenses: "chai 20, auto 80 yesterday; lunch 150 at canteen".
 
 Stateless: the app shows the drafts, the user fixes anything, and only then are they saved
-(POST /expenses/bulk). Each piece is split off a comma, semicolon, new line or "and"; within a
+(POST /expenses/bulk). Each piece is split off a comma, semicolon or new line. Speech has no
+commas, so a piece is cut again at "and", or right after an amount, when both sides read as an
+item with an amount and a description ("auto 80 and chai 20", "chai 20 auto 80"). Within a
 piece the parser takes out the date words, then the amount, then "at <shop>", and what is left
 is the description.
 """
@@ -36,13 +38,18 @@ _DATE_TEXT = re.compile(
 )
 _AMOUNT = re.compile(
     r"(?:(?:₹|rs\.?|inr)\s*(?P<a>\d[\d,]*(?:\.\d{1,2})?)(?P<ak>k)?)|"
-    r"(?:\b(?P<b>\d[\d,]*(?:\.\d{1,2})?)(?P<bk>k)?\s*(?:rs\b|rupees\b|bucks\b|/-|₹))|"
+    r"(?:\b(?P<b>\d[\d,]*(?:\.\d{1,2})?)(?P<bk>k)?\s*(?:rs\b|rupees?\b|bucks\b|/-|₹))|"
     r"(?:\b(?P<c>\d[\d,]*(?:\.\d{1,2})?)(?P<ck>k)?\b)",
     re.I,
 )
 _TIME = re.compile(r"\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b", re.I)
 _SHOP = re.compile(r"\b(?:at|from|@)\s+([a-z0-9][a-z0-9&'. -]{1,40})$", re.I)
-_FILLER = re.compile(r"\b(?:spent|paid|pay|bought|for|on|of|the|a|an|rs|rupees|inr|got|my)\b", re.I)
+_FILLER = re.compile(
+    r"\b(?:i|spent|paid|pay|bought|for|on|of|the|a|an|rs|rupees?|inr|got|my)\b", re.I
+)
+# One word of speech: an amount ("20", "₹20", "1,200", "2k"), or a currency word after one.
+_NUMBER_WORD = re.compile(r"^(?:₹|rs\.?)?\d[\d,]*(?:\.\d{1,2})?k?$", re.I)
+_CURRENCY_WORD = re.compile(r"^(?:rupees?|rs\.?|inr|bucks|/-|₹)$", re.I)
 
 
 @dataclass(frozen=True)
@@ -118,11 +125,56 @@ def _clean(text: str) -> str | None:
     return words or None
 
 
+def _is_item(text: str, today: dt.date) -> bool:
+    """Whether `text` alone reads as a purchase: an amount and some description left over."""
+    rest, paise = _take_amount(_TIME.sub(" ", text), marked_only=True)
+    rest, _, _ = _take_date(rest, today)
+    if paise is None:
+        rest, paise = _take_amount(rest)
+    return paise is not None and _clean(rest) is not None
+
+
+def _cut_at_and(piece: str, today: dt.date) -> list[str]:
+    words = piece.split()
+    for i, word in enumerate(words):
+        if word.lower() == "and":
+            left, right = " ".join(words[:i]), " ".join(words[i + 1 :])
+            if _is_item(left, today) and _is_item(right, today):
+                return [left, *_cut_at_and(right, today)]
+    return [piece]
+
+
+def _cut_after_amounts(piece: str, today: dt.date) -> list[str]:
+    words = piece.split()
+    for i, word in enumerate(words):
+        if not _NUMBER_WORD.match(word):
+            continue
+        j = i + 1
+        while j < len(words) and _CURRENCY_WORD.match(words[j]):
+            j += 1
+        left, right = " ".join(words[:j]), " ".join(words[j:])
+        if right and _is_item(left, today) and _is_item(right, today):
+            return [left, *_cut_after_amounts(right, today)]
+    return [piece]
+
+
+def _split_spoken(piece: str, today: dt.date) -> list[str]:
+    """Items said in one breath: cut at "and" first, then right after an amount (and its "rupees").
+    A cut stands only if both sides are items, so "bread and butter 60", "2 samosa 30" and
+    "chai 20 on 3 nov" stay whole."""
+    return [p for part in _cut_at_and(piece, today) for p in _cut_after_amounts(part, today)]
+
+
 def parse_natural(text: str, today: dt.date) -> list[NaturalDraft]:
     """Every piece of `text` that looks like a purchase, as a draft (at most 50)."""
     drafts = []
     # Spoken amounts first ("two hundred and fifty"), before "and" or commas can split them.
-    for piece in _SPLIT.split(spell_numbers(text).strip()):
+    pieces = [
+        p
+        for chunk in _SPLIT.split(spell_numbers(text).strip())
+        for p in _split_spoken(chunk, today)
+    ]
+    for piece in pieces:
         piece = piece.strip()
         if not piece:
             continue

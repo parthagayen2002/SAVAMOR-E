@@ -21,6 +21,27 @@ def test_spoken_number_words():
     assert (d.amount_paise, d.description, d.category) == (25_000, "petrol", "Transport")
 
 
+@pytest.mark.parametrize(
+    ("text", "items"),
+    [
+        ("auto 80 and chai 20", [(8_000, "auto", "Transport"), (2_000, "chai", "Food")]),
+        ("chai 20 auto 80", [(2_000, "chai", "Food"), (8_000, "auto", "Transport")]),
+        (
+            "chai 20 rupees uber 500 rupees",
+            [(2_000, "chai", "Food"), (50_000, "uber", "Transport")],
+        ),
+        ("bread and butter 60", [(6_000, "bread and butter", None)]),  # unchanged from before
+        ("2 samosa 30", [(3_000, "2 samosa", "Food")]),  # unchanged: a quantity is not an item
+        ("chai 20 on 3 nov", [(2_000, "chai", "Food")]),  # a date's number is not an item
+        ("I spent 200 on lunch", [(20_000, "lunch", "Food")]),
+        ("chai 20 rupee", [(2_000, "chai", "Food")]),
+    ],
+)
+def test_spoken_style(text, items):
+    drafts = parse_natural(text, TODAY)
+    assert [(d.amount_paise, d.description, d.category) for d in drafts] == items
+
+
 def test_several_items_in_one_line():
     drafts = parse_natural("chai 20, auto 80 yesterday; lunch 150 at canteen", TODAY)
     assert [(d.amount_paise, d.date, d.description, d.merchant, d.category) for d in drafts] == [
