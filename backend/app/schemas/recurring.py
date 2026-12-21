@@ -95,7 +95,6 @@ class RecurringOut(OutModel):
     start_date: date
     end_date: date | None
     is_active: bool
-    is_synthetic: bool = False
     created_at: datetime
     bill_type: BillType = "bill"
     provider: str | None = None

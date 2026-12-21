@@ -86,5 +86,5 @@ Push to `main`. GitHub Pages rebuilds the web app; Render rebuilds the API, runs
 - **"SPENDAHEAD_JWT_SECRET must be set":** the variable is missing. Render → service → Environment →
   add it (Generate).
 - **Database errors at start:** check the Neon string was pasted in full, including `?sslmode=require`.
-- **Demo data:** any signed-in user can add or remove their *own* demo data from the app. It never
-  touches other accounts.
+- **Demo data:** there is none. Every account starts empty, and migration 0011 deleted the demo
+  data accounts had before (D32).

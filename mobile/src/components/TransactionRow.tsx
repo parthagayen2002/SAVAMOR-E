@@ -14,7 +14,6 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Art } from './Art';
 import { PressableScale, Reveal } from './motion';
 import { Text } from './Text';
-import { Badge } from './ui/primitives';
 
 export function TransactionRow({
   expense,
@@ -56,7 +55,6 @@ export function TransactionRow({
           <Text className="text-sm text-muted" numberOfLines={1}>
             {details}
           </Text>
-          {expense.is_synthetic && <Badge label="Demo" tone="warn" />}
         </View>
       </View>
       <Text className="text-base font-semibold text-ink">{formatINR(expense.amount_paise)}</Text>

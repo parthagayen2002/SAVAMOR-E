@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from app.domain.forecast.models import MODELS
 from app.models import BacktestRun
 from tests.conftest import BILLS, FOOD
+from tests.history import load_history
 
 TODAY = date(2026, 11, 4)
 
@@ -24,12 +25,7 @@ def expense(api, amount, day: date, kind="variable", category=FOOD):
 
 
 def seed(api, months=3, seed=7):
-    return api.ok(
-        "POST",
-        "/demo/seed",
-        201,
-        json={"profile": "young_professional", "months": months, "seed": seed},
-    )
+    return load_history(api, "young_professional", months=months, seed=seed)
 
 
 def runs(app) -> int:
@@ -105,7 +101,7 @@ def test_unpaid_bills_are_part_of_the_projection(alice):
     assert f["projected_total_paise"] == f["spent_paise"] + 1_800_000 + f["variable_forecast_paise"]
 
 
-def test_tier_2_leaderboard_on_demo_data(alice):
+def test_tier_2_leaderboard_on_long_history(alice):
     seed(alice)
     board = alice.ok("GET", "/forecast/leaderboard")
     meta = board["meta"]
@@ -114,7 +110,7 @@ def test_tier_2_leaderboard_on_demo_data(alice):
         "forecast",
         "backtested",
         "range",
-        "overrun_probability",  # the demo data includes a budget
+        "overrun_probability",  # the history includes a budget
         "leaderboard",
     ]
     assert meta["label"] == "Forecast · best of 9 models"
@@ -191,15 +187,6 @@ def test_backtest_is_cached_until_the_history_changes(app, alice, clock):
     assert board["meta"]["as_of"] == TODAY.isoformat()
 
 
-def test_wiping_demo_data_drops_cached_backtests(app, alice):
-    seed(alice)
-    alice.ok("GET", "/forecast/leaderboard")
-    assert runs(app) == 1
-    alice.ok("DELETE", "/demo/data")
-    assert runs(app) == 0
-    assert alice.ok("GET", "/forecast/leaderboard")["status"] == "locked"
-
-
 def test_users_only_see_their_own_forecast(alice, bob):
     seed(alice)
     assert alice.ok("GET", "/forecast/leaderboard")["status"] == "ok"
@@ -224,7 +211,7 @@ def test_tier_0_has_no_range(alice):
     assert "range" not in f["meta"]["allowed_badges"]
 
 
-def test_range_overrun_probability_and_runway_on_demo_data(alice, clock):
+def test_range_overrun_probability_and_runway_on_long_history(alice, clock):
     seed(alice)
     board = alice.ok("GET", "/forecast/leaderboard")
     assert all(0 <= r["coverage"] <= 1 for r in board["models"] if not r["failed"])

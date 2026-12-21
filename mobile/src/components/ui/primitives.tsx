@@ -253,11 +253,6 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
   );
 }
 
-/** Shown wherever synthetic data is visible. */
-export function DemoBadge() {
-  return <Badge label="Demo data" tone="warn" />;
-}
-
 const BAR_FILL = { accent: 'mint', warn: 'sun', danger: 'pop' } as const;
 
 export function ProgressBar({ value, tone = 'accent' }: { value: number; tone?: 'accent' | 'warn' | 'danger' }) {

@@ -160,7 +160,6 @@ class EmiOut(OutModel):
     left_paise: int = Field(description="EMIs left × EMI: what you will still pay")
     next_due: date | None
     last_due: date | None
-    is_synthetic: bool
 
 
 class InsuranceOut(OutModel):
@@ -174,7 +173,6 @@ class InsuranceOut(OutModel):
     yearly_paise: int
     monthly_paise: int = Field(description="Premium spread over a month (yearly ÷ 12)")
     end_date: date | None
-    is_synthetic: bool
 
 
 class CommitmentTotals(OutModel):

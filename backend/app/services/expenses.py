@@ -46,7 +46,6 @@ def to_out(expense: Expense, tz: ZoneInfo) -> ExpenseOut:
         source=expense.source,
         recurring_expense_id=expense.recurring_expense_id,
         occurrence_date=expense.occurrence_date,
-        is_synthetic=expense.is_synthetic,
         created_at=expense.created_at,
         updated_at=expense.updated_at,
     )

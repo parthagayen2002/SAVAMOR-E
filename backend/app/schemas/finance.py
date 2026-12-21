@@ -58,7 +58,6 @@ class IncomeOut(OutModel):
     pay_day: int | None
     anchor_date: date | None
     is_active: bool
-    is_synthetic: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -87,7 +86,6 @@ class BudgetPlanOut(OutModel):
     effective_from: date
     budget_paise: int
     category_limits: list[CategoryLimit]
-    is_synthetic: bool = False
     warnings: list[Warning] = []
 
 
@@ -122,7 +120,6 @@ class SavingsGoalOut(SavingsGoalBase):
     )
 
     id: uuid.UUID
-    is_synthetic: bool = False
     created_at: datetime
 
 

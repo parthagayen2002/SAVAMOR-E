@@ -15,7 +15,6 @@ class ExpenseSource(StrEnum):
     SMS = "sms"
     CSV = "csv"
     RECURRING = "recurring"
-    SYNTHETIC = "synthetic"
 
 
 class Frequency(StrEnum):

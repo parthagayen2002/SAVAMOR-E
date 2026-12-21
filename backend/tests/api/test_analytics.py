@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from app.models import Expense
 from tests.conftest import FOOD, SHOPPING, TRANSPORT, error_code
+from tests.history import load_history
 
 
 def expense(api, amount, when, category=FOOD, **extra):
@@ -86,8 +87,7 @@ def test_totals_validation(alice):
 
 
 def test_category_totals_current_and_previous_cycle(alice, app):
-    seed = {"profile": "young_professional", "months": 3, "seed": 9}
-    alice.ok("POST", "/demo/seed", 201, json=seed)
+    load_history(alice, "young_professional", months=3, seed=9)
     cur = alice.ok("GET", "/analytics/categories")
     prev = alice.ok("GET", "/analytics/categories", params={"cycle_offset": -1})
     assert (prev["cycle_start"], prev["cycle_end"]) == ("2026-10-01", "2026-10-31")

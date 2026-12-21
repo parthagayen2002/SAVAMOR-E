@@ -44,19 +44,12 @@ ipconfig getifaddr en0            # your Mac's LAN IP, e.g. 192.168.1.20
 - Interactive API docs: http://localhost:8000/docs
 - Health check: http://localhost:8000/health
 
-## Demo (synthetic) data
+## No demo data
 
-The CLI creates the account if it doesn't exist, then fills it with 3–6 months of realistic, clearly labelled synthetic data:
-
-```bash
-uv run python -m app.cli seed-demo --email demo@example.com --password demo-pass-1 \
-    --profile young_professional --months 4 --seed 42
-uv run python -m app.cli wipe-demo --email demo@example.com
-```
-
-The profiles are `student` and `young_professional`. The same seed always produces the same data. Synthetic data can only be loaded into an account that has no real data.
-
-The app uses the same features through the API: `POST /api/v1/demo/seed` loads demo data, and `DELETE /api/v1/demo/data` wipes it. Every generated row has `is_synthetic: true`, and the app shows a "Demo data" badge.
+Every account starts empty (decision D32). The synthetic generator in `app/domain/synthetic` is
+used only by the offline evaluations (`evaluate-forecasts`, `evaluate-anomalies`) and by the tests
+(`tests/history.py`); it never writes to a user's account. Migration 0011 deleted the demo data
+that accounts had before.
 
 ## Forecasting (Phase 3)
 

@@ -6,7 +6,6 @@ from app.api.routers import (
     categories,
     commitments,
     dashboard,
-    demo,
     expenses,
     finance,
     forecast,
@@ -72,7 +71,6 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         trips,
         commitments,
         notify,
-        demo,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
 

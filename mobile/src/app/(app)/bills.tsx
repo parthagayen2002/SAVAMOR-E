@@ -6,7 +6,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { api } from '@/api/endpoints';
 import { keys, useBills, useCategories } from '@/api/queries';
 import { DayPicker } from '@/components/DayPicker';
-import { Badge, Button, Card, TextField } from '@/components/ui/primitives';
+import { Button, Card, TextField } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, Skeleton, errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
 import { ordinal } from '@/lib/dates';
@@ -102,7 +102,6 @@ export default function BillsScreen() {
             <View className="flex-1">
               <View className="flex-row items-center gap-2">
                 <Text className="text-base text-ink">{b.name}</Text>
-                {b.is_synthetic && <Badge label="Demo" tone="warn" />}
               </View>
               <Text className="text-sm text-muted">
                 {formatINR(b.amount_paise)} · {b.frequency === 'monthly' ? `every month on the ${ordinal(b.due_day)}` : b.frequency}

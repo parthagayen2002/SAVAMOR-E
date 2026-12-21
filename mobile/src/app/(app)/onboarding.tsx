@@ -54,7 +54,6 @@ export default function OnboardingScreen() {
   const [draft, setDraft] = useState({ name: '', amount: '', day: 5 });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [seeding, setSeeding] = useState<string | null>(null);
 
   // The server keeps one budget per month (cycle): a per-day amount is saved as that amount
   // × the days in the current cycle.
@@ -118,25 +117,6 @@ export default function OnboardingScreen() {
     }
   };
 
-  const loadDemo = async (profile: 'student' | 'young_professional') => {
-    // The demo uses the budget typed above, never one of its own.
-    if (monthlyBudget === null) return setError('Type your budget above first, then pick a demo');
-    setError(null);
-    setSeeding(profile);
-    try {
-      // Same cycle start as the total shown under the amount, so the saved budget matches it.
-      await api.me.update({ cycle_start_day: cycleDay });
-      await api.demo.seed(profile, 4, monthlyBudget);
-      await invalidateAll();
-      toast({ message: 'Demo data loaded. Remove it anytime in Settings.', tone: 'success' });
-      router.replace('/');
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setSeeding(null);
-    }
-  };
-
   if (welcome) {
     return (
       <SafeAreaView className="flex-1 bg-bg">
@@ -187,17 +167,6 @@ export default function OnboardingScreen() {
                 accessibilityLabel={period === 'day' ? 'Spending budget per day, in rupees' : 'Spending budget per month, in rupees'}
                 hint={perDayTotal ?? undefined}
               />
-              <Card className="mt-6">
-                <Text className="text-base font-semibold text-ink">Just exploring?</Text>
-                <Text className="mt-1 text-sm leading-5 text-muted">
-                  Load a few months of realistic demo data with the budget above. It&apos;s clearly marked and you can remove
-                  it later.
-                </Text>
-                <View className="mt-3 flex-row gap-2">
-                  <Button title="Student" variant="secondary" className="flex-1" loading={seeding === 'student'} disabled={!!seeding} onPress={() => loadDemo('student')} />
-                  <Button title="Professional" variant="secondary" className="flex-1" loading={seeding === 'young_professional'} disabled={!!seeding} onPress={() => loadDemo('young_professional')} />
-                </View>
-              </Card>
             </>
           )}
 

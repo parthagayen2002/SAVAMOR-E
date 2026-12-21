@@ -93,7 +93,7 @@ Within one cycle, the purchase date doesn't change the cycle total, so the answe
   - Amount ~ lognormal per category.
   - Hour ~ category-specific distribution (food delivery peaks 20–23h, chai 10–12h and 16–18h).
 - **Realism noise:** occasional one-offs (phone, travel), festival spikes (Diwali window), and about 5% unlogged days.
-- **Labelling:** writes `source='synthetic'`, demo users get `is_demo=true`, and the UI shows a persistent "Synthetic demo data" banner.
+- **Use:** offline evaluation and tests only. It never writes to a user's account: the app has no demo data (D32).
 - **Offline evaluation:** generate 50 users × 3 personas × 120 days, run the backtest, and publish aggregate MAE per model per tier in `docs/EVALUATION.md`. This is the evidence behind the forecasting claims.
 
 ---

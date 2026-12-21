@@ -12,7 +12,6 @@ import type {
   Category,
   CategoryTotals,
   Compare,
-  DemoProfile,
   Expense,
   ExpenseCreate,
   ExpenseKind,
@@ -31,7 +30,6 @@ import type {
   SavingsGoal,
   SavingsGoalCreate,
   SavingsGoalPatch,
-  SeedResult,
   SimulateIn,
   Simulation,
   Commitments,
@@ -205,11 +203,4 @@ export const api = {
   upcomingBills: (through: string) => http.get<Upcoming>('/recurring-expenses/upcoming', { through }),
   /** "Can I afford it?" Read-only: nothing is saved. */
   simulate: (body: SimulateIn) => http.post<Simulation>('/simulate/purchase', body),
-  demo: {
-    profiles: () => http.get<DemoProfile[]>('/demo/profiles'),
-    /** `budgetPaise` replaces the profile's own monthly budget; its category limits are resized to fit. */
-    seed: (profile: string, months = 4, budgetPaise?: number) =>
-      http.post<SeedResult>('/demo/seed', { profile, months, budget_paise: budgetPaise }),
-    wipe: () => http.delete<Record<string, number>>('/demo/data'),
-  },
 };

@@ -175,12 +175,12 @@ def test_dismiss_hides_it_and_restore_brings_it_back(alice, bob):
     assert len(insights(alice)["insights"]) == 1
 
 
-def test_demo_data_every_sentence_is_backed_by_its_facts(alice, clock):
+def test_long_history_every_sentence_is_backed_by_its_facts(alice, clock):
     move_to(alice, clock, date(2026, 11, 20))
     seed(alice, months=4, seed=3)
     r = insights(alice)
     cards = r["insights"]
-    assert cards, "the demo month should have something to say"
+    assert cards, "a month of real-looking spending should have something to say"
     assert [SEVERITY_RANK[c["severity"]] for c in cards] == sorted(
         SEVERITY_RANK[c["severity"]] for c in cards
     )
@@ -192,11 +192,6 @@ def test_demo_data_every_sentence_is_backed_by_its_facts(alice, clock):
             assert unverified_numbers(cf["text"], cf["facts"]) == [], cf
         assert len(c["sources"]) <= 30 and c["sources_total"] >= len(c["sources"])
         assert all(s["local_date"] <= "2026-11-20" for s in c["sources"])
-
-    # Wiping the demo data clears its dismissals.
-    alice.post(f"/insights/{cards[0]['id']}/dismiss")
-    alice.ok("DELETE", "/demo/data")
-    assert alice.ok("DELETE", "/insights/dismissals") == {"restored": 0}
 
 
 def test_users_only_see_their_own(alice, bob, clock):

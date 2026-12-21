@@ -302,7 +302,7 @@ export function useRemoveBill() {
   });
 }
 
-/** After onboarding, settings or demo-data changes: refetch everything. */
+/** After onboarding or settings changes: refetch everything. */
 export function useInvalidateAll() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries();

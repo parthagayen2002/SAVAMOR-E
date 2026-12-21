@@ -66,7 +66,6 @@ class GoalProgress(OutModel):
     monthly_contribution_paise: int
     progress: float = Field(description="saved / target, 0..1")
     target_date: date | None
-    is_synthetic: bool
 
 
 class SavingsOut(OutModel):
@@ -90,7 +89,6 @@ class HomeSummary(OutModel):
     category_breakdown: list[CategorySpend]
     savings: SavingsOut
     income_expected_paise: int | None
-    has_synthetic_data: bool
     warnings: list[Warning]
 
 

@@ -6,7 +6,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { api } from '@/api/endpoints';
 import { keys, useGoals } from '@/api/queries';
 import type { SavingsGoal } from '@/api/types';
-import { Badge, Button, Card, ProgressBar, TextField } from '@/components/ui/primitives';
+import { Button, Card, ProgressBar, TextField } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, Skeleton, errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
 import { formatINR, paiseToInput, parseRupees } from '@/lib/money';
@@ -131,7 +131,6 @@ export default function GoalsScreen() {
               <Card className="gap-2">
                 <View className="flex-row items-center justify-between">
                   <Text className="text-base font-semibold text-ink">{g.name}</Text>
-                  {g.is_synthetic && <Badge label="Demo" tone="warn" />}
                 </View>
                 <ProgressBar value={g.saved_paise / g.target_paise} />
                 <Text className="text-sm text-muted">

@@ -41,7 +41,7 @@ def test_empty_user(alice):
     assert d["bills"] == {"overdue": [], "upcoming": [], "unpaid_total_paise": 0}
     assert d["recent_transactions"] == [] and d["category_breakdown"] == []
     assert d["savings"] == {"goals": [], "monthly_contributions_paise": 0}
-    assert d["has_synthetic_data"] is False and d["warnings"] == []
+    assert d["warnings"] == []
 
 
 def test_full_home_summary(alice):
@@ -162,11 +162,3 @@ def test_recent_transactions_are_newest_five(alice):
         expense(alice, 100 * day, spent_at=f"2026-11-0{day}T08:00:00+05:30")
     recent = alice.ok("GET", "/dashboard")["recent_transactions"]
     assert [e["amount_paise"] for e in recent] == [4000, 400, 3000, 300, 2000]
-
-
-def test_demo_data_flag(alice):
-    alice.ok("POST", "/demo/seed", 201, json={"profile": "student", "months": 3})
-    d = alice.ok("GET", "/dashboard")
-    assert d["has_synthetic_data"] is True
-    assert d["safe_to_spend"] is not None and d["runway"] is not None
-    assert d["savings"]["goals"][0]["is_synthetic"] is True

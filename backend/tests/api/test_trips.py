@@ -242,10 +242,3 @@ def test_trip_money_stays_separate(alice):
     spend(alice, trip, 120_000, "2026-10-20", kind="train")
     spend(alice, trip, 30_000, kind="food")
     assert month() == before
-
-
-def test_demo_wipe_keeps_trips(alice):
-    trip = new_trip(alice)
-    spend(alice, trip, 5_000)
-    alice.ok("DELETE", "/demo/data")
-    assert alice.ok("GET", f"/trips/{trip['id']}")["spent_paise"] == 5_000

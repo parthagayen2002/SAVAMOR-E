@@ -19,7 +19,7 @@ from app.schemas.dashboard import (
     SafeToSpendOut,
     SavingsOut,
 )
-from app.services import cycles, demo, finance
+from app.services import cycles, finance
 from app.services import expenses as expense_service
 from app.services.expenses import ExpenseFilters, to_out, tz_of
 
@@ -175,13 +175,11 @@ def home(db: Session, user: User, now: datetime) -> HomeSummary:
                     monthly_contribution_paise=g.monthly_contribution_paise,
                     progress=round(min(1.0, g.saved_paise / g.target_paise), 4),
                     target_date=g.target_date,
-                    is_synthetic=g.is_synthetic,
                 )
                 for g in goals
             ],
             monthly_contributions_paise=f.contributions_paise,
         ),
         income_expected_paise=f.income_paise,
-        has_synthetic_data=demo.has_synthetic_data(db, user),
         warnings=warnings,
     )

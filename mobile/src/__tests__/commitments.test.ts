@@ -44,7 +44,6 @@ function emi(overrides: Partial<Emi>): Emi {
     left_paise: 2_700_000,
     next_due: '2026-11-05',
     last_due: '2027-04-05',
-    is_synthetic: false,
     ...overrides,
   };
 }
@@ -71,7 +70,6 @@ function policy(overrides: Partial<Insurance>): Insurance {
     yearly_paise: 1_800_000,
     monthly_paise: 150_000,
     end_date: null,
-    is_synthetic: false,
     ...overrides,
   };
 }

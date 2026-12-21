@@ -32,7 +32,6 @@ def overview(db, user: User, now: datetime) -> CommitmentsOut:
                     left_paise=p.left_paise,
                     next_due=p.next_due,
                     last_due=p.last_due,
-                    is_synthetic=r.is_synthetic,
                 )
             )
         elif r.bill_type == "insurance":
@@ -48,7 +47,6 @@ def overview(db, user: User, now: datetime) -> CommitmentsOut:
                     yearly_paise=r.amount_paise * per_year(r.frequency),
                     monthly_paise=monthly_equivalent(r.amount_paise, r.frequency),
                     end_date=r.end_date,
-                    is_synthetic=r.is_synthetic,
                 )
             )
     running = [e for e in emis if e.left > 0]

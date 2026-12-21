@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { useDeleteExpense, useExpense, useRestoreExpense, useUpdateExpense } from '@/api/queries';
-import { DemoBadge } from '@/components/ui/primitives';
 import { ErrorState, Skeleton, errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
 import { ExpenseEditor } from '@/features/expense/ExpenseEditor';
@@ -31,11 +30,6 @@ export default function EditExpenseScreen() {
   return (
     <KeyboardAvoidingView className="flex-1 bg-bg" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerClassName="p-4 pb-12" keyboardShouldPersistTaps="handled">
-        {e.is_synthetic && (
-          <View className="mb-3">
-            <DemoBadge />
-          </View>
-        )}
         <ExpenseEditor
           key={e.updated_at}
           mode="edit"

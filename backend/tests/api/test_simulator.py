@@ -156,7 +156,7 @@ def test_savings_rule_with_income(alice):
     assert (huge["status"], huge["date"]) == ("not_within_horizon", None)
 
 
-def test_demo_user_probabilities_are_reproducible(alice):
+def test_long_history_probabilities_are_reproducible(alice):
     seed(alice)
     forecast = alice.ok("GET", "/forecast/current")
     r = simulate(alice, 300_000)

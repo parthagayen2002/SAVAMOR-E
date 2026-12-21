@@ -9,7 +9,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { Screen } from '@/components/Screen';
 import { Reveal } from '@/components/motion';
 import { TransactionRow } from '@/components/TransactionRow';
-import { Button, Card, DemoBadge, SectionTitle } from '@/components/ui/primitives';
+import { Button, Card, SectionTitle } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { homeRedirect } from '@/features/account/rules';
 import { BillsCard } from '@/features/home/BillsCard';
@@ -50,7 +50,6 @@ export default function HomeScreen() {
           {greeting()}
           {name ? `, ${name}` : ''}
         </Text>
-        {data?.has_synthetic_data && <DemoBadge />}
       </View>
       {isPending ? <HomeSkeleton /> : error ? <ErrorState error={error} onRetry={refetch} /> : <HomeBody d={data} />}
     </Screen>

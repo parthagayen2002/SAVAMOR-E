@@ -7,7 +7,7 @@ import type { Commitments } from '@/api/types';
 import { DayPicker } from '@/components/DayPicker';
 import { PressableScale, Reveal } from '@/components/motion';
 import { Text } from '@/components/Text';
-import { Badge, Button, Card, Chip, ProgressBar, Segmented, TextField } from '@/components/ui/primitives';
+import { Button, Card, Chip, ProgressBar, Segmented, TextField } from '@/components/ui/primitives';
 import { errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/Toast';
 import { formatShortDate } from '@/lib/dates';
@@ -69,7 +69,6 @@ export function EmiSection({ data, today }: { data: Commitments; today: string }
                     {e.loan_amount_paise ? ` · ${rupees(e.loan_amount_paise)} loan` : ''}
                   </Text>
                 </View>
-                {e.is_synthetic && <Badge label="Demo" tone="warn" />}
                 <RemoveButton label={e.name} onPress={() => remove(e.id, e.name)} />
               </View>
               {progress !== null && (
@@ -198,7 +197,6 @@ export function InsuranceSection({ data, today }: { data: Commitments; today: st
                 <Text className="text-base font-bold text-ink">{p.name}</Text>
                 {p.provider && <Text className="text-sm text-muted">{p.provider}</Text>}
               </View>
-              {p.is_synthetic && <Badge label="Demo" tone="warn" />}
               <RemoveButton label={p.name} onPress={() => remove(p.id, p.name)} />
             </View>
             {p.cover_paise !== null && (

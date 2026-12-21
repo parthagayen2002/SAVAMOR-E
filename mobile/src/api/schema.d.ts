@@ -1340,64 +1340,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/demo/profiles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Profiles */
-        get: operations["list_profiles_api_v1_demo_profiles_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/demo/seed": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Seed Demo
-         * @description Fill this account with synthetic data (only if it has no real data). Replaces any
-         *     earlier demo data. Every generated row has `is_synthetic: true`.
-         */
-        post: operations["seed_demo_api_v1_demo_seed_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/demo/data": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Wipe Demo
-         * @description Permanently delete all synthetic data of this account; real data is untouched.
-         */
-        delete: operations["wipe_demo_api_v1_demo_data_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/health": {
         parameters: {
             query?: never;
@@ -1575,11 +1517,6 @@ export interface components {
             budget_paise: number;
             /** Category Limits */
             category_limits: components["schemas"]["CategoryLimit"][];
-            /**
-             * Is Synthetic
-             * @default false
-             */
-            is_synthetic: boolean;
             /**
              * Warnings
              * @default []
@@ -2155,8 +2092,6 @@ export interface components {
             next_due: string | null;
             /** Last Due */
             last_due: string | null;
-            /** Is Synthetic */
-            is_synthetic: boolean;
         };
         /** EntryIn */
         EntryIn: {
@@ -2287,8 +2222,6 @@ export interface components {
             recurring_expense_id: string | null;
             /** Occurrence Date */
             occurrence_date: string | null;
-            /** Is Synthetic */
-            is_synthetic: boolean;
             /**
              * Created At
              * Format: date-time
@@ -2338,7 +2271,7 @@ export interface components {
          * ExpenseSource
          * @enum {string}
          */
-        ExpenseSource: "manual" | "nl" | "sms" | "csv" | "recurring" | "synthetic";
+        ExpenseSource: "manual" | "nl" | "sms" | "csv" | "recurring";
         /** FanPoint */
         FanPoint: {
             /**
@@ -2538,8 +2471,6 @@ export interface components {
             progress: number;
             /** Target Date */
             target_date: string | null;
-            /** Is Synthetic */
-            is_synthetic: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2590,8 +2521,6 @@ export interface components {
             savings: components["schemas"]["SavingsOut"];
             /** Income Expected Paise */
             income_expected_paise: number | null;
-            /** Has Synthetic Data */
-            has_synthetic_data: boolean;
             /** Warnings */
             warnings: components["schemas"]["Warning"][];
         };
@@ -2826,11 +2755,6 @@ export interface components {
             /** Is Active */
             is_active: boolean;
             /**
-             * Is Synthetic
-             * @default false
-             */
-            is_synthetic: boolean;
-            /**
              * Created At
              * Format: date-time
              */
@@ -2970,8 +2894,6 @@ export interface components {
             monthly_paise: number;
             /** End Date */
             end_date: string | null;
-            /** Is Synthetic */
-            is_synthetic: boolean;
         };
         /**
          * ItemFit
@@ -3241,15 +3163,6 @@ export interface components {
              */
             same_seed: boolean;
         };
-        /** ProfileOut */
-        ProfileOut: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** Description */
-            description: string;
-        };
         /** RecoverIn */
         RecoverIn: {
             /**
@@ -3367,11 +3280,6 @@ export interface components {
             end_date: string | null;
             /** Is Active */
             is_active: boolean;
-            /**
-             * Is Synthetic
-             * @default false
-             */
-            is_synthetic: boolean;
             /**
              * Created At
              * Format: date-time
@@ -3583,11 +3491,6 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Is Synthetic
-             * @default false
-             */
-            is_synthetic: boolean;
             /**
              * Created At
              * Format: date-time
@@ -3829,52 +3732,6 @@ export interface components {
             value_known_for: number;
             /** Cover Paise */
             cover_paise: number;
-        };
-        /** SeedIn */
-        SeedIn: {
-            /**
-             * Profile
-             * @enum {string}
-             */
-            profile: "student" | "young_professional";
-            /**
-             * Months
-             * @description Full cycles of history before today
-             * @default 4
-             */
-            months?: number;
-            /**
-             * Seed
-             * @description Same seed → same data
-             * @default 42
-             */
-            seed?: number;
-            /**
-             * Budget Paise
-             * @description Monthly spending budget the user chose. Replaces the profile's own; its category limits are resized to fit. Omit to keep the profile's budget.
-             */
-            budget_paise?: number | null;
-        };
-        /** SeedOut */
-        SeedOut: {
-            /** Profile */
-            profile: string;
-            /** Seed */
-            seed: number;
-            /** Start */
-            start: string;
-            /** End */
-            end: string;
-            /** Payday Rule */
-            payday_rule: string;
-            /** Expenses */
-            expenses: number;
-            /** Bills */
-            bills: number;
-            /** Income Sources */
-            income_sources: number;
-            /** Savings Goals */
-            savings_goals: number;
         };
         /** SimulateIn */
         SimulateIn: {
@@ -4335,19 +4192,6 @@ export interface components {
             data: {
                 [key: string]: unknown;
             };
-        };
-        /** WipeOut */
-        WipeOut: {
-            /** Expenses */
-            expenses: number;
-            /** Bills */
-            bills: number;
-            /** Income Sources */
-            income_sources: number;
-            /** Savings Goals */
-            savings_goals: number;
-            /** Budget Plans */
-            budget_plans: number;
         };
         /** WishlistCreate */
         WishlistCreate: {
@@ -7222,79 +7066,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_profiles_api_v1_demo_profiles_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileOut"][];
-                };
-            };
-        };
-    };
-    seed_demo_api_v1_demo_seed_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SeedIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SeedOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    wipe_demo_api_v1_demo_data_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WipeOut"];
                 };
             };
         };
