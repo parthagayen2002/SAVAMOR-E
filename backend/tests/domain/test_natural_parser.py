@@ -14,6 +14,13 @@ def one(text):
     return d
 
 
+def test_spoken_number_words():
+    d = one("chai twenty rupees")
+    assert (d.amount_paise, d.description, d.category) == (2_000, "chai", "Food")
+    d = one("two hundred and fifty for petrol")
+    assert (d.amount_paise, d.description, d.category) == (25_000, "petrol", "Transport")
+
+
 def test_several_items_in_one_line():
     drafts = parse_natural("chai 20, auto 80 yesterday; lunch 150 at canteen", TODAY)
     assert [(d.amount_paise, d.date, d.description, d.merchant, d.category) for d in drafts] == [

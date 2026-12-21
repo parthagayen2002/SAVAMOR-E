@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from app.domain.parsing.amounts import find_date, to_paise
 from app.domain.parsing.categorize import guess_category
+from app.domain.parsing.spoken import spell_numbers
 
 MAX_ITEMS = 50
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -120,7 +121,8 @@ def _clean(text: str) -> str | None:
 def parse_natural(text: str, today: dt.date) -> list[NaturalDraft]:
     """Every piece of `text` that looks like a purchase, as a draft (at most 50)."""
     drafts = []
-    for piece in _SPLIT.split(text.strip()):
+    # Spoken amounts first ("two hundred and fifty"), before "and" or commas can split them.
+    for piece in _SPLIT.split(spell_numbers(text).strip()):
         piece = piece.strip()
         if not piece:
             continue
