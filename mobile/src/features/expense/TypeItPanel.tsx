@@ -16,8 +16,15 @@ import { paiseToInput, parseRupees } from '@/lib/money';
 import { FONT } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
 
-/** "chai 20, auto 80 yesterday" → editable drafts → save them all at once. */
-export function TypeItPanel() {
+import { speechSupported } from './speech';
+import { VoiceInput } from './VoiceInput';
+import { KEYBOARD_MIC_HINT } from './voice';
+
+/**
+ * "chai 20, auto 80 yesterday" → editable drafts → save them all at once. With `voice` ("Say
+ * it"), a mic fills the text box instead of the keyboard, and the words are read when you stop.
+ */
+export function TypeItPanel({ voice = false }: { voice?: boolean }) {
   const { colors } = useTheme();
   const toast = useToast();
   const parse = useParseNatural();
@@ -30,8 +37,9 @@ export function TypeItPanel() {
   const update = (key: string, change: Partial<EditableDraft>) =>
     setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, ...change } : d)));
 
-  const read = () =>
-    parse.mutate(text, {
+  const canListen = voice && speechSupported();
+  const read = (words: string = text) =>
+    parse.mutate(words, {
       onSuccess: (r) => setDrafts(r.drafts.map((d, i) => ({ ...d, key: `${Date.now()}-${i}` }))),
       onError: (e) => toast({ message: errorMessage(e), tone: 'error' }),
     });
@@ -42,18 +50,30 @@ export function TypeItPanel() {
 
   return (
     <View>
+      {canListen && <VoiceInput onText={setText} onEnd={(words) => words.trim() && read(words)} />}
       <TextField
-        label="Type what you spent"
+        label={voice ? 'What you said' : 'Type what you spent'}
         value={text}
         onChangeText={setText}
-        placeholder="chai 20, auto 80 yesterday, lunch 150 at canteen"
+        placeholder={voice ? 'chai 20, uber 500' : 'chai 20, auto 80 yesterday, lunch 150 at canteen'}
         multiline
         style={{ minHeight: 84, textAlignVertical: 'top', paddingTop: 12 }}
-        autoFocus
-        accessibilityLabel="Type what you spent"
-        hint="Separate items with commas. Dates like “yesterday” or “3 nov” work too."
+        autoFocus={!canListen}
+        accessibilityLabel={voice ? 'What you said' : 'Type what you spent'}
+        hint={
+          canListen
+            ? 'Your phone turns your voice into text. Fix any word before saving.'
+            : voice
+              ? KEYBOARD_MIC_HINT
+              : 'Separate items with commas. Dates like “yesterday” or “3 nov” work too.'
+        }
       />
-      <Button title={parse.isPending ? 'Reading…' : 'Read it'} onPress={read} disabled={!text.trim()} loading={parse.isPending} />
+      <Button
+        title={parse.isPending ? 'Reading…' : 'Read it'}
+        onPress={() => read()}
+        disabled={!text.trim()}
+        loading={parse.isPending}
+      />
 
       {visible.length > 0 && (
         <View className="mt-5 gap-3">

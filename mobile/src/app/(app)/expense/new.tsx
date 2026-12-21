@@ -10,12 +10,15 @@ import { ExpenseEditor } from '@/features/expense/ExpenseEditor';
 import { TypeItPanel } from '@/features/expense/TypeItPanel';
 import { formatINR } from '@/lib/money';
 
-/** Quick add: "+" → type amount → tap category. Saved. Or "Type it": several at once in words. */
+/**
+ * Quick add: "+" → type amount → tap category. Saved. Or "Type it": several at once in words, or
+ * "Say it": the same, spoken.
+ */
 export default function NewExpenseScreen() {
   const create = useCreateExpense();
   const categories = useCategories();
   const toast = useToast();
-  const [mode, setMode] = useState<'tap' | 'type'>('tap');
+  const [mode, setMode] = useState<'tap' | 'type' | 'say'>('tap');
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-bg" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -27,6 +30,7 @@ export default function NewExpenseScreen() {
             options={[
               { value: 'tap', label: 'Tap' },
               { value: 'type', label: 'Type it ✍️' },
+              { value: 'say', label: 'Say it 🎤' },
             ]}
           />
         </View>
@@ -46,7 +50,7 @@ export default function NewExpenseScreen() {
             }
           />
         ) : (
-          <TypeItPanel />
+          <TypeItPanel key={mode} voice={mode === 'say'} />
         )}
       </ScrollView>
     </KeyboardAvoidingView>

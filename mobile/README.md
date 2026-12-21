@@ -117,6 +117,7 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
 3. **Quick add.**
    - Tap **+**, type `180`, then tap **Food**. It saves and closes, and Home updates.
    - Tap **+** → **Type it**, write `chai 20, auto 80 yesterday, lunch 150 at canteen`, tap **Read it**, check the drafts, then **Save 3 expenses**.
+   - Tap **+** → **Say it 🎤**, tap the mic and say "chai twenty rupees and five hundred for uber". Two drafts appear (₹20 Food, ₹500 Transport); tap **Save 2 expenses**. In a browser without speech (often an iPhone home-screen app) the tab asks you to use the keyboard's 🎤 instead.
 4. **Transactions.**
    - Search for "swiggy" and try the filter chips.
    - Swipe a row left to delete it, then tap **Undo** on the toast.
