@@ -17,6 +17,13 @@ from app.domain.parsing.spoken import spell_numbers
         ("Twenty Five for parking", "25 for parking"),
         ("auto eighty and chai twenty", "auto 80 and chai 20"),
         ("bread and butter 60", "bread and butter 60"),
+        # Indian shorthand: "three fifty" is 350, "one fifteen" 115, "nine ninety nine" 999.
+        ("swiggy three fifty", "swiggy 350"),
+        ("one fifteen for chai", "115 for chai"),
+        ("two twenty five auto", "225 auto"),
+        ("nine ninety nine", "999"),
+        ("twenty five", "25"),
+        ("five hundred", "500"),
         ("chai 20", "chai 20"),
         ("", ""),
     ],

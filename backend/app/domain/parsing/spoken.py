@@ -2,7 +2,8 @@
 
 Phone speech-to-text sometimes writes small amounts as words. Each run of English number words
 becomes its digits; "and" counts as part of a number only between two number words ("two hundred
-and fifty" → 250, but "bread and butter" stays). Indian scale: "lakh" is 100,000.
+and fifty" → 250, but "bread and butter" stays). Indian usage: "lakh" is 100,000, and
+"three fifty" means 350.
 """
 
 import re
@@ -48,16 +49,21 @@ _RUN = re.compile(rf"\b(?:{_WORD})\b(?:(?:\s+and)?\s+\b(?:{_WORD})\b)*", re.I)
 
 def _value(words: list[str]) -> int:
     total = current = 0
+    prev = None
     for w in words:
-        if w in _UNITS:
-            current += _UNITS[w]
-        elif w in _TENS:
-            current += _TENS[w]
+        if w in _UNITS or w in _TENS:
+            n = _UNITS[w] if w in _UNITS else _TENS[w]
+            # Indian shorthand: a lone digit word before a teen or tens word counts hundreds
+            # ("three fifty" = 350, "one fifteen" = 115).
+            if n >= 10 and prev in _UNITS and 1 <= current <= 9:
+                current *= 100
+            current += n
         elif w == "hundred":
             current = (current or 1) * 100
         else:
             total += (current or 1) * _SCALES[w]
             current = 0
+        prev = w
     return total + current
 
 
