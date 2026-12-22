@@ -14,6 +14,7 @@ class ExpenseSource(StrEnum):
     NL = "nl"
     SMS = "sms"
     CSV = "csv"
+    BILL = "bill"  # a photographed bill, read on the phone (D34)
     RECURRING = "recurring"
 
 

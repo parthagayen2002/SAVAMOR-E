@@ -86,9 +86,10 @@ def upgrade() -> None:
         t = flagged[name]
         op.execute(sa.delete(t).where(t.c.is_synthetic == sa.true()))
 
-    # A plain DROP COLUMN (SQLite 3.35+ and Postgres), never a batch table rebuild: SQLite runs
-    # migrations with foreign keys on, so dropping the old copy of a table would cascade into
-    # its children (category limits, tag links, import and wishlist links) and lose real data.
+    # A plain DROP COLUMN (SQLite 3.35+ and Postgres), never a batch table rebuild: SQLite ran
+    # migrations with foreign keys on when this was written, so dropping the old copy of a table
+    # would cascade into its children (category limits, tag links, import and wishlist links) and
+    # lose real data. (Since 0012, alembic/env.py turns them off for every SQLite migration.)
     for name in FLAGGED:
         op.execute(f"ALTER TABLE {name} DROP COLUMN is_synthetic")
 

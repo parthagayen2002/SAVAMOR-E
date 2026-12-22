@@ -1,5 +1,7 @@
-/** Grouping and wording for typed shorthand and SMS/CSV import review. Pure and unit tested. */
+/** Grouping and wording for typed shorthand and SMS/CSV/bill-photo import review. Pure and unit tested. */
 import type { Draft, ExpenseCreate, ImportBatch, ImportRow } from '@/api/types';
+
+import type { ReadingStage } from './billPhoto';
 
 export type Section = { key: ImportRow['status']; title: string; hint: string | null; rows: ImportRow[] };
 
@@ -36,7 +38,22 @@ export function categoryHint(source: ImportRow['category_source'] | Draft['categ
 }
 
 export function batchTitle(batch: Pick<ImportBatch, 'source' | 'filename'>): string {
-  return batch.source === 'csv' ? (batch.filename ?? 'Bank statement') : 'Pasted SMS';
+  if (batch.source === 'csv') return batch.filename ?? 'Bank statement';
+  return batch.source === 'bill' ? 'Bill photo' : 'Pasted SMS';
+}
+
+// ---------- bill photo ----------
+
+export const BILL_NO_TEXT = 'No writing was found in that photo. Try again with the whole bill in good light.';
+export const BILL_READ_FAILED =
+  "Couldn't read that photo. The first scan needs the internet to get the reader: check it and try again.";
+
+/** The line under the bill card's buttons while the phone reads a photo. */
+export function billStatus(stage: ReadingStage | null): string | null {
+  if (!stage) return null;
+  return stage.stage === 'preparing'
+    ? 'Getting the reader ready…'
+    : `Reading the bill… ${Math.round(stage.progress * 100)}%`;
 }
 
 // ---------- typed shorthand ----------

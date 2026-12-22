@@ -4,6 +4,7 @@ from fastapi import APIRouter, Response, status
 
 from app.api.deps import DB, CurrentUser, Now
 from app.schemas.imports import (
+    BillImportIn,
     ConfirmOut,
     CsvImportIn,
     ImportBatchOut,
@@ -35,6 +36,13 @@ def import_sms(body: SmsImportIn, user: CurrentUser, db: DB, now: Now):
 def import_csv(body: CsvImportIn, user: CurrentUser, db: DB, now: Now):
     """A bank statement CSV (its text) → rows to review."""
     return imports.to_out(db, imports.create_from_csv(db, user, body.filename, body.content, now))
+
+
+@router.post("/imports/bill", response_model=ImportBatchOut, status_code=status.HTTP_201_CREATED)
+def import_bill(body: BillImportIn, user: CurrentUser, db: DB, now: Now):
+    """The text of one photographed bill, read on the phone → one row to review (D34). The photo
+    itself never reaches the server."""
+    return imports.to_out(db, imports.create_from_bill(db, user, body.text, now))
 
 
 @router.get("/imports", response_model=list[ImportBatchSummary])

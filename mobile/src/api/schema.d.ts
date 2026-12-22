@@ -814,6 +814,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Bill
+         * @description The text of one photographed bill, read on the phone → one row to review (D34). The photo
+         *     itself never reaches the server.
+         */
+        post: operations["import_bill_api_v1_imports_bill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -1437,6 +1458,14 @@ export interface components {
             before: number;
             /** After */
             after: number;
+        };
+        /** BillImportIn */
+        BillImportIn: {
+            /**
+             * Text
+             * @description The text the phone read from a photo of one bill (the photo is not sent)
+             */
+            text: string;
         };
         /** BillsOut */
         BillsOut: {
@@ -2271,7 +2300,7 @@ export interface components {
          * ExpenseSource
          * @enum {string}
          */
-        ExpenseSource: "manual" | "nl" | "sms" | "csv" | "recurring";
+        ExpenseSource: "manual" | "nl" | "sms" | "csv" | "bill" | "recurring";
         /** FanPoint */
         FanPoint: {
             /**
@@ -2593,7 +2622,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "sms" | "csv";
+            source: "sms" | "csv" | "bill";
             /** Filename */
             filename: string | null;
             /**
@@ -2627,7 +2656,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "sms" | "csv";
+            source: "sms" | "csv" | "bill";
             /** Filename */
             filename: string | null;
             /**
@@ -5941,6 +5970,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CsvImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_bill_api_v1_imports_bill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillImportIn"];
             };
         };
         responses: {

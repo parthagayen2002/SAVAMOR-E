@@ -48,6 +48,14 @@ class SmsImportIn(BaseModel):
     )
 
 
+class BillImportIn(BaseModel):
+    text: str = Field(
+        min_length=1,
+        max_length=20_000,
+        description="The text the phone read from a photo of one bill (the photo is not sent)",
+    )
+
+
 class CsvImportIn(BaseModel):
     filename: OptionalText(200) = None
     content: str = Field(min_length=1, max_length=2_000_000, description="The CSV file's text")
@@ -76,7 +84,7 @@ class ImportRowOut(OutModel):
 
 class ImportBatchOut(OutModel):
     id: uuid.UUID
-    source: Literal["sms", "csv"]
+    source: Literal["sms", "csv", "bill"]
     filename: str | None
     status: Literal["open", "confirmed"]
     created_at: datetime
@@ -86,7 +94,7 @@ class ImportBatchOut(OutModel):
 
 class ImportBatchSummary(OutModel):
     id: uuid.UUID
-    source: Literal["sms", "csv"]
+    source: Literal["sms", "csv", "bill"]
     filename: str | None
     status: Literal["open", "confirmed"]
     created_at: datetime

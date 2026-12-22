@@ -43,7 +43,7 @@ class ImportBatch(TimestampMixin, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
-    source: Mapped[str] = mapped_column(String(10))  # sms | csv
+    source: Mapped[str] = mapped_column(String(10))  # sms | csv | bill
     filename: Mapped[str | None] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(12), default="open")  # open | confirmed
 

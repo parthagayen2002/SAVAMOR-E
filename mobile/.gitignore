@@ -44,4 +44,6 @@ example
 
 # Copied from canvaskit-wasm by `npm install` (postinstall: setup-skia-web), for charts on web
 public/canvaskit.wasm
+# Copied from tesseract.js by `npm install` (postinstall: copy-ocr-files), to read bill photos on web
+public/ocr/
 ios-install.package.json.bak

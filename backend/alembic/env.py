@@ -1,6 +1,9 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from logging.config import fileConfig
 
 from alembic import context
+from sqlalchemy.engine import Connection
 
 from app import models  # noqa: F401  (registers every table on Base.metadata)
 from app.config import Settings
@@ -41,18 +44,50 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+@contextmanager
+def _sqlite_foreign_keys_off(conn: Connection) -> Iterator[None]:
+    """SQLite changes most of a table by rebuilding it (batch mode): copy, drop the old table,
+    rename the copy. With foreign keys on, that drop deletes every row that cascades from the
+    table (tag links, category limits, import and wishlist links). So, as SQLite's own steps for
+    changing a table say, migrations run with them off, and every link is checked before the
+    migration is saved (_check_links)."""
+    if conn.dialect.name != "sqlite":
+        yield
+        return
+    conn.exec_driver_sql("PRAGMA foreign_keys=OFF")  # outside a transaction, or it does nothing
+    conn.commit()
+    if conn.exec_driver_sql("PRAGMA foreign_keys").scalar():
+        raise RuntimeError("Could not turn off SQLite foreign keys for the migration")
+    try:
+        yield
+    finally:
+        conn.rollback()
+        conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+        conn.commit()
+
+
+def _check_links(conn: Connection) -> None:
+    if conn.dialect.name == "sqlite":
+        broken = conn.exec_driver_sql("PRAGMA foreign_key_check").all()
+        if broken:
+            raise RuntimeError(f"The migration left {len(broken)} broken links, e.g. {broken[:3]}")
+
+
+def _run(conn: Connection) -> None:
+    _configure(connection=conn)
+    with _sqlite_foreign_keys_off(conn), context.begin_transaction():
+        context.run_migrations()
+        _check_links(conn)
+
+
 def run_migrations_online() -> None:
     connection = config.attributes.get("connection")
     if connection is not None:
-        _configure(connection=connection)
-        with context.begin_transaction():
-            context.run_migrations()
+        _run(connection)
         return
     engine = make_engine(_url())
     with engine.connect() as conn:
-        _configure(connection=conn)
-        with context.begin_transaction():
-            context.run_migrations()
+        _run(conn)
     engine.dispose()
 
 

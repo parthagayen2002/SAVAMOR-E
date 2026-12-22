@@ -2,7 +2,7 @@
 // Content-Security-Policy (the sign-in lives in localStorage, so the page may run only its own
 // scripts), and 404.html so a link into the app, e.g. <base>/trip/3, still opens it.
 // Usage: node scripts/finish-web-pages.mjs <dist dir> <base path> <API URL>
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [dist, basePath, apiUrl] = process.argv.slice(2);
@@ -37,6 +37,18 @@ const tags = [
   '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFF8EC" />',
   '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17153B" />',
 ].join('\n    ');
+
+// The bill-photo reader's files (copied by `npm install`: copy-ocr-files.mjs). Without them the
+// site would still build and the card would fail only on someone's phone, so stop here instead.
+const ocrFiles = [
+  'worker.min.js',
+  ...['lstm', 'simd-lstm', 'relaxedsimd-lstm'].map((v) => `core/tesseract-core-${v}.wasm.js`),
+  'lang/eng.traineddata.gz',
+];
+const missing = ocrFiles.filter((f) => !existsSync(join(dist, 'ocr', f)));
+if (missing.length) {
+  throw new Error(`${dist}/ocr is missing ${missing.join(', ')}: run npm install (it copies them)`);
+}
 
 const indexFile = join(dist, 'index.html');
 const html = readFileSync(indexFile, 'utf8');

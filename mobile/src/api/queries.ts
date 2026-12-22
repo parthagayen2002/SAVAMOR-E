@@ -182,8 +182,12 @@ export const useImport = (id: string) =>
 export function useStartImport() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { sms: string } | { filename: string | null; content: string }) =>
-      'sms' in input ? api.imports.sms(input.sms) : api.imports.csv(input.filename, input.content),
+    mutationFn: (input: { sms: string } | { bill: string } | { filename: string | null; content: string }) =>
+      'sms' in input
+        ? api.imports.sms(input.sms)
+        : 'bill' in input
+          ? api.imports.bill(input.bill)
+          : api.imports.csv(input.filename, input.content),
     onSuccess: (batch: ImportBatch) => {
       qc.setQueryData([...keys.imports, batch.id], batch);
       qc.invalidateQueries({ queryKey: keys.imports, exact: true });

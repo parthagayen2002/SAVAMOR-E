@@ -137,6 +137,7 @@ npm run gen:api     # needs uv on PATH (see backend/README.md)
    - Copy two or three bank SMS from your messages app, paste them (blank line between), and tap **Read messages**.
    - OTPs and "money in" messages are left out. Fix any "Needs a look" row, then **Import**.
    - Paste the same SMS again: it comes back as a **Possible duplicate**.
+   - **Photo of a bill** (web app only): tap **Take a photo** and photograph a shop or restaurant bill, or **Choose a photo** for one you already took. The first time, the phone downloads the reader (about 7 MB). The review shows one expense with the bill's total, shop and date; fix anything it misread, then **Import**. A bill with no readable total waits under "Needs a look" for an amount.
 8. **More.**
    - **Budget & limits:** set a limit and watch Home's bars change.
    - **Savings goals:** add a goal.

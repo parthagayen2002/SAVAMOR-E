@@ -1,4 +1,5 @@
-"""Typed shorthand, SMS and CSV imports (Phase 5A). Frozen at Wed 4 Nov 2026 12:00 IST."""
+"""Typed shorthand, SMS, CSV and bill-photo imports (Phase 5A, D34).
+Frozen at Wed 4 Nov 2026 12:00 IST."""
 
 from tests.conftest import ENTERTAINMENT, FOOD, OTHER, SHOPPING
 
@@ -206,6 +207,53 @@ def test_csv_statement(alice):
         alice.post("/imports/sms", json={"text": "\n\n".join(["Rs 1 debited"] * 201)}).status_code
         == 422
     )
+
+
+BILL = "CHAI POINT\nDate: 03/11/2026\nMasala Chai 2 60.00\nSamosa 1 25.00\nGrand Total 85.00"
+
+
+def test_bill_photo_review_then_confirm(alice):
+    batch = alice.ok("POST", "/imports/bill", 201, json={"text": BILL})
+    assert (batch["source"], batch["filename"], batch["status"]) == ("bill", None, "open")
+    [row] = batch["rows"]
+    assert (row["kind"], row["status"], row["amount_paise"], row["merchant"]) == (
+        "debit",
+        "ready",
+        8_500,
+        "Chai Point",
+    )
+    assert (row["spent_on"], row["category_id"]) == ("2026-11-03", FOOD)
+    assert row["raw_text"] == BILL and expenses(alice) == []
+
+    assert alice.ok("POST", f"/imports/{batch['id']}/confirm")["imported"] == 1
+    [saved] = expenses(alice)
+    assert (saved["source"], saved["amount_paise"], saved["merchant"]) == (
+        "bill",
+        8_500,
+        "Chai Point",
+    )
+    assert alice.ok("GET", "/imports")[0]["source"] == "bill"
+
+
+def test_bill_without_a_total_waits_for_an_amount(alice):
+    batch = alice.ok("POST", "/imports/bill", 201, json={"text": "Raju Stores\nThank you"})
+    [row] = batch["rows"]
+    assert (row["status"], row["reason"], row["amount_paise"]) == (
+        "needs_review",
+        "no_amount",
+        None,
+    )
+    assert (row["merchant"], row["spent_on"]) == ("Raju Stores", "2026-11-04")
+    row = alice.ok(
+        "PATCH", f"/imports/{batch['id']}/rows/{row['id']}", json={"amount_paise": 4_000}
+    )
+    assert row["rows"][0]["status"] == "ready"
+
+
+def test_a_photo_with_no_text_is_refused(alice):
+    blank = alice.post("/imports/bill", json={"text": "  \n "})
+    assert blank.status_code == 422 and blank.json()["error"]["code"] == "bill_unreadable"
+    assert alice.post("/imports/bill", json={"text": "x" * 20_001}).status_code == 422
 
 
 def test_imports_are_private_and_can_be_discarded(alice, bob):

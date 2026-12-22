@@ -151,6 +151,7 @@ export const api = {
     list: () => http.get<ImportBatchSummary[]>('/imports'),
     get: (id: string) => http.get<ImportBatch>(`/imports/${id}`),
     sms: (text: string) => http.post<ImportBatch>('/imports/sms', { text }),
+    bill: (text: string) => http.post<ImportBatch>('/imports/bill', { text }),
     csv: (filename: string | null, content: string) => http.post<ImportBatch>('/imports/csv', { filename, content }),
     patchRow: (id: string, rowId: string, patch: ImportRowPatch) =>
       http.patch<ImportBatch>(`/imports/${id}/rows/${rowId}`, patch),

@@ -1,4 +1,5 @@
-"""Typed shorthand, and SMS / CSV imports with a review step (D7: nothing is saved unconfirmed).
+"""Typed shorthand, and SMS / CSV / bill-photo imports with a review step (D7: nothing is saved
+unconfirmed).
 
 Flow for imports: parse → stored as a batch of rows → the user fixes or skips rows → confirm
 creates the expenses and learns "this shop is that category" for next time.
@@ -20,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.cycle import local_date, local_noon_utc, local_range_to_utc
 from app.domain.enums import ExpenseKind, ExpenseSource
+from app.domain.parsing.bill import parse_bill
 from app.domain.parsing.categorize import merchant_key
 from app.domain.parsing.natural import parse_natural
 from app.domain.parsing.sms import parse_sms, split_messages
@@ -190,6 +192,17 @@ def create_from_sms(db: Session, user: User, text: str, now: datetime) -> Import
     return _store(db, user, "sms", None, [(m, parse_sms(m, today)) for m in messages], now)
 
 
+def create_from_bill(db: Session, user: User, text: str, now: datetime) -> ImportBatch:
+    """One photographed bill (its text, read on the phone) → one row to check (D34)."""
+    if not text.strip():
+        raise Invalid(
+            "No writing was found in that photo. Try again with the whole bill in good light.",
+            code="bill_unreadable",
+        )
+    today = local_date(now, tz_of(user))
+    return _store(db, user, "bill", None, [(text.strip(), parse_bill(text, today))], now)
+
+
 def create_from_csv(
     db: Session, user: User, filename: str | None, content: str, now: datetime
 ) -> ImportBatch:
@@ -317,7 +330,7 @@ def confirm(db: Session, user: User, batch_id: uuid.UUID, now: datetime) -> Conf
     again imports nothing twice."""
     batch = _own_batch(db, user, batch_id)
     tz = tz_of(user)
-    source = ExpenseSource.SMS if batch.source == "sms" else ExpenseSource.CSV
+    source = ExpenseSource(batch.source)  # "sms", "csv" or "bill"
     other = None
     imported = 0
     for row in batch.rows:

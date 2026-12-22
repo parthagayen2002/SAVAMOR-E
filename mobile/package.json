@@ -40,9 +40,11 @@
     "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.0",
+    "tesseract.js": "7.0.0",
     "victory-native": "42.0.1"
   },
   "devDependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "babel-preset-expo": "~58.0.0",
@@ -62,7 +64,7 @@
     "test": "jest",
     "check": "npm run typecheck && npm run lint && npm test",
     "gen:api": "cd ../backend && uv run python -c \"import json; from app.main import create_app; print(json.dumps(create_app().openapi()))\" > ../mobile/src/api/openapi.json && cd ../mobile && npx --yes openapi-typescript@7.13.0 src/api/openapi.json --default-non-nullable false -o src/api/schema.d.ts",
-    "postinstall": "setup-skia-web public"
+    "postinstall": "setup-skia-web public && node scripts/copy-ocr-files.mjs public/ocr"
   },
   "private": true,
   "jest": {

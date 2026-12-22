@@ -1,6 +1,8 @@
 import type { ImportBatch, ImportRow } from '@/api/types';
 import {
+  BILL_NO_TEXT,
   batchTitle,
+  billStatus,
   categoryHint,
   confirmLabel,
   draftsBlocked,
@@ -79,6 +81,14 @@ test('category hints and batch titles', () => {
   expect(batchTitle({ source: 'sms', filename: null })).toBe('Pasted SMS');
   expect(batchTitle({ source: 'csv', filename: 'nov.csv' })).toBe('nov.csv');
   expect(batchTitle({ source: 'csv', filename: null })).toBe('Bank statement');
+  expect(batchTitle({ source: 'bill', filename: null })).toBe('Bill photo');
+});
+
+test('bill photo: what the card says while it reads, and when it finds nothing', () => {
+  expect(billStatus(null)).toBeNull();
+  expect(billStatus({ stage: 'preparing', progress: 0 })).toBe('Getting the reader ready…');
+  expect(billStatus({ stage: 'reading', progress: 0.374 })).toBe('Reading the bill… 37%');
+  expect(BILL_NO_TEXT).toBe('No writing was found in that photo. Try again with the whole bill in good light.');
 });
 
 function draft(overrides: Partial<EditableDraft>): EditableDraft {
