@@ -13,6 +13,10 @@ Both free plans are enough for a personal app and a demo.
 
 **Free-plan limits:** the Render server **sleeps after 15 minutes without requests**. The next request
 wakes it in about 30–60 seconds, and the app waits up to 60 s for it. Everything after that is fast.
+To avoid that wait, `.github/workflows/keep-awake.yml` visits `/health` every 5 minutes, so the
+server doesn't sleep. Kept awake all month it uses ~744 of the 750 free hours Render gives a
+workspace, so keep it the workspace's only free web service (or turn the workflow off in the
+Actions tab). GitHub turns scheduled workflows off after 60 days without commits; re-enable it there.
 
 ## 1. Push the code to a private GitHub repo
 

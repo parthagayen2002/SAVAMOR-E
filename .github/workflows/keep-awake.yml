@@ -1,0 +1,31 @@
+# Keeps the free Render server awake, so the app opens fast at any hour (docs/DEPLOY.md).
+# Render puts a free server to sleep after 15 minutes without a visit, and waking it takes about a
+# minute: that was the slow first open of the day. A visit every 5 minutes keeps it up.
+# /health doesn't touch the database, so Neon still sleeps and keeps its own free hours.
+# Kept awake all month, the server uses ~744 of the 750 free hours a Render workspace gets, so it
+# must be the workspace's only free web service, or the hours run out before the month ends.
+# GitHub runs schedules only from main, sometimes a few minutes late, and turns them off after 60
+# days with no commits to the repo (Actions tab → this workflow → Enable to turn it back on).
+name: Keep the server awake
+
+on:
+  schedule:
+    # Not on the hour, when GitHub's schedules are busiest and run latest.
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Ping
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Never fails the run: a missed ping only means one slow open, and a failing schedule would
+      # send an email every 5 minutes while Render is down.
+      - run: >
+          curl --silent --show-error --output /dev/null --max-time 90
+          --write-out 'HTTP %{http_code} in %{time_total}s\n'
+          https://savamore-api.onrender.com/health
+          || echo 'No answer this time; the next ping tries again.'
